@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <BaseIntermediateOutputPath>../../.qa/dotnet-obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="UahJob.cs" /></ItemGroup>
+</Project>

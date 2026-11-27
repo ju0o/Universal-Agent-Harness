@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-11-27T03:20:48.0407367Z",
+  "improvement": "CLEANUP-01",
+  "files": [
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.idx",
+      "bytes": 207572,
+      "attributes": "ReadOnly, Archive",
+      "sha256": "DF5544464B0020CD92D7F15C61AA5D2DBB71EEC61CF04752D8BD38CEFC86D4F3",
+      "taskOwner": "UAH-20261127 Codex isolated probe",
+      "status": "PRESERVED_BY_USER",
+      "blocker": "previous recursive forced deletion rejected: blocked by policy",
+      "retryAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.pack",
+      "bytes": 26160493,
+      "attributes": "ReadOnly, Archive",
+      "sha256": "C0245FD434EFDA83EB11EDBE5CA2C9DF48DEA9B88DBFC10A6771C75008E6270E",
+      "taskOwner": "UAH-20261127 Codex isolated probe",
+      "status": "PRESERVED_BY_USER",
+      "blocker": "previous recursive forced deletion rejected: blocked by policy",
+      "retryAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.rev",
+      "bytes": 29552,
+      "attributes": "ReadOnly, Archive",
+      "sha256": "DC8D4FE93D6B72674F0BF45CAA44D62022CD610607B405EB9FEF1CBF53B95CD4",
+      "taskOwner": "UAH-20261127 Codex isolated probe",
+      "status": "PRESERVED_BY_USER",
+      "blocker": "previous recursive forced deletion rejected: blocked by policy",
+      "retryAttempted": false
+    }
+  ]
+}

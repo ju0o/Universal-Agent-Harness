@@ -1,0 +1,7 @@
+{
+  "source": "actual OpenCode log in isolated fixture",
+  "finding": "Free usage limit reached",
+  "observedAt": "2026-11-27T03:09:37.610Z",
+  "result": "Controller waited 90 seconds, classified timeout, reclaimed all Job processes, task waiting_human",
+  "retry": "not repeated; no paid settings changed"
+}

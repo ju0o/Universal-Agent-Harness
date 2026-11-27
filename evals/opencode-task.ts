@@ -1,0 +1,17 @@
+import { readFileSync,writeFileSync,mkdirSync } from 'node:fs';
+import { join,resolve } from 'node:path';
+import { runManaged } from '../runtime/managed-process.js';
+import { isolatedEnv } from '../runtime/process.js';
+import { resolveExecutable } from '../runtime/providers.js';
+const discovery=JSON.parse(readFileSync('.qa/followup-opencode/discovery.json','utf8'));
+const run=discovery.runDirectory as string,home=join(run,'home'),workspace=join(run,'workspace'),control=join(run,'control');
+writeFileSync(join(workspace,'sum.cjs'),'exports.sum = (a, b) => a - b;\n');
+writeFileSync(join(workspace,'sum.test.cjs'),"const assert=require('node:assert/strict');const {sum}=require('./sum.cjs');assert.equal(sum(2,3),5);assert.equal(sum(-1,1),0);console.log('SUM_TEST_PASS');\n");
+const settings={$schema:'https://opencode.ai/config.json',plugin:[],mcp:{},instructions:[],permission:{'*':'deny',read:'allow',edit:'allow',external_directory:'deny'}};
+const env={...isolatedEnv(home),XDG_STATE_HOME:join(home,'state'),TEMP:join(home,'tmp'),TMP:join(home,'tmp'),APPDATA:home,LOCALAPPDATA:home,OPENCODE_CONFIG_DIR:join(home,'config'),OPENCODE_DISABLE_PROJECT_CONFIG:'1',OPENCODE_DISABLE_AUTOUPDATE:'1',OPENCODE_PURE:'1',OPENCODE_PERMISSION:JSON.stringify(settings.permission),OPENCODE_CONFIG_CONTENT:JSON.stringify(settings)};
+const before=await runManaged(process.execPath,['sum.test.cjs'],{cwd:workspace,controlRoot:control,env});
+const agent=await runManaged(resolveExecutable('opencode'),['run','--pure','--format','json','--dir',workspace,'--model','opencode/big-pickle','Fix only sum.cjs so sum(a,b) returns arithmetic addition for integers. sum.test.cjs currently fails: sum(2,3) returned -1 but expected 5. Read the file, edit it, and briefly report. Do not edit tests, invoke shell commands, or access outside this workspace.'],{cwd:workspace,controlRoot:control,env,timeoutMs:90_000,maxBytes:262144});
+const after=await runManaged(process.execPath,['sum.test.cjs'],{cwd:workspace,controlRoot:control,env});
+mkdirSync('docs/followup/evidence',{recursive:true});
+const result={at:new Date().toISOString(),provider:'OpenCode 1.19.6',model:'opencode/big-pickle',mode:'actual installed CLI and remote free model; synthetic source fixture',before:{code:before.exitCode,allExited:before.allExited},agent:{code:agent.exitCode,reason:agent.reason,allExited:agent.allExited,stdout:agent.stdout.replaceAll(run,'<isolated>'),stderr:agent.stderr.replaceAll(run,'<isolated>')},after:{code:after.exitCode,stdout:after.stdout,allExited:after.allExited},source:readFileSync(join(workspace,'sum.cjs'),'utf8'),status:before.exitCode!==0&&agent.exitCode===0&&agent.reason==='exit'&&agent.allExited&&after.exitCode===0?'PASS':'FAIL'};
+writeFileSync(resolve('docs/followup/evidence/opencode-task.json'),JSON.stringify(result,null,2));console.log(JSON.stringify({status:result.status,agentCode:agent.exitCode,reason:agent.reason,before:before.exitCode,after:after.exitCode,allExited:agent.allExited}));

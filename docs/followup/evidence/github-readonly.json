@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-11-27T03:12:33.9178619Z",
+  "scopeHeader": "X-Oauth-Scopes: gist, project, read:org, repo, workflow",
+  "projectQueryExit": 0,
+  "projectQuery": "{\"data\":{\"viewer\":{\"projectsV2\":{\"totalCount\":5}}}}",
+  "remoteWritesExecuted": false,
+  "approvedTestRepositoryBoardPair": false,
+  "mediaWriteTest": "NOT_TESTED"
+}

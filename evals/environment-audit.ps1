@@ -1,8 +1,8 @@
-param([ValidateSet('before','after')][string]$Phase = 'before')
+param([ValidateSet('before','after')][string]$Phase = 'before', [string]$EvidenceDirectory, [string]$PrivateDirectory, [string]$BaselineFile)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$evidenceRoot = Join-Path $repoRoot 'docs/evidence'
-$privateRoot = Join-Path $repoRoot '.qa'
+$evidenceRoot = if ($EvidenceDirectory) { [IO.Path]::GetFullPath($EvidenceDirectory) } else { Join-Path $repoRoot 'docs/evidence' }
+$privateRoot = if ($PrivateDirectory) { [IO.Path]::GetFullPath($PrivateDirectory) } else { Join-Path $repoRoot '.qa' }
 New-Item -ItemType Directory -Path $evidenceRoot,$privateRoot -Force | Out-Null
 $targets = [ordered]@{
   user_policy = 'C:\Users\user\AGENTS.md'
@@ -34,7 +34,8 @@ foreach ($entry in $trees.GetEnumerator()) {
 }
 $snapshot | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $privateRoot "environment-$Phase.json")
 if ($Phase -eq 'after') {
-  $before = Get-Content -LiteralPath (Join-Path $privateRoot 'environment-before.json') -Raw | ConvertFrom-Json -AsHashtable
+  $beforePath = if ($BaselineFile) { $BaselineFile } else { Join-Path $privateRoot 'environment-before.json' }
+  $before = Get-Content -LiteralPath $beforePath -Raw | ConvertFrom-Json -AsHashtable
   $comparison = foreach ($key in $snapshot.Keys) { [pscustomobject]@{ category=$key; unchanged=(($snapshot[$key]|ConvertTo-Json -Compress) -eq ($before[$key]|ConvertTo-Json -Compress)) } }
   [pscustomobject]@{ capturedAt=(Get-Date).ToUniversalTime().ToString('o'); scope='Selected configuration files and skills/hooks/agents/rules trees; content not exported; baseline after read-only discovery'; comparison=@($comparison); allUnchanged=(@($comparison|Where-Object {-not $_.unchanged}).Count -eq 0) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $evidenceRoot 'environment-comparison.json')
   $comparison | Format-Table

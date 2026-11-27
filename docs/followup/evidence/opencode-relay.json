@@ -1,0 +1,105 @@
+{
+  "at": "2026-11-27T03:10:56.856Z",
+  "kind": "ACTUAL_CLI_REMOTE_MODEL_AND_ACTUAL_LOCAL_VERIFIER",
+  "provider": "OpenCode 1.19.6",
+  "model": "opencode/big-pickle",
+  "task": {
+    "id": "relay",
+    "project": "synthetic",
+    "issue": "mock:live-relay",
+    "prompt": "Task: fix sum.cjs to perform integer addition. Only Builder may edit sum.cjs. No shell or external files. Use the provided real verification result. Do not claim tests you did not run.",
+    "role": "evaluator",
+    "state": "waiting_human",
+    "provider": "opencode",
+    "attempt": 1,
+    "max_attempts": 5,
+    "failures": 0,
+    "last_failure": null,
+    "budget": 1,
+    "spent": 0.05,
+    "reserve": 0,
+    "lease": null,
+    "owner": null,
+    "expires": null,
+    "control": "run",
+    "session": null
+  },
+  "trace": [],
+  "events": [
+    {
+      "id": 1,
+      "task": "relay",
+      "type": "created",
+      "data": "{\"id\":\"relay\",\"project\":\"synthetic\",\"issue\":\"mock:live-relay\",\"provider\":\"opencode\",\"prompt\":\"Task: fix sum.cjs to perform integer addition. Only Builder may edit sum.cjs. No shell or external files. Use the provided real verification result. Do not claim tests you did not run.\",\"maxAttempts\":5}",
+      "at": 1795748965323
+    },
+    {
+      "id": 2,
+      "task": "relay",
+      "type": "assigned",
+      "data": "{\"owner\":\"7aa81cde-f5bf-4e16-918d-b3f28ceac3b6\",\"lease\":\"0172eadf-2bb3-439a-a16a-f6f446d4edb3\",\"role\":\"evaluator\"}",
+      "at": 1795748965430
+    },
+    {
+      "id": 3,
+      "task": "relay",
+      "type": "context_loaded",
+      "data": "{\"files\":[\"rules/common.md\",\"agents/evaluator.md\"],\"sha256\":\"a36e9ddd20bbd90d538102de9098707fff4ab6f387149e4347160a6b49ab22dd\"}",
+      "at": 1795748965471
+    },
+    {
+      "id": 4,
+      "task": "relay",
+      "type": "agent_process",
+      "data": "{\"provider\":\"opencode\",\"code\":-1,\"reason\":\"timeout\",\"allExited\":true}",
+      "at": 1795749056658
+    },
+    {
+      "id": 5,
+      "task": "relay",
+      "type": "worker_error",
+      "data": "{\"message\":\"Error: agent timeout\"}",
+      "at": 1795749056709
+    },
+    {
+      "id": 6,
+      "task": "relay",
+      "type": "result_stored",
+      "data": "{\"lease\":\"0172eadf-2bb3-439a-a16a-f6f446d4edb3\",\"outcome\":\"human\"}",
+      "at": 1795749056738
+    },
+    {
+      "id": 7,
+      "task": "relay",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"waiting_human\",\"role\":\"evaluator\"}",
+      "at": 1795749056777
+    }
+  ],
+  "resources": [
+    {
+      "id": "2de1113a-bae5-4267-9e6a-4ad9f4d61735",
+      "task": "relay",
+      "lease": "0172eadf-2bb3-439a-a16a-f6f446d4edb3",
+      "kind": "process",
+      "identity": "2de1113a-bae5-4267-9e6a-4ad9f4d61735",
+      "status": "released"
+    },
+    {
+      "id": "cf257d43-3d7e-4225-bc47-58f9498d236c",
+      "task": "relay",
+      "lease": "0172eadf-2bb3-439a-a16a-f6f446d4edb3",
+      "kind": "process",
+      "identity": "cf257d43-3d7e-4225-bc47-58f9498d236c",
+      "status": "released"
+    }
+  ],
+  "source": "exports.sum = (a, b) => a - b;\n",
+  "verifierSha256": "ffd6786988a944f6af62aff7e2f38b895071d9a7c80987f30a4b9c0bd2eae179",
+  "status": "FAIL",
+  "limitations": [
+    "Synthetic one-file task; same provider across separate evaluator/builder turns",
+    "OS Job controls lifetime only; no general security sandbox",
+    "Paid models and remote PCs remain gated"
+  ]
+}

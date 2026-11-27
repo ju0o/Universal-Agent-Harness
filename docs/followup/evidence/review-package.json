@@ -1,0 +1,9 @@
+{
+  "path": "F:\\Universal-Agent-Harness-Review.zip",
+  "baseline": "70bf7ccc9204336b12fc36c0e5c98b03c10e14dd",
+  "files": 57,
+  "bytes": 73932,
+  "sha256": "D94BA2B436453414A935B075B69129443ACC4FDE184224324C1C1DAF2BF8B580",
+  "baselineManifestMatches": true,
+  "credentialPatternScan": "no matches in exported files"
+}

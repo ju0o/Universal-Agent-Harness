@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22.22.0" },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node evals/build-host.mjs",
     "test": "npm run build && node --test --test-concurrency=1 dist/evals/*.test.js",
     "start": "node dist/runtime/cli.js",
     "demo": "node dist/runtime/cli.js demo",

@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-27T03:04:30.512Z",
+  "scope": "actual installed CLI; fresh config/data/cache/state/temp; no auth copied",
+  "paths": {
+    "code": 0,
+    "reason": "exit",
+    "allExited": true,
+    "stdout": "home       <isolated>\\home\ndata       <isolated>\\home\\opencode\nbin        <isolated>\\home\\opencode\\bin\nlog        <isolated>\\home\\opencode\\log\nrepos      <isolated>\\home\\opencode\\repos\ncache      <isolated>\\home\\opencode\nconfig     <isolated>\\home\\opencode\nstate      <isolated>\\home\\state\\opencode\ntmp        <isolated>\\home\\tmp\\opencode\n"
+  },
+  "models": {
+    "code": 0,
+    "reason": "exit",
+    "allExited": true,
+    "stdout": "opencode/beam-free\r\nopencode/big-pickle\r\nopencode/deepseek-v4.1-flash-free\r\nopencode/flint-40b-free\r\nopencode/glm-5.3-flash-free\r\nopencode/hy4-flash-free\r\nopencode/iceman-free\r\nopencode/inkling-2-small-free\r\nopencode/longcat-2.5-free\r\nopencode/mimo-v2.6-flash-free\r\nopencode/nemotron-3.5-lightning-free\r\nopencode/nemotron-3.5-super-vl-free\r\n",
+    "stderr": ""
+  },
+  "runDirectory": "F:\\Universal-Agent-Harness\\.qa\\followup-opencode\\attempt-QiJhLv"
+}

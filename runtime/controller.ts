@@ -5,9 +5,10 @@ import { context, type ContextItem } from './context.js';
 import { invariant, type Task, type Handoff } from './types.js';
 
 export type Executor=(task:Task, signal:AbortSignal)=>Promise<Handoff>;
+const mockExecutors=new WeakSet<Executor>();
 export function mockExecutor(options:{delayMs?:number; failOnce?:boolean; human?:boolean}={}):Executor {
   const failures=new Set<string>();
-  return async(t,signal)=>{
+  const execute:Executor=async(t,signal)=>{
     await delay(options.delayMs??5,undefined,{signal});
     const failed=options.failOnce&&t.role==='evaluator'&&!failures.has(t.id);
     if(failed)failures.add(t.id);
@@ -17,13 +18,14 @@ export function mockExecutor(options:{delayMs?:number; failOnce?:boolean; human?
       failure:failed?{code:'QA_ASSERTION',reason:'injected QA failure',route:'builder'}:null,nextAction:'continue relay',cost:.001,session:'mock-'+t.id,
       ...(human?{decision:{problem:'테스트 선택이 필요합니다.',impact:'이 작업만 기다립니다.',options:['진행','취소'],recommendation:'진행',reason:'독립 작업은 계속합니다.'}}:{})};
   };
+  mockExecutors.add(execute);return execute;
 }
 export class Controller {
   readonly owner=randomUUID();
   private stopping=false;
-  private running=new Map<string,{abort:AbortController;promise:Promise<void>}>();
+  private running=new Map<string,{lease:string;abort:AbortController;promise:Promise<void>}>();
   constructor(readonly store:Store,readonly execute:Executor=mockExecutor(),readonly slots=4,
-    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void}={}) {}
+    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void;isolatedProviders?:Task['provider'][]}={}) {}
   private notify(id:string) {try{this.options.onState?.(this.store.task(id));}catch(e){this.store.event(id,'sync_error',{message:String(e)});}}
   stop(cancel=false) {this.stopping=true;if(cancel)for(const r of this.running.values())r.abort.abort();}
   async run(maxTicks=1000) {
@@ -34,7 +36,7 @@ export class Controller {
       timer=setInterval(()=>{
         try {
           invariant(this.store.acquireController(this.owner),'controller lock lost');
-          for(const id of this.running.keys()) {const t=this.store.task(id);this.store.heartbeat(id,t.lease!);if(t.control==='cancel')this.running.get(id)!.abort.abort();}
+          for(const [id,r] of this.running) {this.store.heartbeat(id,r.lease);if(this.store.task(id).control==='cancel')r.abort.abort();}
         } catch {this.stop(true);}
       },1000);
       for(let tick=0;tick<maxTicks;tick++) {
@@ -44,20 +46,23 @@ export class Controller {
             const t=task,abort=new AbortController();
             this.notify(t.id);
             const promise=this.work(t,abort.signal).finally(()=>this.running.delete(t.id));
-            this.running.set(t.id,{abort,promise});
+            this.running.set(t.id,{lease:t.lease!,abort,promise});
           }
         }
         if(!this.running.size)break;
         await Promise.race([...this.running.values()].map(x=>x.promise));
       }
       await Promise.allSettled([...this.running.values()].map(x=>x.promise));
-    } finally {if(timer)clearInterval(timer);this.store.releaseController(this.owner);}
+    } finally {
+      this.stop(true);await Promise.allSettled([...this.running.values()].map(x=>x.promise));
+      if(timer)clearInterval(timer);this.store.releaseController(this.owner);
+    }
     return this.store.tasks();
   }
   private async work(t:Task,signal:AbortSignal) {
     try {
       // Real provider mutation is intentionally gated until process-tree containment is verified.
-      invariant(t.provider==='mock','live provider execution requires reviewed OS isolation; use isolated probe instead');
+      invariant(t.provider==='mock'||(this.options.isolatedProviders?.includes(t.provider)&&!mockExecutors.has(this.execute)),'live provider execution requires explicit isolated executor; use isolated probe instead');
       let prepared=t;
       if(this.options.contextRoot) {
         const selected=context(this.options.contextRoot,this.options.contextItems??[],t.project,t.id,16_384,t.role);

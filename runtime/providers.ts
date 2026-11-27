@@ -33,6 +33,7 @@ export function invocation(provider:Exclude<Provider,'mock'>, root:string, isola
 export interface Usage { session:string|null; inputTokens:number|null; outputTokens:number|null; cost:number|null; completed:boolean; failed:boolean }
 export function parseEvents(provider:Exclude<Provider,'mock'>, raw:string):Usage {
   const usage:Usage={session:null,inputTokens:null,outputTokens:null,cost:null,completed:false,failed:false};
+  const unknown=new Set<'cost'|'inputTokens'|'outputTokens'>();
   for(const line of raw.split(/\r?\n/).filter(Boolean)) {
     let e; try { e=JSON.parse(line); } catch { throw new Error('invalid provider JSONL'); }
     if(provider==='codex') {
@@ -44,7 +45,14 @@ export function parseEvents(provider:Exclude<Provider,'mock'>, raw:string):Usage
       if(e.type==='result') {usage.completed=true;usage.failed=!!e.is_error;usage.cost=e.total_cost_usd??null;usage.inputTokens=e.usage?.input_tokens??null;usage.outputTokens=e.usage?.output_tokens??null;}
     } else {
       if(e.sessionID) usage.session=e.sessionID;
-      if(e.type==='step_finish') {usage.completed=true;usage.cost=(usage.cost??0)+(e.part?.cost??0);usage.inputTokens=(usage.inputTokens??0)+(e.part?.tokens?.input??0);usage.outputTokens=(usage.outputTokens??0)+(e.part?.tokens?.output??0);}
+      if(e.type==='step_start')usage.completed=false;
+      if(e.type==='step_finish') {
+        usage.completed=e.part?.reason==='stop';
+        for(const [key,value] of [['cost',e.part?.cost],['inputTokens',e.part?.tokens?.input],['outputTokens',e.part?.tokens?.output]] as const) {
+          if(typeof value==='number'&&Number.isFinite(value)&&value>=0&&!unknown.has(key))usage[key]=(usage[key]??0)+value;
+          else {unknown.add(key);usage[key]=null;}
+        }
+      }
       if(e.type==='error') usage.failed=true;
     }
   }

@@ -1,0 +1,195 @@
+{
+  "baseline": "70bf7ccc9204336b12fc36c0e5c98b03c10e14dd",
+  "branch": "followup/runtime-recovery-20261127",
+  "scope": "final regression source; UTF-8 normalized LF, matching Git blobs; excludes report/evidence to avoid self-reference",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "f3257ade0a27ec68e7a7e0eaee581b0276771b76610d6bbc7e0829f99ec4f93b"
+    },
+    {
+      "path": "agents/builder.md",
+      "sha256": "c010e3ea285757d53c39009cf9f8b2498eb542db95e02a74c6e85251eb1c9fdf"
+    },
+    {
+      "path": "agents/evaluator.md",
+      "sha256": "1bad9eac51a8170335f125de0f190d22ee565ee50c77f016adb70b898df1ff4d"
+    },
+    {
+      "path": "agents/finish.md",
+      "sha256": "53a8061af5d42d5034351eb30f2a25daff5c1fe87357fd5d72e5f75d59a532c6"
+    },
+    {
+      "path": "agents/planner.md",
+      "sha256": "f5aa866246e234ecbb87417128bf41e96312dbdf006f09852c251a815b4ae69c"
+    },
+    {
+      "path": "agents/pm.md",
+      "sha256": "909eb8b08d6dc3ff82ec7d2f0722dd57ff5ee17e8c5f3639f7aff2f2b83fe8a7"
+    },
+    {
+      "path": "agents/roles.json",
+      "sha256": "07a389642a85e6c3e27b090e80f5a0debf52c8c03113dd0de509f4f108bc1c50"
+    },
+    {
+      "path": "evals/build-host.mjs",
+      "sha256": "4ba37f9dc4ae9d6694a09f226412072c9f42279001f129f344121ff400ca4cbd"
+    },
+    {
+      "path": "evals/core.test.ts",
+      "sha256": "032a5f3f80b8d9d53b9793efb40eb9ea1f7cc382ab18f49fe979cc20fdf43e7e"
+    },
+    {
+      "path": "evals/environment-audit.ps1",
+      "sha256": "217dcf6d7cc069a7beed8d43331cb4f45d75614427d803e872a5b91ab29a2d4d"
+    },
+    {
+      "path": "evals/followup-manifest.mjs",
+      "sha256": "bb7f44e3293d5a9cfdd90b72f6f0f9f12983cfe665baf180795d85d6b427088e"
+    },
+    {
+      "path": "evals/followup.test.ts",
+      "sha256": "6eead82667d52720df5fead92341fd61b108451d718e95db92aed1b90f2396cf"
+    },
+    {
+      "path": "evals/managed.test.ts",
+      "sha256": "9835f18ae8f5eb9a7f78183541fc4eb73704a032eed814b009e230f37ed4a5de"
+    },
+    {
+      "path": "evals/opencode-live.ts",
+      "sha256": "ad6cfa8e892263e7d46868202e3c27a156d34d05cdee7f8d5aaa504d67eae0ac"
+    },
+    {
+      "path": "evals/opencode-relay.ts",
+      "sha256": "55c94f724cbf832c313d749a7ff67c693cbafd5f7ca741b7f3af61426faf6aa8"
+    },
+    {
+      "path": "evals/opencode-task.ts",
+      "sha256": "26de6b43ad706f6d9c02cc9d2c43ad928cfb9eb8d5e4517b01b3c820c1e80f03"
+    },
+    {
+      "path": "evals/probe.ts",
+      "sha256": "a8aaf4351ecc3121a39645ed56140081ea7b5032b56ab6f72e7bae20884c033d"
+    },
+    {
+      "path": "memory/README.md",
+      "sha256": "f3e274c79756a687b8d4bff8ce5913387a89f859cb73e9eedcca4e6338b4a0ae"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "ae033cd5de0cd9d4e1af51ee4590c109fee29c30733864a120570961aeb07bdf"
+    },
+    {
+      "path": "package.json",
+      "sha256": "9179750ca9eae93be160f21dbef615ecdfaf4c02fd0a7cb13511392ed315e479"
+    },
+    {
+      "path": "rules/common.md",
+      "sha256": "61981717e87a2dab5fe47c652c839636535259fcf0216120ca00af3f16232542"
+    },
+    {
+      "path": "runtime/agent-executor.ts",
+      "sha256": "94dbd3ab003e3a6e8c08162369574f7aa286f8b26733a90a71f6e3b90b4ee4b0"
+    },
+    {
+      "path": "runtime/cleanup.ts",
+      "sha256": "8fd0884b48c0dea2a9074f104645d96fdec5dee64c96bda9bac24c8d0f214cb1"
+    },
+    {
+      "path": "runtime/cli.ts",
+      "sha256": "53597bcaa7393f8f56cf6ba107777219755581cf71723357a36971e9bb36753a"
+    },
+    {
+      "path": "runtime/context.ts",
+      "sha256": "10e9fa4e9526de590b2daa3b40a8db3109112b91e49947bc0a7e2d272d1aa3b9"
+    },
+    {
+      "path": "runtime/controller.ts",
+      "sha256": "c05a3139e35723a087800c17f456e2545f57dac86d49ac7166fd8a8293190c4d"
+    },
+    {
+      "path": "runtime/github.ts",
+      "sha256": "b6a64f7e3e1885fe76b1493da1d3bfb501502f0fd69159e2bf2b3715ebd355ef"
+    },
+    {
+      "path": "runtime/managed-process.ts",
+      "sha256": "f4815302bf6afd051f25f28091d8912750fbfddbc4f48f400d720cecfb3c6095"
+    },
+    {
+      "path": "runtime/opencode-isolated.ts",
+      "sha256": "8689303e71f451fd5b8498ac850948dbe339faa2ec9b295c9965b33068a29a9e"
+    },
+    {
+      "path": "runtime/process.ts",
+      "sha256": "0cea3d40c82f03b075fa34cc9f884e0dcd98828d027e9e3e1570e8f8d780735b"
+    },
+    {
+      "path": "runtime/providers.ts",
+      "sha256": "f0791b77c8d1668304c8a5860846a51231583d7607b2f7f8e2fc182e6820ec15"
+    },
+    {
+      "path": "runtime/store.ts",
+      "sha256": "a21eadd973f452ec6dec16c38b8687153abd94bfa8126eb91ce8b9e41d05d8d5"
+    },
+    {
+      "path": "runtime/transport.ts",
+      "sha256": "7d6edbd2110ec87960f7b325da42f4f554db33ddb2dba91d69d29e8ea83f2666"
+    },
+    {
+      "path": "runtime/types.ts",
+      "sha256": "fb72023a1627dae0e5b049a434deb431739d123976d6cf6b8c98ff15820ec429"
+    },
+    {
+      "path": "runtime/windows/NuGet.Config",
+      "sha256": "9508cae5f76364f56e80eb97cb16493977243cf38e5cca6284e3d74f83b20a2c"
+    },
+    {
+      "path": "runtime/windows/UahJob.cs",
+      "sha256": "2b8a878ac8ba27c5b9702f7b602ae700e19f50c63d57daa0d35e2ff46fcdb614"
+    },
+    {
+      "path": "runtime/windows/UahJob.csproj",
+      "sha256": "42db1951349777d436917bb2ae39bfa18c4a4a17707d5ec7b1980995a5498b94"
+    },
+    {
+      "path": "runtime/worker.ts",
+      "sha256": "784cbaf6f5db4059bce61a598ff5354233d2ee6da748e988264871f16ad3e79b"
+    },
+    {
+      "path": "skills/verify/SKILL.md",
+      "sha256": "5e5d9d6511734e6f629a13a91306047f500a2358bf77d0cd87d4ea6c5fa74003"
+    },
+    {
+      "path": "templates/github-test-policy.json",
+      "sha256": "71fb19820e5c97c504938fc995496e21f6e76f945a6d68bef33c8faf3e672045"
+    },
+    {
+      "path": "templates/handoff.json",
+      "sha256": "cb3be0b74835caca63203d6b973673cfd4a8829e69675d03de171c5784f03518"
+    },
+    {
+      "path": "templates/human-decision.json",
+      "sha256": "a2e741f1661491094b8745fb3b3e2938d6bdf9ca41e49d3d9ab05bcb613c26ba"
+    },
+    {
+      "path": "templates/issue.md",
+      "sha256": "2df4f8ed3bddf25f099c12fc26108eeab67307539080c806cad9dd56a60a3804"
+    },
+    {
+      "path": "templates/pull-request.md",
+      "sha256": "9a362fb1fe49a47c1565639283fe10efa552014250e346847b86945bd1a7a7bb"
+    },
+    {
+      "path": "templates/task.json",
+      "sha256": "d1bfd4849ffcd701e4d982e7ad56662925fd416c2d36efd8cc80ecd0ae856f3b"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "0fb2167847f56521ae09c66c358f7daf5254552a59d36043e5f19e7a21e0a3ed"
+    },
+    {
+      "path": "workflows/standard.json",
+      "sha256": "d9c6938818a2dd9e19c95dad311bfc25d9caf7a4fd86bc382fee0a142adfef45"
+    }
+  ]
+}

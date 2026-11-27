@@ -8,6 +8,7 @@ import { GitHubOutbox, GhTransport, statusSync, type GitHubPolicy, type CardBind
 import { processExecutor, sshCommand } from './transport.js';
 import { fileURLToPath } from 'node:url';
 import { resolveExecutable } from './providers.js';
+import { reconcileJobs } from './managed-process.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -30,6 +31,7 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   decisions                      pending Korean decision requests
   decide <id> <choice> <actor>    record a human choice; never raises budgets
   recover                        quarantine expired leases; never blind retry
+  recover-jobs <control-root>     reconcile durable Windows Job exit proofs
   cleanup <task>                 finish only when owned resources are reconciled
   doctor                         read-only installed CLI versions
   demo                           NEW isolated mock project, QA failure + automatic relay
@@ -53,6 +55,7 @@ Live development provider execution is NOT enabled; SSH mock transport is implem
     else if(command==='decisions')print(store.decisions());
     else if(command==='decide') {need(3);store.decide(args[0],args[1],args[2]);print({recorded:true});}
     else if(command==='recover')print({quarantined:store.recover(),resources:store.resources()});
+    else if(command==='recover-jobs') {need(1);print({released:reconcileJobs(store,resolve(args[0])),resources:store.resources()});}
     else if(command==='cleanup') {need(1);store.finishCleanup(args[0]);print(store.task(args[0]));}
     else if(command==='github-sync') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy};const box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));await box.flush();print(store.db.prepare('SELECT id,state,error FROM outbox').all());}
     else if(command==='run'||command==='demo'||command==='run-ssh') {

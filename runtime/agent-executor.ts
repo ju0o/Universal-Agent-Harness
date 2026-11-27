@@ -1,0 +1,61 @@
+import { mkdirSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { invariant, validateHandoff, type Provider, type Task, type Handoff } from './types.js';
+import { parseEvents, type Invocation } from './providers.js';
+import { runManaged, type ManagedResult } from './managed-process.js';
+import { isolatedEnv } from './process.js';
+import type { Executor } from './controller.js';
+import type { Store } from './store.js';
+import { ownedTemp } from './cleanup.js';
+
+export class AgentExecutionError extends Error {
+  constructor(readonly category:'auth'|'timeout'|'cancelled'|'process'|'protocol'|'cleanup',message:string){super(message);}
+}
+export function collectHandoff(provider:Exclude<Provider,'mock'>,task:Task,stdout:string):Handoff {
+  const usage=parseEvents(provider,stdout);invariant(usage.completed&&!usage.failed,'provider turn did not succeed');
+  let final='',message='';
+  for(const line of stdout.split(/\r?\n/).filter(Boolean)) {
+    const event=JSON.parse(line);
+    if(provider==='codex'&&event.type==='item.completed'&&event.item?.type==='agent_message')final=event.item.text;
+    if(provider==='claude'&&event.type==='result')final=event.structured_output?JSON.stringify(event.structured_output):event.result;
+    if(provider==='opencode'&&event.type==='text') {
+      const id=event.part?.messageID??'';if(id!==message){final='';message=id;}
+      final+=event.part?.text??'';
+    }
+  }
+  const cleaned=final.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/,'');
+  const result=JSON.parse(cleaned) as Handoff;validateHandoff(result);
+  invariant(result.taskId===task.id&&result.lease===task.lease&&result.role===task.role,'agent result assignment mismatch');
+  return {...result,cost:usage.cost,session:usage.session}; // usage comes from provider telemetry, never model claims
+}
+export interface AgentExecutorOptions {
+  store:Store;controlRoot:string;workspaces:Record<string,string>;
+  build:(task:Task,workspace:string,isolatedHome:string,prompt:string)=>Invocation;
+  execute?:(call:Invocation,task:Task,workspace:string,home:string,signal:AbortSignal)=>Promise<ManagedResult>;
+}
+export function agentExecutor(options:AgentExecutorOptions):Executor {
+  return async(task,signal)=>{
+    invariant(task.provider!=='mock','real executor needs a provider');
+    invariant(options.workspaces[task.project],'project is not explicitly isolated');
+    const workspace=realpathSync(options.workspaces[task.project]);
+    const homeParent=join(options.controlRoot,'homes',task.id,task.lease!);mkdirSync(homeParent,{recursive:true});
+    const homeResource=ownedTemp(options.store,task.id,homeParent),home=homeResource.path;
+    try {
+    const contract: Handoff={taskId:task.id,lease:task.lease!,role:task.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'next',cost:null,session:null};
+    const prompt=`${task.prompt}\nReturn ONLY a JSON handoff with this shape and exact taskId/lease/role: ${JSON.stringify(contract)}. Evaluator must provide actual check evidence; use fail with failure={code,reason,route} when a check fails.`;
+    const call=options.build(task,workspace,home,prompt);invariant(call.supported,call.reason??'provider capability not verified');
+    const run=options.execute??((call,task,workspace,home,signal)=>runManaged(call.command,call.args,{cwd:workspace,controlRoot:join(options.controlRoot,'jobs'),env:{...isolatedEnv(home),...call.env},stdin:call.stdin,timeoutMs:90_000,signal,store:options.store,taskId:task.id}));
+    const result=await run(call,task,workspace,home,signal);
+    options.store.event(task.id,'agent_process',{provider:task.provider,code:result.exitCode,reason:result.reason,allExited:result.allExited});
+    if(!result.allExited)throw new AgentExecutionError('cleanup','process tree cleanup is not proven');
+    if(['timeout','cancelled'].includes(result.reason))throw new AgentExecutionError(result.reason as 'timeout'|'cancelled',`agent ${result.reason}`);
+    if(result.reason!=='exit')throw new AgentExecutionError('process',`provider stopped: ${result.reason}`);
+    if(/authentication_failed|not logged in|401 Unauthorized|missing.*(api.key|authentication)/i.test(result.stdout+'\n'+result.stderr))throw new AgentExecutionError('auth','isolated provider credentials unavailable');
+    if(result.exitCode!==0)throw new AgentExecutionError('process',`provider exit ${result.exitCode}`);
+    try{return collectHandoff(task.provider,task,result.stdout);}catch{throw new AgentExecutionError('protocol','missing, malformed, failed, or mismatched provider handoff');}
+    } finally {
+      options.store.releaseResource(homeResource.id,homeResource.identity,'preserved');
+      options.store.event(task.id,'isolated_home_preserved',{resource:homeResource.id,reason:'retain scoped execution evidence; never reuse as global settings'});
+    }
+  };
+}
