@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {nativeProfileCall,validateProfileWorkspace,providerAccountFailure} from '../runtime/profile-executor.js';
+import {nativeProfileCall,validateProfileWorkspace,providerAccountFailure,accountProcess} from '../runtime/profile-executor.js';
+import type {ManagedResult} from '../runtime/managed-process.js';
 import {UnverifiedAccountCleanup} from '../runtime/auth-process.js';
 import {withAccountLock} from '../runtime/environment-cli.js';
 import type {Task} from '../runtime/types.js';
@@ -45,4 +46,22 @@ test('unknown auth/process cleanup retains profile exclusion lock',async t=>{
  t.after(()=>{if(old===undefined)delete process.env.UAH_HOME;else process.env.UAH_HOME=old;rmSync(base,{recursive:true});});
  await assert.rejects(withAccountLock('personal',async()=>{throw new UnverifiedAccountCleanup('synthetic unverified');}),/unverified/);
  await assert.rejects(withAccountLock('personal',async()=>{}));
+});
+
+test('account preflight and execution preserve exclusion before receipt/event writes can fail',async t=>{
+ const base=mkdtempSync(join(tmpdir(),'uah-proof-lock-')),old=process.env.UAH_HOME;process.env.UAH_HOME=base;
+ t.after(()=>{if(old===undefined)delete process.env.UAH_HOME;else process.env.UAH_HOME=old;rmSync(base,{recursive:true});});
+ for(const stage of ['version-reject','version-unknown','receipt','event']){
+  let persisted=false;
+  await assert.rejects(withAccountLock(stage,()=>accountProcess(async()=>{
+   if(stage==='version-reject')throw Error('proof missing');return {allExited:false,remaining:1} as ManagedResult;
+  },()=>{persisted=true;throw Error(stage+' write failed');})),UnverifiedAccountCleanup);
+  assert.equal(persisted,false);await assert.rejects(withAccountLock(stage,async()=>{}));
+ }
+ await assert.rejects(withAccountLock('safe',()=>accountProcess(async()=>({allExited:true,remaining:0}) as ManagedResult,()=>{throw Error('safe diagnostic failure');})),/diagnostic/);
+ assert.equal(await withAccountLock('safe',async()=>true),true);
+});
+
+test('non-account error codes and free-text failures cannot disable a profile',()=>{
+ for(const event of [{type:'turn.failed',error:{code:'invalid_request_error',message:'Unknown test parameter: rate limit handling'}},{type:'error',error:{message:'authentication_error rate_limit_exceeded'}},{type:'result',is_error:true,result:'usage_limit_reached'}])assert.equal(providerAccountFailure(JSON.stringify(event)),null);
 });

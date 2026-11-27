@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {AccountManager,providerAccountArguments,type ExecutionAccount} from './accounts.js';
 import {accounts,withAccountLock} from './environment-cli.js';
-import {runManaged} from './managed-process.js';
+import {runManaged,type ManagedResult} from './managed-process.js';
 import {collectHandoff} from './agent-executor.js';
 import {handoffSchema} from './handoff-schema.js';
 import {Controller} from './controller.js';
@@ -17,11 +17,21 @@ import {withGitHubProfile} from './profile-github.js';
 export function providerAccountFailure(raw:string):'quota'|'auth'|null{
  for(const line of raw.split(/\r?\n/)){let event;try{event=JSON.parse(line);}catch{continue;}
   const failed=event.type==='error'||event.type==='turn.failed'||(event.type==='result'&&event.is_error===true);if(!failed)continue;
-  const error=event.error??event.result??event.errors??{};
-  const text=JSON.stringify(error);
-  if(/usage_limit_reached|rate_limit_exceeded|insufficient_quota|quota.exceeded|free usage exceeded|usage limit|rate limit/i.test(text))return 'quota';
-  if(/invalid_api_key|authentication_error|authentication_failed|not logged in|401 Unauthorized/i.test(text))return 'auth';
+  const error=event.error;
+  // Only machine error codes can persistently change account availability.
+  // Unclassified provider text stops the task, but cannot lock out the account.
+  const code=error&&typeof error==='object'?(error.code??error.type):null;
+  if(['usage_limit_reached','rate_limit_exceeded','insufficient_quota','quota_exceeded'].includes(code))return 'quota';
+  if(['invalid_api_key','authentication_error','authentication_failed'].includes(code))return 'auth';
  }return null;
+}
+
+/** Establish exclusion safety before any fallible diagnostic write. */
+export async function accountProcess(operation:()=>Promise<ManagedResult>,persist?:(result:ManagedResult)=>void){
+ let result:ManagedResult;
+ try{result=await operation();}catch{throw new UnverifiedAccountCleanup('provider cleanup proof missing; account lock retained');}
+ if(!result.allExited||result.remaining!==0)throw new UnverifiedAccountCleanup('provider cleanup not proven; account lock retained');
+ persist?.(result);return result;
 }
 
 export interface ProfileRunConfig {
@@ -70,7 +80,7 @@ export async function executeProfileTask(task:Task,config:ProfileRunConfig,signa
   const contract:Handoff={taskId:task.id,lease:task.lease!,role:task.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'continue',cost:null,session:null};
   const prompt=task.prompt+'\nUse only this synthetic workspace. Return JSON with exact task/lease/role: '+JSON.stringify(contract)+(verifier?`\nController verifier exit=${verifier.exitCode}, output=${verifier.stdout.slice(0,1500)}. Use outcome ${verifier.exitCode===0?'pass':'fail'}; for fail use failure {code:"VERIFIER_FAILED",reason:"owned verifier failed",route:"builder"}.`: '');
   if(task.provider==='opencode'){
-   const version=await runManaged('opencode',['--version'],{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env,timeoutMs:10000,signal,store,taskId:task.id});
+   const version=await accountProcess(()=>runManaged('opencode',['--version'],{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env,timeoutMs:10000,signal,store,taskId:task.id}));
    invariant(version.allExited&&version.exitCode===0&&/^1\.19\.6\s*$/.test(version.stdout),'OpenCode adapter verified only for 1.19.6; shared v2 server not started');
   }
   const call=nativeProfileCall(task,binding,prompt,schema,root);
@@ -79,12 +89,10 @@ export async function executeProfileTask(task:Task,config:ProfileRunConfig,signa
    const permission={'*':'deny',read:'allow',edit:task.role==='builder'?'allow':'deny',external_directory:'deny'};
    callEnv.OPENCODE_PERMISSION=JSON.stringify(permission);callEnv.OPENCODE_CONFIG_CONTENT=JSON.stringify({plugin:[],mcp:{},instructions:[],permission});
   }
-  let run;
-  try{run=await runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id});}
-  catch{throw new UnverifiedAccountCleanup('provider cleanup proof missing; account lock retained');}
-  const receipt={executionId,task:task.id,provider:task.provider,profile:profile,model:binding.model,code:run.exitCode,reason:run.reason,allExited:run.allExited,remaining:run.remaining,wallMs:run.wallMs};
+  const run=await accountProcess(()=>runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id}),result=>{
+  const receipt={executionId,task:task.id,provider:task.provider,profile:profile,model:binding.model,code:result.exitCode,reason:result.reason,allExited:result.allExited,remaining:result.remaining,wallMs:result.wallMs};
   writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2),{mode:0o600});store?.event(task.id,'agent_process',receipt);
-  if(!run.allExited||run.remaining!==0)throw new UnverifiedAccountCleanup('provider cleanup not proven; account lock retained');
+  });
   const accountFailure=providerAccountFailure(run.stdout);
   if(accountFailure==='quota'){await auth.setAvailability(profile,{quota:'exhausted'});throw new Error('provider usage limit reached; profile blocked without automatic retry');}
   if(accountFailure==='auth'){await auth.recordCheck(profile,{authentication:'unauthenticated',source:'local-cli'});throw new Error('profile authentication failed; explicit login required');}
