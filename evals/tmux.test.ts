@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -54,7 +54,8 @@ class FakeTmux implements TmuxRunner {
 }
 
 function fixture(t: test.TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'uah-tmux-'));
+  // macOS per-user TMPDIR can exceed the UNIX socket path limit by itself.
+  const root = realpathSync(mkdtempSync(join(process.platform==='darwin'?'/tmp':tmpdir(), 'uah-tmux-')));
   t.after(() => rmSync(root, { recursive: true }));
   const runner = new FakeTmux(), manager = new TmuxSessionManager({ stateRoot: root, runner, host: 'test-host' });
   const logPath = join(root, 'execution.log'); writeFileSync(logPath, 'synthetic log\n');
@@ -62,6 +63,12 @@ function fixture(t: test.TestContext) {
   const registry = () => JSON.parse(readFileSync(join(manager.directory, 'registry.json'), 'utf8'));
   return { root, runner, manager, input, logPath, registry };
 }
+
+test('tmux registry: overlong POSIX socket paths remain rejected',{skip:process.platform==='win32'},t=>{
+ const root=realpathSync(mkdtempSync('/tmp/uah-tmux-'));t.after(()=>rmSync(root,{recursive:true}));
+ const long=join(root,'x'.repeat(100));mkdirSync(long);
+ assert.throws(()=>new TmuxSessionManager({stateRoot:long,runner:new FakeTmux(),host:'test-host'}),/socket path too long/);
+});
 
 test('tmux mock: create/list preserve metadata and use only the explicit dedicated socket', async t => {
   const { manager, runner, input, registry } = fixture(t);
