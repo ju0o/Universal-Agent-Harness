@@ -55,7 +55,8 @@ if(mode==='prepare'){
   const plainShortReply=source?comments.some(c=>c.id===source.commentId&&c.body?.trim()===source.answer):false;
   const selected=existsSync(join(root,'selected.txt'))?readFileSync(join(root,'selected.txt'),'utf8'):null;
   const ownedResources=store.resources().filter(r=>r.status==='owned').length;
-  const status=after.state==='done'&&imports.length===1&&duplicates.length===1&&plainShortReply&&selected===source.answer&&first.attempt===after.attempt&&ownedResources===0?'PASS':'WAITING_USER';
+  const pass=after.state==='done'&&imports.length===1&&duplicates.length===1&&plainShortReply&&selected===source.answer&&first.attempt===after.attempt&&ownedResources===0;
+  const status=pass?'PASS':after.state==='waiting_human'&&imports.length===0?'WAITING_USER':'INCOMPLETE';
   const evidence={kind:'ACTUAL_GITHUB_SHORT_REPLY_TO_MOCK_CONTROLLER',status,at:new Date().toISOString(),requestUrl:`https://github.com/${repo}/issues/${issue}#issuecomment-${binding[0].requestCommentId}`,beforeState:before.state,afterState:after.state,attemptBefore:before.attempt,attemptAfterFirst:first.attempt,attemptAfterRestart:after.attempt,imports:imports.map(e=>JSON.parse(e.data)),duplicateImportCount:duplicates.length,plainShortReply,selected,ownedResources,modelCalls:0};
   writeFileSync('docs/final-stabilization/sol/short-choice-result.json',JSON.stringify(evidence,null,2));
   console.log(JSON.stringify(evidence));

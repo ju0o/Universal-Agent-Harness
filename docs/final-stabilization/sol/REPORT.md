@@ -16,7 +16,7 @@
 
 - 작업 ID `task_4d071803483a`; 경로·브랜치·시작 상태는 [HANDOFF.md](HANDOFF.md)에 기록했습니다.
 - 기준 `e4ab42e43adb73670b7dbef97ddcd338d89303ae`, 시작 HEAD `a350297d0295f435a46a62349119b280e1941ee1`. 기존 추적 변경은 없었고 조정자 공통 Git sidecar는 수정하지 않았습니다.
-- 개발 커밋 `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d`을 승인된 `ju0o/uah-final-sol-20261127`에 push하고 [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15)를 기준 `review/baseline-e4ab42e4`로 열었습니다. [Issue #8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611)을 남겼습니다.
+- 개발 커밋 `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d`과 인계 링크 커밋 `6494aa0`을 승인된 `ju0o/uah-final-sol-20261127`에 push하고 [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15)를 기준 `review/baseline-e4ab42e4`로 열었습니다. [Issue #8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611)을 남겼습니다.
 - 원격 기존 AI 수정의 원본은 [이전 bundle 검증](../../tmux-panels/remote-commit-return.json)입니다. 이번 모델 호출은 0회입니다. 이 커밋을 새 시험 복제본에만 옮겨 검증 파일로 만들었고 원본 `M app.cjs`는 두 호스트에서 그대로 확인했습니다.
 
 ## 실제 결과와 제한
@@ -36,6 +36,8 @@
 [비밀값 없는 인증 관측](auth-status.json)에 명령·버전·상태를 남겼습니다. 원격 비대화형 SSH의 첫 `accounts check`는 호스트 `env.sh`를 불러오지 않아 `claude` 실행 파일이 PATH에 없었고 `unknown`이었습니다. 이후 각 호스트의 전용 `env.sh`와 전용 프로필로 다시 검사한 `claude auth status --json`은 exit 1, `loggedIn=false`, 전용 config 경로 일치였습니다. AccountManager도 양쪽 `unauthenticated`로 확인했습니다. 첫 Mac `gh auth status`의 invalid 결과는 기존 전역 프로필 관측이며, 전역 설정은 변경하지 않았습니다.
 
 사용자가 원격 Claude 실제 검증을 원하면 ASUS/Mac 본인 터미널에서 전용 `claude-personal`을 각각 대화형 로그인해야 합니다. Mac 실제 Git push에는 등록된 Harness 전용 `github-personal` 로그인도 필요합니다. 조정자에게 정확한 경로와 명령을 전달했습니다. ASUS OpenCode 2.4.2는 현재 v1 adapter로 실행하지 않았고 원격 두 OpenCode의 인증은 `unknown`으로 남겼습니다. 로그인 복사, 반복 모델 실패, 결제·자동 충전은 없었습니다.
+
+Mac의 해당 한 줄은 `source /Users/codeit/.local/share/uah/env.sh && node /Users/codeit/.local/share/uah/releases/e4ab42e43adb73670b7dbef97ddcd338d89303ae/dist/runtime/cli.js accounts login github-personal`입니다. 그 로그인 전 원격 GitHub push는 시도하지 않습니다. Git 인증 연결도 전역 `gh auth setup-git` 없이 전용 `GH_CONFIG_DIR`와 Git 호출 한정 credential helper를 사용할 계획입니다.
 
 ## 재현 명령과 원본 결과
 

@@ -9,5 +9,5 @@
 - 소유: `runtime/github-decisions.ts`, `runtime/github.ts`, `runtime/remote-run.ts`, `runtime/remote-entry.ts`, 해당 검사, 새 `sol-*` probe, `docs/final-stabilization/sol/**`.
 - 단계: `PARTIAL_FOR_REVIEW`. 실제 결과와 Mock/미검증을 분리한다.
 - 1차 소유 커밋: `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d` (위 소유 파일 16개). 비밀 패턴 검사 0건, `git diff --cached --check` PASS 후 push.
-- 원격 개발 브랜치: `ju0o/uah-final-sol-20261127` → `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d`. Draft PR [#15](https://github.com/ju0o/Universal-Agent-Harness/pull/15), base `review/baseline-e4ab42e4`; main 미대상.
+- 원격 개발 브랜치: `ju0o/uah-final-sol-20261127` → `6494aa0` (1차 구현 커밋 뒤 PR 링크 기록 커밋). Draft PR [#15](https://github.com/ju0o/Universal-Agent-Harness/pull/15), base `review/baseline-e4ab42e4`; main 미대상.
 - 담당 Issue [#8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611). Mac push와 실제 한 단어 사용자 답변은 대기 중이며 동일 DB·원격 시험 디렉터리를 보존.
