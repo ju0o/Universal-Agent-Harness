@@ -304,15 +304,15 @@ export async function runRemoteAssignment(assignment: RemoteAssignment, options:
   requireThat(!signal?.aborted, 'controller-cancelled');
   return new Promise((resolvePromise, reject) => {
     const child = spawn(options.command, options.args, { cwd: options.cwd, env: options.env ?? process.env, shell: false, windowsHide: true, stdio: 'pipe' });
-    let output = '', outputBytes = 0, stderrBytes = 0, sequence = 0, receipt: RemoteReceipt | undefined, failure: Error | undefined, cancelling = false, finished = false, started = false;
+    let output = '', outputBytes = 0, stderrBytes = 0, sequence = 0, receipt: RemoteReceipt | undefined, failure: Error | undefined, cancelling = false, finished = false, started = false, inputDisconnected = false;
     const decoder = new StringDecoder('utf8');
-    let closeTimer: ReturnType<typeof setTimeout> | undefined, killTimer: ReturnType<typeof setTimeout> | undefined;
-    const send = (frame: unknown) => { if (!child.stdin.destroyed && !child.stdin.writableEnded) { if (child.stdin.writableLength > MAX_FRAME) { fail('transport-input-backpressure'); return; } child.stdin.write(canonical(frame) + '\n'); } };
+    let closeTimer: ReturnType<typeof setTimeout> | undefined, killTimer: ReturnType<typeof setTimeout> | undefined, inputDrainTimer: ReturnType<typeof setTimeout> | undefined;
+    const send = (frame: unknown) => { if (!inputDisconnected && !child.stdin.destroyed && !child.stdin.writableEnded) { if (child.stdin.writableLength > MAX_FRAME) { fail('transport-input-backpressure'); return; } child.stdin.write(canonical(frame) + '\n'); } };
     const finish = () => {
       if (finished) return; finished = true;
-      clearInterval(beat); clearTimeout(deadline); clearTimeout(closeTimer); clearTimeout(killTimer); signal?.removeEventListener('abort', cancel);
+      clearInterval(beat); clearTimeout(deadline); clearTimeout(closeTimer); clearTimeout(killTimer); clearTimeout(inputDrainTimer); signal?.removeEventListener('abort', cancel);
       child.stdin.destroy(); child.stdout.destroy(); child.stderr.destroy();
-      if (failure) reject(failure); else if (receipt) resolvePromise(receipt); else reject(new ProtocolError('transport-exited-without-receipt'));
+      if (failure) reject(failure); else if (receipt) resolvePromise(receipt); else reject(new ProtocolError(inputDisconnected ? 'transport-input-disconnected' : 'transport-exited-without-receipt'));
     };
     const terminate = () => {
       child.stdin.end();
@@ -322,14 +322,21 @@ export async function runRemoteAssignment(assignment: RemoteAssignment, options:
     const fail = (why: string) => { if (finished || failure) return; failure = new ProtocolError(why); clearInterval(beat); terminate(); };
     const cancel = () => {
       if (finished || cancelling || receipt) return; cancelling = true;
-      clearInterval(beat); if (started) send({ version: 1, type: 'cancel', executionId: a.executionId, lease: a.task.lease });
+      clearInterval(beat); if (inputDisconnected) return; // The existing drain deadline must not be extended by cancellation.
+      if (started) send({ version: 1, type: 'cancel', executionId: a.executionId, lease: a.task.lease });
       closeTimer = setTimeout(() => fail('cancel-cleanup-receipt-missing'), disconnectMs);
     };
     const beat = setInterval(() => { if (started) send({ version: 1, type: 'heartbeat', executionId: a.executionId, lease: a.task.lease, sequence: ++sequence }); }, heartbeatMs);
     const deadline = setTimeout(cancel, timeoutMs);
     signal?.addEventListener('abort', cancel, { once: true });
     child.once('spawn', () => { send({ version: 1, type: 'assignment', assignment: a }); started = true; if (cancelling) send({ version: 1, type: 'cancel', executionId: a.executionId, lease: a.task.lease }); else if (signal?.aborted) cancel(); });
-    child.stdin.on('error', () => { if (!receipt) fail('transport-input-disconnected'); });
+    child.stdin.on('error', () => {
+      if (finished || failure || receipt || inputDisconnected) return;
+      // SSH/worker stdin can close while its final receipt is still buffered on
+      // stdout. Stop sending, but allow a bounded drain with normal validation.
+      inputDisconnected = true; clearInterval(beat);
+      inputDrainTimer = setTimeout(() => fail('transport-input-disconnected'), disconnectMs);
+    });
     child.once('error', () => { failure = new ProtocolError('transport-launch-failed'); finish(); });
     child.stderr.on('data', (data: Buffer) => { stderrBytes += data.length; if (stderrBytes > MAX_FRAME) fail('transport-stderr-limit'); });
     child.stdout.on('data', (data: Buffer) => {
@@ -343,7 +350,7 @@ export async function runRemoteAssignment(assignment: RemoteAssignment, options:
           if (frame.type === 'accepted') requireThat(!receipt && frame.executionId === a.executionId && frame.bindingHash === hash(a), 'accepted-binding-mismatch');
           else if (frame.type === 'receipt') {
             requireThat(!receipt, 'duplicate-receipt'); validateRemoteReceipt(frame.receipt, a); receipt = freeze(frame.receipt);
-            clearInterval(beat); clearTimeout(deadline); clearTimeout(closeTimer); child.stdin.end();
+            clearInterval(beat); clearTimeout(deadline); clearTimeout(closeTimer); clearTimeout(inputDrainTimer); child.stdin.end();
             closeTimer = setTimeout(() => fail('worker-did-not-exit-after-receipt'), disconnectMs);
           } else throw new ProtocolError(frame.type === 'error' && typeof frame.code === 'string' ? frame.code : 'unexpected-worker-frame');
         } catch (error) { fail(code(error)); }

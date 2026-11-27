@@ -11,8 +11,13 @@ import type { Task } from '../runtime/types.js';
 
 // Real local Node child protocol, synthetic callback. No models, SSH, SQLite or auth.
 const WORKER = `import {startWorkerProtocol} from ${JSON.stringify(new URL('../runtime/remote-worker.js', import.meta.url).href)};
-import {appendFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';import {setTimeout as delay} from 'node:timers/promises';
+import {appendFileSync,writeFileSync,closeSync} from 'node:fs';import {join} from 'node:path';import {setTimeout as delay} from 'node:timers/promises';import {Writable} from 'node:stream';
 const cfg=JSON.parse(process.argv[1]);
+if(cfg.closeInputBeforeReceipt)cfg.options.output=new Writable({write(chunk,encoding,done){
+  if(JSON.parse(chunk.toString()).type!=='receipt'){process.stdout.write(chunk,done);return;}
+  closeSync(0);writeFileSync(join(cfg.options.workspace,'input-closed.log'),'closed before receipt flush');
+  setTimeout(()=>{if(cfg.dropReceipt){done();return;}process.stdout.write(chunk,done);},cfg.receiptDelayMs??250);
+}});
 await startWorkerProtocol(async(a,signal)=>{
   if(!Object.isFrozen(a)||!Object.isFrozen(a.task))throw Error('assignment mutable');
   appendFileSync(join(a.workspace,'runs.log'),a.executionId+'\\n');
@@ -247,4 +252,32 @@ test('remote actual local transport: an unresponsive peer hits a finite deadline
   const f = fixture(t), started = Date.now();
   await assert.rejects(runRemoteAssignment(f.assignment, { command: process.execPath, args: ['-e', 'process.stdin.resume();setInterval(()=>{},1000)'], cwd: f.workspace, heartbeatMs: 20, timeoutMs: 100, disconnectGraceMs: 100 }), /cancel-cleanup-receipt-missing/);
   assert(Date.now() - started < 3000); assert(!existsSync(f.receiptPath()));
+});
+
+// Closing fd 0 produces the required POSIX input error. This Windows fixture
+// does not reliably produce that error before process exit; do not claim its
+// different ordering as EPIPE evidence. Linux uses actual Node processes here.
+const posixInputClose = { skip: process.platform === 'win32' ? 'POSIX stdin half-close capability; run with Linux Node' : false };
+
+test('remote stdin-close race: valid final receipt survives input closing before stdout flush', posixInputClose, async t => {
+  const f = fixture(t);
+  const receipt = await runRemoteAssignment(f.assignment, { ...f.transport('complete', { closeInputBeforeReceipt: true, receiptDelayMs: 250 }, { heartbeatTimeoutMs: 2000 }), heartbeatMs: 20, disconnectGraceMs: 1000 });
+  assert.equal(readFileSync(join(f.workspace, 'input-closed.log'), 'utf8'), 'closed before receipt flush');
+  assert.equal(receipt.status, 'completed', receipt.reason); assert(receipt.cleanup.verified && receipt.cleanup.workspaceReleased);
+  assert.deepEqual(receipt, JSON.parse(readFileSync(f.receiptPath(), 'utf8')));
+  assert.deepEqual(f.runs(), ['exec-1']);
+});
+
+test('remote stdin-close race: missing final receipt fails within grace without a central release', posixInputClose, async t => {
+  const f = fixture(t); let receipts = 0;
+  const executor = createRemoteExecutor({ ...f.transport('complete', { closeInputBeforeReceipt: true, dropReceipt: true, receiptDelayMs: 3000 }, { heartbeatTimeoutMs: 2000 }), heartbeatMs: 20, disconnectGraceMs: 150, bind: () => f.assignment, onReceipt: () => { receipts++; } });
+  const started = Date.now(); await assert.rejects(executor(f.task, new AbortController().signal), /transport-input-disconnected/);
+  assert(Date.now() - started < 2000); assert.equal(receipts, 0);
+  assert(existsSync(f.receiptPath()), 'durable remote record is preserved for explicit reconciliation, never blindly accepted by the client');
+});
+
+test('remote stdin-close race: genuine early disconnect without assignment receipt still fails closed', async t => {
+  const f = fixture(t), started = Date.now(); f.task.prompt = 'synthetic pipe buffer pressure '.repeat(8000);
+  await assert.rejects(runRemoteAssignment(f.assignment, { command: process.execPath, args: ['-e', 'setTimeout(()=>process.exit(0),30)'], cwd: f.workspace, heartbeatMs: 20, timeoutMs: 5000, disconnectGraceMs: 150 }), /transport-input-disconnected/);
+  assert(Date.now() - started < 2000); assert(!existsSync(f.receiptPath()));
 });

@@ -48,6 +48,8 @@ const execute = remoteTransport({
 
 전송기는 stdout 프레임과 로컬 자식 종료까지 확인한다. 오류 시 해당 **직접 자식 handle**만 종료하고 원격 프로세스 회수 성공을 주장하지 않는다. 자동 재접속·재시도는 없다. `shell:false`는 로컬 shell 삽입만 방지하므로 SSH 원격 command는 기존 allowlist/안전한 고정 경로 빌더로 준비해야 한다. assignment 내용으로 명령을 조합하지 않는다.
 
+stdin 오류는 최종 stdout 영수증보다 먼저 도착할 수 있다. 이때 heartbeat/추가 송신을 멈추고 `disconnectGraceMs` 동안 stdout을 읽는다. 유효한 영수증과 정상 종료가 모두 확인되어야 반환하며, 영수증이 없으면 `transport-input-disconnected`로 실패한다. 취소로 이 대기를 연장하지 않는다. 정상 종료가 먼저 확인되면 더 일찍 실패할 수 있고, 강제 종료/파이프 정리에는 기존 최대 1초가 추가된다. cleanup 증명과 중앙 자원 반환 조건은 그대로 유지한다.
+
 중앙 자원 반환은 이 모듈이 수행하지 않는다. 코디네이터는 실행 전에 task/lease/executionId에 묶인 원격 자원을 등록하고 영수증의 cleanup 증명을 확인한 후 해당 자원만 반환해야 한다. 연결 오류, 영수증 누락, `unverified`에서는 자원을 계속 보유한다. 기존 Controller의 예외 경로가 cleanup을 호출하더라도 확인되지 않은 원격 자원 등록을 없애면 안 된다. `aborted`의 검증된 cleanup은 프로세스 반환 근거이며 작업 성공 근거가 아니다.
 
 ## 프레임과 영속 상태
@@ -78,3 +80,15 @@ workspace의 `.uah-remote-workspace.lock`은 배타적 생성 파일이다. 실�
 2026-11-27 Windows 최종 `npm test`: **116개 중 115개 통과, 실패 0, 기존 tmux Linux hook 1개 건너뜀**. 기존 70개, 이전 tmux 22개, 이번 원격 프로토콜 23개가 통과했다. 전체 원본은 작업 checkout의 `.qa/remote-worker-evidence/all-tests-commit.txt`이며 앞선 20/22개 검사와 전체 실행 원본도 같은 폴더에 따로 보존했다. 이번 callback과 전송은 실제 로컬 Node 프로세스이고 agent/model은 합성이다. 실제 SSH 성공으로 해석하지 않는다.
 
 운영 적용·인증 추론·원격 설치·시스템 명령·SQLite 변경은 하지 않았다. 초기 기준은 tmux 작업 커밋 `e42a47b1b796bb230fe79948cedccd480d477abe`이며 기존 70개 검사와 이전 증거를 유지한다. 시험 프로세스는 종료했고 해당 checkout의 실행 중 remote-worker fixture 및 UahJob 조회는 0개였다. 소유 임시 시험 폴더는 검사 후 회수했으며 검토 checkout·증거·빌드 결과는 보존한다. 코디네이터가 entry/profile/POSIX 감독기와 연결하고 Ubuntu 및 실제 SSH에서 별도로 검증한다. 현재 상태는 `PARTIAL_FOR_REVIEW`다.
+
+## 2026-11-27 stdin 종료 경합 수정
+
+통합 커밋 `1912a54`의 실제 3호스트 합성 실행은 `transport-input-disconnected`로 실패했고 6개 중 3개 영수증만 중앙에 도착했다. 원본 `F:/Universal-Agent-Harness/docs/cli-environment/evidence/three-host-live.json`은 보존한다. 이번 변경은 stdin 오류 직후 자식을 종료하던 경로만 수정하며 공개 API는 바꾸지 않는다.
+
+로컬 Ubuntu의 기존 Node 22.23.5로 실제 Worker가 fd 0을 닫고 최종 영수증을 250ms 늦춰 보내도록 시험했다. 기존 `b7b1449` 전송기는 같은 검사에서 실패했고 수정 후 통과했다. 영수증을 보내지 않는 경우와 assignment 처리 전 연결이 끊기는 경우도 오류로 끝나며 중앙 receipt hook을 호출하지 않는다. 모델·SSH 성공 시험은 아니다. Windows에서는 fd 0 닫힘만으로 같은 순서를 보장하지 못해 POSIX 검사 2개를 명시적으로 건너뛴다.
+
+- Windows 전체 `npm test`: **119개 중 116개 통과, 실패 0, 건너뜀 3개**(기존 tmux Linux hook 1개 + 새 POSIX 파이프 검사 2개). 기존 70개와 원격 프로토콜 23개는 유지했다.
+- 로컬 Ubuntu 새 경합 검사: **3/3 통과**, 건너뜀 없음. 수정 전에는 영수증 지연 검사가 `transport-input-disconnected`로 실패했다.
+- 작업 checkout 증거: `.qa/remote-worker-epipe-evidence/linux-confirmed-before.txt`, `linux-confirmed-after.txt`, `all-tests-final.txt`. 초기 재현 시도의 실패 기록도 같은 폴더에 보존한다.
+
+로컬 기존 Ubuntu/Node를 사용했으며 원격 호스트·시스템 설정은 변경하지 않았다. 실제 3호스트 SSH 재시험과 기존 중앙 보유 자원의 영수증 대조는 코디네이터의 후속 작업이다. 연결 오류를 성공으로 바꾸거나 기록만 보고 중앙 자원을 자동 반환하지 않는다.
