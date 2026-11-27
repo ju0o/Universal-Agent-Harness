@@ -1,0 +1,24 @@
+worktree F:/Universal-Agent-Harness
+HEAD 8e913a63b60428e425d9fe5784dc7c5b8100817c
+branch refs/heads/review/final-stabilization-20261127
+
+worktree C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-accounts-20261127
+HEAD 6ec729bec44f8a9703051a866fddf3c8ef68400a
+branch refs/heads/ju0o/uah-accounts-20261127
+
+worktree C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127
+HEAD c5dd027ffc6f259457fed0fe8feb49f2779c4e10
+branch refs/heads/ju0o/uah-final-astra-20261127
+
+worktree C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127
+HEAD a9f4cf3c067f8b8e52ddd7c487b1103350af3f78
+branch refs/heads/ju0o/uah-final-sol-20261127
+
+worktree C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-terra-20261127
+HEAD 98fc3ed43bb045a31545b4bba917a226b83a0754
+branch refs/heads/ju0o/uah-final-terra-20261127
+
+worktree C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-tmux-20261127
+HEAD ff75d858c6b1fa1859ef8978818cdcb18b7b8c57
+branch refs/heads/ju0o/uah-tmux-20261127
+

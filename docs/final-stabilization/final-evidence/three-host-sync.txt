@@ -1,0 +1,42 @@
+warning: remote HEAD refers to nonexistent ref, unable to checkout
+
+added 3 packages in 12s
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Harness ready: source /home/uah/.local/share/uah/env.sh; harness help
+{"commit":"8e913a63b60428e425d9fe5784dc7c5b8100817c","node":"v22.23.5","os":"Linux"}
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+warning: remote HEAD refers to nonexistent ref, unable to checkout
+npm warn Unknown builtin config "globalignorefile". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+added 3 packages in 375ms
+npm warn Unknown builtin config "globalignorefile". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Harness ready: source /home/skkse12/.local/share/uah/env.sh; harness help
+{"commit":"8e913a63b60428e425d9fe5784dc7c5b8100817c","node":"v22.22.1","os":"Linux"}
+warning: remote HEAD refers to nonexistent ref, unable to checkout
+
+added 3 packages in 325ms
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Harness ready: source /Users/codeit/.local/share/uah/env.sh; harness help
+{"commit":"8e913a63b60428e425d9fe5784dc7c5b8100817c","node":"v26.13.0","os":"Darwin"}

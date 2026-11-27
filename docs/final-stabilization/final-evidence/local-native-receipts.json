@@ -1,0 +1,585 @@
+{
+  "kind": "READ_ONLY_ACTUAL_NATIVE_RECEIPT_AND_CLEANUP_AUDIT",
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "modelCalls": 14,
+  "native": [
+    {
+      "executionId": "run-a5ec72f7-8579-4240-a39c-f51c755a66a2",
+      "task": "beta",
+      "provider": "codex",
+      "profile": "codex-secondary",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 26775,
+      "at": 1795783799860
+    },
+    {
+      "executionId": "run-5d7f7f27-767a-46fb-822a-8eae9b6c70de",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 27498,
+      "at": 1795783801409
+    },
+    {
+      "executionId": "run-1226b070-9a98-4fe8-80e4-cb358402ff7c",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 22300,
+      "at": 1795783827908
+    },
+    {
+      "executionId": "run-d261b1aa-d15f-4606-a8b1-7d789ce178dc",
+      "task": "beta",
+      "provider": "codex",
+      "profile": "codex-secondary",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 25360,
+      "at": 1795783830859
+    },
+    {
+      "executionId": "run-8dbb86f5-66d2-409d-9fab-61fa750b0b5a",
+      "task": "beta",
+      "provider": "codex",
+      "profile": "codex-secondary",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 8296,
+      "at": 1795783841643
+    },
+    {
+      "executionId": "run-207bb8ae-3b85-4ca8-bf90-9bac494e4ab9",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 9907,
+      "at": 1795783842689
+    },
+    {
+      "executionId": "run-a477b692-a78e-4400-9bd6-616593237784",
+      "task": "beta",
+      "provider": "codex",
+      "profile": "codex-secondary",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 7849,
+      "at": 1795783854779
+    },
+    {
+      "executionId": "run-3654c420-f1a1-4feb-9f42-12bdc074eb8f",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 18061,
+      "at": 1795783864707
+    },
+    {
+      "executionId": "run-e4b338a0-9072-4a56-a240-38855b4ddeda",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 16506,
+      "at": 1795783884352
+    },
+    {
+      "executionId": "run-86e4ac69-e475-466b-b91c-c559ffa4a8b8",
+      "task": "alpha",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 7283,
+      "at": 1795783894997
+    },
+    {
+      "executionId": "run-f2a6b58f-358e-4125-83a9-bc096b907234",
+      "task": "next",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 12305,
+      "at": 1795783910074
+    },
+    {
+      "executionId": "run-39ed64b1-890b-49f8-af0b-8d45e1d11bbd",
+      "task": "next",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 16908,
+      "at": 1795783928419
+    },
+    {
+      "executionId": "run-a58470e7-2c49-440e-ba5f-acf259edc79f",
+      "task": "next",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 8745,
+      "at": 1795783939116
+    },
+    {
+      "executionId": "run-b35dd244-b3cc-4f0a-8a20-9e652b79ead0",
+      "task": "next",
+      "provider": "codex",
+      "profile": "codex-personal",
+      "model": null,
+      "code": 0,
+      "reason": "exit",
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 8235,
+      "at": 1795783951003
+    }
+  ],
+  "taskRows": [
+    {
+      "id": "alpha",
+      "state": "done",
+      "role": "finish",
+      "attempt": 6,
+      "lease": null,
+      "owner": null,
+      "reserve": 0,
+      "spent": 0.3
+    },
+    {
+      "id": "beta",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4,
+      "lease": null,
+      "owner": null,
+      "reserve": 0,
+      "spent": 0.2
+    },
+    {
+      "id": "next",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4,
+      "lease": null,
+      "owner": null,
+      "reserve": 0,
+      "spent": 0.2
+    }
+  ],
+  "resources": [
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "beta",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "alpha",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "next",
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "controllerRows": 0,
+  "cleanupEvents": [
+    {
+      "id": 15,
+      "task": "beta",
+      "at": 1795783801822,
+      "state": "ready",
+      "role": "builder"
+    },
+    {
+      "id": 20,
+      "task": "alpha",
+      "at": 1795783802918,
+      "state": "ready",
+      "role": "builder"
+    },
+    {
+      "id": 28,
+      "task": "alpha",
+      "at": 1795783828313,
+      "state": "ready",
+      "role": "evaluator"
+    },
+    {
+      "id": 34,
+      "task": "beta",
+      "at": 1795783831465,
+      "state": "ready",
+      "role": "evaluator"
+    },
+    {
+      "id": 43,
+      "task": "beta",
+      "at": 1795783843093,
+      "state": "ready",
+      "role": "finish"
+    },
+    {
+      "id": 48,
+      "task": "alpha",
+      "at": 1795783843954,
+      "state": "ready",
+      "role": "builder"
+    },
+    {
+      "id": 56,
+      "task": "beta",
+      "at": 1795783855089,
+      "state": "done",
+      "role": "finish"
+    },
+    {
+      "id": 59,
+      "task": "alpha",
+      "at": 1795783865558,
+      "state": "ready",
+      "role": "evaluator"
+    },
+    {
+      "id": 66,
+      "task": "alpha",
+      "at": 1795783885089,
+      "state": "ready",
+      "role": "finish"
+    },
+    {
+      "id": 73,
+      "task": "alpha",
+      "at": 1795783896471,
+      "state": "done",
+      "role": "finish"
+    },
+    {
+      "id": 80,
+      "task": "next",
+      "at": 1795783910563,
+      "state": "ready",
+      "role": "builder"
+    },
+    {
+      "id": 87,
+      "task": "next",
+      "at": 1795783928863,
+      "state": "ready",
+      "role": "evaluator"
+    },
+    {
+      "id": 94,
+      "task": "next",
+      "at": 1795783940475,
+      "state": "ready",
+      "role": "finish"
+    },
+    {
+      "id": 101,
+      "task": "next",
+      "at": 1795783951441,
+      "state": "done",
+      "role": "finish"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job-3279rs",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-7eJc3j",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-D7iL8R",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-EXQDj1",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-HeIqPA",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-IlX4LE",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-JHstkw",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-KWvNFQ",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-LzcjLb",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-McWkc5",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-NDkbwV",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-PjYSLo",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-UTzv8D",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-VEfX1R",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-VS8M3w",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-W44QNQ",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-a1QB6I",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-go85wL",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-kzeviT",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-trvyxz",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    },
+    {
+      "id": "job-wK0L03",
+      "allExited": true,
+      "remaining": 0,
+      "ownerMatches": true
+    }
+  ],
+  "defaultSelection": [],
+  "workspaces": [
+    {
+      "project": "panel-alpha",
+      "changedFiles": [
+        "?? .uah-test-workspace.json",
+        "?? AGENTS.md",
+        "?? app.cjs"
+      ],
+      "worktreeEntries": 1,
+      "uncommittedPreserved": true
+    },
+    {
+      "project": "panel-beta",
+      "changedFiles": [
+        "?? .uah-test-workspace.json",
+        "?? AGENTS.md",
+        "?? app.cjs"
+      ],
+      "worktreeEntries": 1,
+      "uncommittedPreserved": true
+    }
+  ],
+  "nextStartedAfterBothCleanup": true,
+  "actualCostKnown": false,
+  "costNote": "Store spent is a reservation/accounting estimate; not a billing measurement",
+  "additionalUserInstructions": 0,
+  "status": "PASS"
+}

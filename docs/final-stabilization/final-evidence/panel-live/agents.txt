@@ -1,0 +1,24 @@
+UAH / AGENTS   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 11  query 0.7ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+  v alpha [running] planner
+*   planner 5d7f7f27 [running] codex
+  > next [dependency-wait] planner
+Run: 5d7f7f27-767a-46fb-822a-8eae9b6c70de
+codex / unknown / codex-personal
+Host: linux | last: profile_bound
+Parent Task: alpha; relay prev: none
+Issue: mock:panels/alpha
+Task alpha: planner / running
+Requires: none
+Next: not recorded; failures route per handoff
+Attempts 1/6; failure none
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel
+
+

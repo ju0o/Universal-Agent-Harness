@@ -1,0 +1,74 @@
+{
+  "kind": "ACTUAL_TMUX_CAPTURE",
+  "session": "uah-terra-probe",
+  "window": "80x24",
+  "sidebar": "54 columns requested",
+  "before": {
+    "server": "available",
+    "executionTruth": "controller",
+    "sessions": [
+      {
+        "id": "uah-terra-probe",
+        "project": "terra-probe",
+        "executionId": "uah-terra-probe",
+        "role": "panel-shell",
+        "provider": "shell",
+        "account": "none",
+        "host": "DESKTOP-UU9DD3I",
+        "mode": "interactive",
+        "cwd": "/home/uah/.local/share/uah/tests/panels-buf1Ev/ui",
+        "createdAt": "2026-11-27T12:49:48.328Z",
+        "lifecycle": "open",
+        "tmuxId": "$0",
+        "status": "live"
+      }
+    ],
+    "foreignSessionIds": []
+  },
+  "off": {
+    "open": false
+  },
+  "panelGone": true,
+  "reopened": {
+    "open": true,
+    "pane": "%2"
+  },
+  "after": {
+    "server": "available",
+    "executionTruth": "controller",
+    "sessions": [
+      {
+        "id": "uah-terra-probe",
+        "project": "terra-probe",
+        "executionId": "uah-terra-probe",
+        "role": "panel-shell",
+        "provider": "shell",
+        "account": "none",
+        "host": "DESKTOP-UU9DD3I",
+        "mode": "interactive",
+        "cwd": "/home/uah/.local/share/uah/tests/panels-buf1Ev/ui",
+        "createdAt": "2026-11-27T12:49:48.328Z",
+        "lifecycle": "open",
+        "tmuxId": "$0",
+        "status": "live"
+      }
+    ],
+    "foreignSessionIds": []
+  },
+  "panelRssBytes": 68501504,
+  "queryMs": [
+    1.4136139999991428,
+    0.5563019999999597,
+    0.5700470000001587,
+    0.47671600000012404,
+    0.7210510000004433,
+    1.164198999999826,
+    1.047062000000551,
+    0.9355030000006082,
+    0.5448469999992085,
+    0.5490300000001298
+  ],
+  "queryWallMs": 367,
+  "modelCalls": 0,
+  "controllerStarted": false
+}

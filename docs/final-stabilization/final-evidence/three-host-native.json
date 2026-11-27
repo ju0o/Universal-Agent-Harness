@@ -1,0 +1,435 @@
+{
+  "kind": "ACTUAL_THREE_HOST_CODEX_NATIVE",
+  "status": "PASS",
+  "runId": "native-three-51fe2cce-b615-4608-83e9-a1e9072d93a1",
+  "commit": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "profile": "codex-personal",
+  "verifierSha256": "d6f856e36e7a48972245dd156b70cb2e154e7470678e3e6aacb6414f152ed5f7",
+  "bounds": {
+    "hosts": 3,
+    "slots": 3,
+    "perHostSlots": 1,
+    "attemptsPerHost": 4,
+    "maximumModelCalls": 12,
+    "reservationBudgetPerTask": 0.2,
+    "controllerDeadlineMs": 600000,
+    "providerDeadlineMs": 120000,
+    "dollarOrTokenCap": false
+  },
+  "inventory": [
+    {
+      "host": "main",
+      "commit": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+      "os": "linux",
+      "arch": "x64",
+      "nodeVersion": "v22.23.5",
+      "codexVersion": "codex-cli 0.172.0",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795783990822,
+        "requestedModel": null
+      },
+      "blocked": null
+    },
+    {
+      "host": "asus",
+      "commit": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+      "os": "linux",
+      "arch": "x64",
+      "nodeVersion": "v22.22.1",
+      "codexVersion": "codex-cli 0.172.0",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795783993240,
+        "requestedModel": null
+      },
+      "blocked": null
+    },
+    {
+      "host": "mac",
+      "commit": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+      "os": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v26.13.0",
+      "codexVersion": "codex-cli 0.167.1",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795783994195,
+        "requestedModel": null
+      },
+      "blocked": null
+    }
+  ],
+  "nativeModelCallsConfirmed": 12,
+  "nativeModelCallsVerifiedSoFar": 12,
+  "transcriptExported": false,
+  "fixturesPreserved": true,
+  "controlledFault": false,
+  "wallMs": 58382,
+  "interrupted": false,
+  "tasks": [
+    {
+      "id": "native-asus",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4,
+      "reservationSpent": 0.2
+    },
+    {
+      "id": "native-mac",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4,
+      "reservationSpent": 0.2
+    },
+    {
+      "id": "native-main",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4,
+      "reservationSpent": 0.2
+    }
+  ],
+  "resources": [
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "parallel": {
+    "clock": "central-controller",
+    "windows": [
+      {
+        "task": "native-main",
+        "assignedAt": 1795783997702,
+        "firstReceiptAt": 1795784008641
+      },
+      {
+        "task": "native-asus",
+        "assignedAt": 1795783998139,
+        "firstReceiptAt": 1795784005245
+      },
+      {
+        "task": "native-mac",
+        "assignedAt": 1795783998540,
+        "firstReceiptAt": 1795784006301
+      }
+    ],
+    "overlap": true
+  },
+  "receiptCount": 12,
+  "workerErrorCount": 0,
+  "hosts": [
+    {
+      "host": "main",
+      "calls": [
+        {
+          "executionId": "run-7c8a31d3-07bb-4df0-9b69-0d435e136d48",
+          "role": "planner",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 7325
+        },
+        {
+          "executionId": "run-768e5616-bae5-4b5a-9fbb-a739078a5c53",
+          "role": "builder",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 21347
+        },
+        {
+          "executionId": "run-a846aeae-6ad8-47f6-b700-e9254d346ab7",
+          "role": "evaluator",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 6936
+        },
+        {
+          "executionId": "run-e6b1b66f-82ee-4081-a22f-546a3187e74d",
+          "role": "finish",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 7314
+        }
+      ],
+      "codeSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+      "initialCodeSha256": "343fa5e9382b8b8a573bb03006b2340ab9941fc859b395aec2bf83261686411b",
+      "changedFiles": [
+        "app.cjs"
+      ],
+      "onlyAppChanged": true,
+      "externalCheck": true,
+      "externalCleanup": true,
+      "verifierUnchanged": true,
+      "codeStableDuringCheck": true,
+      "uncommittedPreserved": true,
+      "passed": true,
+      "timestamps": [
+        {
+          "executionId": "run-7c8a31d3-07bb-4df0-9b69-0d435e136d48",
+          "taskId": "native-main",
+          "role": "planner",
+          "assignedAt": 1795783997702,
+          "receivedAt": 1795784008641,
+          "startedAt": "2026-11-27T12:53:19.060Z",
+          "finishedAt": "2026-11-27T12:53:28.193Z"
+        },
+        {
+          "executionId": "run-768e5616-bae5-4b5a-9fbb-a739078a5c53",
+          "taskId": "native-main",
+          "role": "builder",
+          "assignedAt": 1795784009218,
+          "receivedAt": 1795784034265,
+          "startedAt": "2026-11-27T12:53:29.553Z",
+          "finishedAt": "2026-11-27T12:53:52.892Z"
+        },
+        {
+          "executionId": "run-a846aeae-6ad8-47f6-b700-e9254d346ab7",
+          "taskId": "native-main",
+          "role": "evaluator",
+          "assignedAt": 1795784034830,
+          "receivedAt": 1795784044422,
+          "startedAt": "2026-11-27T12:53:55.156Z",
+          "finishedAt": "2026-11-27T12:54:04.120Z"
+        },
+        {
+          "executionId": "run-e6b1b66f-82ee-4081-a22f-546a3187e74d",
+          "taskId": "native-main",
+          "role": "finish",
+          "assignedAt": 1795784044945,
+          "receivedAt": 1795784055256,
+          "startedAt": "2026-11-27T12:54:05.382Z",
+          "finishedAt": "2026-11-27T12:54:13.711Z"
+        }
+      ]
+    },
+    {
+      "host": "asus",
+      "calls": [
+        {
+          "executionId": "run-86f52801-c53a-44e3-8772-32c8fabc8061",
+          "role": "planner",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 6328
+        },
+        {
+          "executionId": "run-a687ece7-2c6f-4180-9adc-46bea7bc3d31",
+          "role": "builder",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 17290
+        },
+        {
+          "executionId": "run-556e6b27-09c1-4a16-a3fb-eed5bead2dda",
+          "role": "evaluator",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 6702
+        },
+        {
+          "executionId": "run-18dc72fa-996b-4a33-8735-5b99b450fd43",
+          "role": "finish",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 6867
+        }
+      ],
+      "codeSha256": "8ce3ae451a3fe808692ecc7dd5d8f24f1dd2210a5e8e3183c9e98a114c855f38",
+      "initialCodeSha256": "343fa5e9382b8b8a573bb03006b2340ab9941fc859b395aec2bf83261686411b",
+      "changedFiles": [
+        "app.cjs"
+      ],
+      "onlyAppChanged": true,
+      "externalCheck": true,
+      "externalCleanup": true,
+      "verifierUnchanged": true,
+      "codeStableDuringCheck": true,
+      "uncommittedPreserved": true,
+      "passed": true,
+      "timestamps": [
+        {
+          "executionId": "run-86f52801-c53a-44e3-8772-32c8fabc8061",
+          "taskId": "native-asus",
+          "role": "planner",
+          "assignedAt": 1795783998139,
+          "receivedAt": 1795784005245,
+          "startedAt": "2026-11-27T12:53:18.599Z",
+          "finishedAt": "2026-11-27T12:53:25.098Z"
+        },
+        {
+          "executionId": "run-a687ece7-2c6f-4180-9adc-46bea7bc3d31",
+          "taskId": "native-asus",
+          "role": "builder",
+          "assignedAt": 1795784005819,
+          "receivedAt": 1795784023811,
+          "startedAt": "2026-11-27T12:53:26.175Z",
+          "finishedAt": "2026-11-27T12:53:43.632Z"
+        },
+        {
+          "executionId": "run-556e6b27-09c1-4a16-a3fb-eed5bead2dda",
+          "taskId": "native-asus",
+          "role": "evaluator",
+          "assignedAt": 1795784024364,
+          "receivedAt": 1795784032985,
+          "startedAt": "2026-11-27T12:53:44.696Z",
+          "finishedAt": "2026-11-27T12:53:51.769Z"
+        },
+        {
+          "executionId": "run-18dc72fa-996b-4a33-8735-5b99b450fd43",
+          "taskId": "native-asus",
+          "role": "finish",
+          "assignedAt": 1795784033784,
+          "receivedAt": 1795784041769,
+          "startedAt": "2026-11-27T12:53:54.174Z",
+          "finishedAt": "2026-11-27T12:54:01.391Z"
+        }
+      ]
+    },
+    {
+      "host": "mac",
+      "calls": [
+        {
+          "executionId": "run-82efa2e2-27bb-4c88-be41-f79fb1b35b55",
+          "role": "planner",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 6966
+        },
+        {
+          "executionId": "run-e12465bf-1146-412e-8673-f5c888bb790b",
+          "role": "builder",
+          "verified": true,
+          "managedJobs": 1,
+          "wallMs": 19798
+        },
+        {
+          "executionId": "run-05f38257-d605-4d95-87b7-f51d61a6174f",
+          "role": "evaluator",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 6988
+        },
+        {
+          "executionId": "run-e01b960c-bb1b-4040-9fa9-1c739f236fed",
+          "role": "finish",
+          "verified": true,
+          "managedJobs": 2,
+          "wallMs": 8066
+        }
+      ],
+      "codeSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+      "initialCodeSha256": "343fa5e9382b8b8a573bb03006b2340ab9941fc859b395aec2bf83261686411b",
+      "changedFiles": [
+        "app.cjs"
+      ],
+      "onlyAppChanged": true,
+      "externalCheck": true,
+      "externalCleanup": true,
+      "verifierUnchanged": true,
+      "codeStableDuringCheck": true,
+      "uncommittedPreserved": true,
+      "passed": true,
+      "timestamps": [
+        {
+          "executionId": "run-82efa2e2-27bb-4c88-be41-f79fb1b35b55",
+          "taskId": "native-mac",
+          "role": "planner",
+          "assignedAt": 1795783998540,
+          "receivedAt": 1795784006301,
+          "startedAt": "2026-11-27T12:53:18.806Z",
+          "finishedAt": "2026-11-27T12:53:25.928Z"
+        },
+        {
+          "executionId": "run-e12465bf-1146-412e-8673-f5c888bb790b",
+          "taskId": "native-mac",
+          "role": "builder",
+          "assignedAt": 1795784007726,
+          "receivedAt": 1795784028658,
+          "startedAt": "2026-11-27T12:53:28.025Z",
+          "finishedAt": "2026-11-27T12:53:47.976Z"
+        },
+        {
+          "executionId": "run-05f38257-d605-4d95-87b7-f51d61a6174f",
+          "taskId": "native-mac",
+          "role": "evaluator",
+          "assignedAt": 1795784029281,
+          "receivedAt": 1795784037313,
+          "startedAt": "2026-11-27T12:53:49.654Z",
+          "finishedAt": "2026-11-27T12:53:56.881Z"
+        },
+        {
+          "executionId": "run-e01b960c-bb1b-4040-9fa9-1c739f236fed",
+          "taskId": "native-mac",
+          "role": "finish",
+          "assignedAt": 1795784037874,
+          "receivedAt": 1795784046754,
+          "startedAt": "2026-11-27T12:53:58.149Z",
+          "finishedAt": "2026-11-27T12:54:06.465Z"
+        }
+      ]
+    }
+  ]
+}

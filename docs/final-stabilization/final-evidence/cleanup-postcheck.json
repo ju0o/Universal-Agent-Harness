@@ -1,0 +1,97 @@
+{
+  "at": "2026-11-27T12:59:19.192Z",
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "hosts": [
+    {
+      "host": "main",
+      "os": "linux",
+      "processesReferencingOwnedRoots": [],
+      "lockFiles": [],
+      "ramTotal": 16772186112,
+      "ramFree": 16156237824,
+      "loadAverage": [
+        1.58,
+        0.57,
+        0.21
+      ],
+      "logicalCpus": 10,
+      "scope": "command + cwd + start ticks",
+      "deletedOrKilled": false
+    },
+    {
+      "host": "asus",
+      "os": "linux",
+      "processesReferencingOwnedRoots": [],
+      "lockFiles": [],
+      "ramTotal": 15639760896,
+      "ramFree": 8639328256,
+      "loadAverage": [
+        0.45,
+        0.47,
+        0.42
+      ],
+      "logicalCpus": 8,
+      "scope": "command + cwd + start ticks",
+      "deletedOrKilled": false
+    },
+    {
+      "host": "mac",
+      "os": "darwin",
+      "processesReferencingOwnedRoots": [],
+      "lockFiles": [],
+      "ramTotal": 17179869184,
+      "ramFree": 1375436800,
+      "loadAverage": [
+        1.35986328125,
+        1.4130859375,
+        1.4111328125
+      ],
+      "logicalCpus": 8,
+      "scope": "command reference only; native exit receipts provide additional proof",
+      "deletedOrKilled": false
+    }
+  ],
+  "ui": [
+    {
+      "name": "ui",
+      "server": "unavailable",
+      "sessions": [
+        {
+          "id": "uah-terra-probe",
+          "status": "closed",
+          "mode": "interactive"
+        }
+      ]
+    },
+    {
+      "name": "attach-ui",
+      "server": "unavailable",
+      "sessions": [
+        {
+          "id": "uah-panel-07220d0f",
+          "status": "closed",
+          "mode": "interactive"
+        }
+      ]
+    },
+    {
+      "name": "final-ui",
+      "server": "unavailable",
+      "sessions": [
+        {
+          "id": "uah-terra-probe",
+          "status": "closed",
+          "mode": "interactive"
+        }
+      ]
+    }
+  ],
+  "central": {
+    "controllers": 0,
+    "ownedResources": 0,
+    "liveLeases": 0
+  },
+  "fixturesPreserved": true,
+  "deletedOrKilled": false,
+  "status": "PASS"
+}

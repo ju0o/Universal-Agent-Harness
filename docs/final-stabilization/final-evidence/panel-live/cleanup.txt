@@ -1,0 +1,24 @@
+UAH / CLEANUP   READ ONLY
+Project: panel-beta (2/2) Host: all
+DB events <= 11  query 0.6ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+MainPC WSL: CPU 0.0%
+RAM free 15117 MiB / 15995 MiB
+process 9aa256d7 [pid-present-identity-unconfirmed]
+PID/parent observations are diagnostic, not identity
+proof; cancel through Controller
+beta: lease held (running)
+Cleanup: harness cleanup-inspect apply RESOURCE_ID
+No PID/name/idle based kill. Dirty worktrees stay.
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel
+
+
+
+
+
+

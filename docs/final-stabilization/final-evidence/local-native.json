@@ -1,0 +1,310 @@
+{
+  "kind": "ACTUAL_TWO_CODEX_ACCOUNTS_TWO_PROJECTS",
+  "status": "PASS",
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "wallMs": 181076,
+  "beforeMemory": {
+    "rss": 63234048,
+    "heapTotal": 10592256,
+    "heapUsed": 7227528,
+    "external": 2150617,
+    "arrayBuffers": 37558
+  },
+  "afterMemory": {
+    "rss": 70815744,
+    "heapTotal": 8757248,
+    "heapUsed": 7481208,
+    "external": 2195295,
+    "arrayBuffers": 82196
+  },
+  "switchProof": {
+    "whileOwnedProcesses": 2,
+    "originalHomeUnchanged": true,
+    "selected": "codex-secondary",
+    "original": "codex-personal",
+    "distinctStoredSubjects": true,
+    "credentialsCopied": false
+  },
+  "parallelOverlap": true,
+  "qaLoopObserved": true,
+  "trace": [
+    {
+      "task": "beta",
+      "role": "planner",
+      "account": "codex-secondary",
+      "started": 1795783771597,
+      "ended": 1795783801711,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "planner",
+      "account": "codex-personal",
+      "started": 1795783771159,
+      "ended": 1795783802800,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "builder",
+      "account": "codex-personal",
+      "started": 1795783804040,
+      "ended": 1795783828220,
+      "outcome": "pass"
+    },
+    {
+      "task": "beta",
+      "role": "builder",
+      "account": "codex-secondary",
+      "started": 1795783802264,
+      "ended": 1795783831397,
+      "outcome": "pass"
+    },
+    {
+      "task": "beta",
+      "role": "evaluator",
+      "account": "codex-secondary",
+      "started": 1795783831760,
+      "ended": 1795783842989,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "evaluator",
+      "account": "codex-personal",
+      "started": 1795783828707,
+      "ended": 1795783843812,
+      "outcome": "fail"
+    },
+    {
+      "task": "beta",
+      "role": "finish",
+      "account": "codex-secondary",
+      "started": 1795783843583,
+      "ended": 1795783855009,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "builder",
+      "account": "codex-personal",
+      "started": 1795783845220,
+      "ended": 1795783865490,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "evaluator",
+      "account": "codex-personal",
+      "started": 1795783865853,
+      "ended": 1795783884974,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "finish",
+      "account": "codex-personal",
+      "started": 1795783885485,
+      "ended": 1795783896367,
+      "outcome": "pass"
+    },
+    {
+      "task": "next",
+      "role": "planner",
+      "account": "codex-personal",
+      "started": 1795783896901,
+      "ended": 1795783910495,
+      "outcome": "pass"
+    },
+    {
+      "task": "next",
+      "role": "builder",
+      "account": "codex-personal",
+      "started": 1795783910951,
+      "ended": 1795783928788,
+      "outcome": "pass"
+    },
+    {
+      "task": "next",
+      "role": "evaluator",
+      "account": "codex-personal",
+      "started": 1795783929181,
+      "ended": 1795783940365,
+      "outcome": "pass"
+    },
+    {
+      "task": "next",
+      "role": "finish",
+      "account": "codex-personal",
+      "started": 1795783940941,
+      "ended": 1795783951332,
+      "outcome": "pass"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "alpha",
+      "state": "done",
+      "attempt": 6
+    },
+    {
+      "id": "beta",
+      "state": "done",
+      "attempt": 4
+    },
+    {
+      "id": "next",
+      "state": "done",
+      "attempt": 4
+    }
+  ],
+  "ownedResources": 0,
+  "liveGraph": {
+    "kind": "workflow",
+    "mode": "history",
+    "source": "Controller database and events",
+    "nodes": [
+      {
+        "id": "5d7f7f27-767a-46fb-822a-8eae9b6c70de",
+        "label": "planner 5d7f7f27",
+        "state": "completed"
+      },
+      {
+        "id": "a5ec72f7-8579-4240-a39c-f51c755a66a2",
+        "label": "planner a5ec72f7",
+        "state": "completed"
+      },
+      {
+        "id": "d261b1aa-d15f-4606-a8b1-7d789ce178dc",
+        "label": "builder d261b1aa",
+        "state": "completed"
+      },
+      {
+        "id": "1226b070-9a98-4fe8-80e4-cb358402ff7c",
+        "label": "builder 1226b070",
+        "state": "completed"
+      },
+      {
+        "id": "207bb8ae-3b85-4ca8-bf90-9bac494e4ab9",
+        "label": "evaluator 207bb8ae",
+        "state": "failed"
+      },
+      {
+        "id": "8dbb86f5-66d2-409d-9fab-61fa750b0b5a",
+        "label": "evaluator 8dbb86f5",
+        "state": "completed"
+      },
+      {
+        "id": "a477b692-a78e-4400-9bd6-616593237784",
+        "label": "finish a477b692",
+        "state": "completed"
+      },
+      {
+        "id": "3654c420-f1a1-4feb-9f42-12bdc074eb8f",
+        "label": "builder 3654c420",
+        "state": "completed"
+      },
+      {
+        "id": "e4b338a0-9072-4a56-a240-38855b4ddeda",
+        "label": "evaluator e4b338a0",
+        "state": "completed"
+      },
+      {
+        "id": "86e4ac69-e475-466b-b91c-c559ffa4a8b8",
+        "label": "finish 86e4ac69",
+        "state": "completed"
+      },
+      {
+        "id": "f2a6b58f-358e-4125-83a9-bc096b907234",
+        "label": "planner f2a6b58f",
+        "state": "completed"
+      },
+      {
+        "id": "39ed64b1-890b-49f8-af0b-8d45e1d11bbd",
+        "label": "builder 39ed64b1",
+        "state": "completed"
+      },
+      {
+        "id": "a58470e7-2c49-440e-ba5f-acf259edc79f",
+        "label": "evaluator a58470e7",
+        "state": "completed"
+      },
+      {
+        "id": "b35dd244-b3cc-4f0a-8a20-9e652b79ead0",
+        "label": "finish b35dd244",
+        "state": "completed"
+      }
+    ],
+    "edges": [
+      {
+        "from": "5d7f7f27-767a-46fb-822a-8eae9b6c70de",
+        "to": "1226b070-9a98-4fe8-80e4-cb358402ff7c",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "a5ec72f7-8579-4240-a39c-f51c755a66a2",
+        "to": "d261b1aa-d15f-4606-a8b1-7d789ce178dc",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "d261b1aa-d15f-4606-a8b1-7d789ce178dc",
+        "to": "8dbb86f5-66d2-409d-9fab-61fa750b0b5a",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "1226b070-9a98-4fe8-80e4-cb358402ff7c",
+        "to": "207bb8ae-3b85-4ca8-bf90-9bac494e4ab9",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "207bb8ae-3b85-4ca8-bf90-9bac494e4ab9",
+        "to": "3654c420-f1a1-4feb-9f42-12bdc074eb8f",
+        "relation": "fail / ACK + next entered"
+      },
+      {
+        "from": "8dbb86f5-66d2-409d-9fab-61fa750b0b5a",
+        "to": "a477b692-a78e-4400-9bd6-616593237784",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "3654c420-f1a1-4feb-9f42-12bdc074eb8f",
+        "to": "e4b338a0-9072-4a56-a240-38855b4ddeda",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "e4b338a0-9072-4a56-a240-38855b4ddeda",
+        "to": "86e4ac69-e475-466b-b91c-c559ffa4a8b8",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "f2a6b58f-358e-4125-83a9-bc096b907234",
+        "to": "39ed64b1-890b-49f8-af0b-8d45e1d11bbd",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "39ed64b1-890b-49f8-af0b-8d45e1d11bbd",
+        "to": "a58470e7-2c49-440e-ba5f-acf259edc79f",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "a58470e7-2c49-440e-ba5f-acf259edc79f",
+        "to": "b35dd244-b3cc-4f0a-8a20-9e652b79ead0",
+        "relation": "pass / ACK + next entered"
+      }
+    ],
+    "limitations": [
+      "Provider-internal children are not observable.",
+      "History is bounded; missing links are unknown, never invented."
+    ],
+    "patterns": {
+      "sequential": true,
+      "parallelEligible": [
+        "alpha",
+        "beta"
+      ],
+      "supervisor": "Controller owns scheduling; PM only explicit failure route",
+      "loops": 1
+    }
+  },
+  "additionalUserInstructionsAfterLogin": 0
+}

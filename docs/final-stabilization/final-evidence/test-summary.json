@@ -1,0 +1,84 @@
+{
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "actualProviderCalls": 0,
+  "scope": "Automated tests: mocks plus actual local processes, SQLite, tmux; separate native/API probes below",
+  "results": [
+    {
+      "platform": "windows",
+      "command": "npm test",
+      "counts": {
+        "tests": 221.0,
+        "pass": 186.0,
+        "fail": 0.0,
+        "cancelled": 0.0,
+        "skipped": 35.0,
+        "todo": 0.0,
+        "duration_ms": 57116.2853
+      },
+      "sha256": "E77B56FE22CFE022378515EE58A51306EC53B9DE06BFCDE8C87E067DF0179B8F",
+      "skippedLines": [
+        "ok 107 - first prepare creates private ownership; check and repeat are idempotent without installs # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 108 - unmarked empty roots are never adopted or chmodded # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 109 - unmarked nonempty roots are never adopted or chmodded # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 110 - wrong marker and unsafe owner-marker permissions reject before missing directories are created # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 111 - unknown env.sh is preserved before any layout change # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 112 - only exact legacy generated env.sh can migrate atomically in an already owned root # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 113 - root and ancestor symlinks, including dangling links, cannot escape first-write checks # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 114 - relative, traversal and home-root destinations reject without modifications # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 115 - unsafe writable ancestors reject a missing root before creation # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 116 - .uah-environment-owner symbolic link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 117 - .uah-environment-owner hard link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 118 - env.sh symbolic link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 119 - env.sh hard link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 120 - every installer writable directory rejects linked destinations before first write # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 121 - existing native executable aliases inside owned toolchain remain compatible # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 122 - nested external, dangling and directory aliases cannot redirect reused installer paths # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 123 - group/world-writable roots and reused files reject without repairing permissions # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 124 - install-user-tools.sh --check runs real Bash ownership preflight without installations or writes # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 125 - install-user-tools.sh accepts its exact legacy environment and unchanged repeat preflight # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 126 - install-remote-tools.sh --check runs real Bash ownership preflight without installations or writes # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 127 - install-remote-tools.sh accepts its exact legacy environment and unchanged repeat preflight # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 128 - retired source overlay fails explicitly and preserves dirty source and manifests # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence\r",
+        "ok 144 - Go rejects symlinked credentials before reading # SKIP\r",
+        "ok 146 - POSIX pre-aborted request never launches child or writes sentinel # SKIP\r",
+        "ok 147 - POSIX fast output overflow is failed after exit and read is bounded # SKIP\r",
+        "ok 148 - POSIX monitor or started-record error still terminates the owned process group # SKIP\r",
+        "ok 149 - native auth timeout and descendant cleanup retain no raw auth output on disk # SKIP\r",
+        "ok 150 - POSIX supervisor reaps an owned child surviving a successful root # SKIP\r",
+        "ok 151 - POSIX timeout and cancellation return durable cleanup proofs # SKIP\r",
+        "ok 152 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group # SKIP\r",
+        "ok 180 - remote POSIX state permissions: a public owner root is rejected before adoption # SKIP\r",
+        "ok 187 - remote stdin-close race: valid final receipt survives input closing before stdout flush # SKIP POSIX stdin half-close capability; run with Linux Node\r",
+        "ok 188 - remote stdin-close race: missing final receipt fails within grace without a central release # SKIP POSIX stdin half-close capability; run with Linux Node\r",
+        "ok 198 - tmux registry: overlong POSIX socket paths remain rejected # SKIP\r",
+        "ok 221 - tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close # SKIP\r"
+      ],
+      "failedLines": []
+    },
+    {
+      "platform": "wsl",
+      "command": "source ~/.local/share/uah/env.sh; UAH_TMUX_LIVE=1 node --test --test-concurrency=1 dist/evals/*.test.js",
+      "counts": {
+        "tests": 221.0,
+        "pass": 213.0,
+        "fail": 0.0,
+        "cancelled": 0.0,
+        "skipped": 8.0,
+        "todo": 0.0,
+        "duration_ms": 467601.554519
+      },
+      "sha256": "DEBD0D1C70F44AEF3A04390CD68C98600DA30991BD44BF7E0D38590A8C399A83",
+      "skippedLines": [
+        "ok 135 - isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers # SKIP Windows isolated runner\r",
+        "ok 136 - Windows suspended launch, literal argv, normal exit and descendants reclaimed # SKIP\r",
+        "ok 137 - Windows timeout and cancellation terminate entire owned job # SKIP\r",
+        "ok 138 - Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced # SKIP\r",
+        "ok 139 - Windows job output limit is enforced # SKIP\r",
+        "ok 140 - Windows already cancelled job never starts target; fast exit still enforces output cap # SKIP\r",
+        "ok 141 - actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup # SKIP\r",
+        "ok 197 - actual Windows job metrics include owned child CPU and committed memory # SKIP\r"
+      ],
+      "failedLines": []
+    }
+  ]
+}

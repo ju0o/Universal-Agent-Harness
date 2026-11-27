@@ -1,0 +1,26 @@
+{
+  "kind": "ACTUAL_CONTROLLER_READ_AFTER_PANEL_AND_ATTACH_CLOSED",
+  "at": "2026-11-27T12:50:40.0755552Z",
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "tasks": [
+    {
+      "id": "alpha",
+      "state": "running",
+      "role": "evaluator",
+      "attempt": 3
+    },
+    {
+      "id": "beta",
+      "state": "running",
+      "role": "evaluator",
+      "attempt": 3
+    },
+    {
+      "id": "next",
+      "state": "ready",
+      "role": "planner",
+      "attempt": 0
+    }
+  ],
+  "ownedResources": 2
+}

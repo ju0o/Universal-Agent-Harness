@@ -1,0 +1,9 @@
+{"prepared":true,"db":"/home/uah/.local/share/uah/tests/panels-buf1Ev/control/state.db"}
+(node:1973) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"kind":"SYNTHETIC_FIXTURE_PREPARED_FOR_ACTUAL_CODEX","addedTask":"next","dependsOn":["alpha","beta"],"maxAdditionalModelCalls":4,"modelsStarted":0}
+(node:1982) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1966) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"status":"PASS","modelCalls":14,"wallMs":181076}

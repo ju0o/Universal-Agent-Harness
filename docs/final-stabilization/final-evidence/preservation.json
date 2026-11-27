@@ -1,0 +1,61 @@
+{
+  "at": "2026-11-27T12:41:59.6403467Z",
+  "comparison": "docs/tmux-panels/preservation.json; prior-stage snapshot, not exact start of this task",
+  "selectedFiles": [
+    {
+      "category": "user_policy",
+      "sha256": "FED5CA8FA6F5E72B16A4A5A163DB9053CDC4D186261CEBA3769541C207C67122",
+      "sameAsPreviousSnapshot": true
+    },
+    {
+      "category": "codex_config",
+      "sha256": "8C2490CDE189112663B0B952E7A1E375DF03AAB0348306D91C48DCFA6B95CB7F",
+      "sameAsPreviousSnapshot": false
+    },
+    {
+      "category": "claude_settings",
+      "sha256": "14A08C0C6D986BBB37F78F69A632DEC142D1FEB63EFBE5A00A10EAFD09C0F5EF",
+      "sameAsPreviousSnapshot": true
+    },
+    {
+      "category": "claude_local_settings",
+      "sha256": "6098E7A362067C8B60351DEE28C4137AF43F43C3881933CBB5D7DF3B164B919E",
+      "sameAsPreviousSnapshot": true
+    },
+    {
+      "category": "runtime_codex_config",
+      "sha256": "678BAE22033F7826A3ED551ED283FC95ADCEAF04F31A58D74026F99C85322531",
+      "sameAsPreviousSnapshot": false
+    },
+    {
+      "category": "claude_policy",
+      "sha256": "D48F636363AC197F9916C97474D882BA79942E8249CD955545F299C98ED3E9BE",
+      "sameAsPreviousSnapshot": true
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.idx",
+      "unchanged": true,
+      "deletionRetried": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.pack",
+      "unchanged": true,
+      "deletionRetried": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.rev",
+      "unchanged": true,
+      "deletionRetried": false
+    }
+  ],
+  "pythonCachePreserved": true,
+  "forcedRestore": false,
+  "operatingProjectTransition": false,
+  "unexplainedConfigWriter": "Not attributed by hash alone",
+  "authorizedEnvironmentChanges": [
+    "Dedicated WSL interactive environment hookup and default distribution",
+    "Dedicated test release wrappers synchronized to candidate"
+  ]
+}

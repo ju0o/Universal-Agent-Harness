@@ -1,0 +1,24 @@
+UAH / RELAY   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 101  query 1.2ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+Task alpha / actual handoffs
+#1 planner -> builder [direct]
+5d7f7f27 -> 1226b070  pass
+ACK=stored next=entered
+At 2026-11-27T12:50:02.800Z
+continue
+#2 builder -> evaluator [direct]
+1226b070 -> 207bb8ae  pass
+ACK=stored next=entered
+At 2026-11-27T12:50:28.220Z
+continue
+#3 evaluator -> builder [direct]
+207bb8ae -> 3654c420  fail
+ACK=stored next=entered
+-----------------------------------------------------
+n/b 1/3 | Read-only; q closes panel

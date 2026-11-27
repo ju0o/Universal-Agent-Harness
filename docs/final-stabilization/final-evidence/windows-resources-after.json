@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-27T12:54:47.4350700Z",
+  "phase": "after_native_final",
+  "totalRamKiB": 33466928,
+  "freeRamKiB": 9255760,
+  "cpuLoadPercent": [
+    26
+  ],
+  "logicalCpu": [
+    12
+  ],
+  "note": "Point sample; other user workloads included; not attributable to Harness alone"
+}

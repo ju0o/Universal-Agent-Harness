@@ -1,0 +1,15 @@
+(node:357) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+file:///mnt/f/Universal-Agent-Harness/.qa/final-stabilization/host-postcheck.mjs:31
+const db=new DatabaseSync(join(environmentRoot(),'tests',native.runId+'-controller','state.db'),{readOnly:true});
+         ^
+
+Error: unable to open database file
+    at file:///mnt/f/Universal-Agent-Harness/.qa/final-stabilization/host-postcheck.mjs:31:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 14,
+  errstr: 'unable to open database file'
+}
+
+Node.js v22.23.5

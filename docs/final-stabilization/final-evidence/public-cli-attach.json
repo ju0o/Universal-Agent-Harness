@@ -1,0 +1,11 @@
+{
+  "kind": "ACTUAL_PUBLIC_PANEL_AND_ATTACH_COMMANDS",
+  "status": "PASS",
+  "cliAttached": true,
+  "exit": 0,
+  "terminalBytes": 5713,
+  "registryShared": true,
+  "closed": true,
+  "serverSocketRemains": true,
+  "modelCalls": 0
+}

@@ -1,11 +1,11 @@
-# 최종 안정화 작업 인계 — 진행 중
+# 최종 안정화 작업 인계 — 검토 후보·외부 인증 대기
 
 - 작업: UAH-FINAL-STABILIZATION-20261127
 - 기준: `e4ab42e43adb73670b7dbef97ddcd338d89303ae`
 - 정본: `F:\Universal-Agent-Harness`, 조정 브랜치 `review/final-stabilization-20261127`
 - Orca Run: `run_4b7397fec504`, 이 저장소의 실제 터미널을 명시하여 생성
 - 초기 상태: 추적 파일/인덱스 깨끗함. 기존 `scripts/__pycache__/package-cli-review.cpython-313.pyc` 보존. 이전 두 검토 Worktree와 세 정책 차단 파일 보존.
-- 단계: PARTIAL_FOR_REVIEW. 아직 최종 통합 SHA 검사/승인 전.
+- 단계: PARTIAL_FOR_REVIEW. 최종 실행 소스 `8e913a63b60428e425d9fe5784dc7c5b8100817c`의 Windows/WSL 전체 검사와 실제 모델 26회 검증을 완료했습니다. 전체 소스의 외부 독립 승인과 인증 대기 범위는 남았습니다. [최종 보고서](REPORT.md)가 현재 결과의 정본입니다.
 
 ## 수정 책임
 
@@ -34,7 +34,7 @@ MainPC Orca에 이 저장소가 ready 상태다. ASUS/Mac Orca의 전체 project
 
 ## 다음 단계
 
-작업자 3개를 실행하고 결과 이벤트에 따라 해당 담당자에게 수정 요청한다. 변경을 통합한 SHA를 고정한 뒤 전체 Windows/WSL 및 실제 흐름 E2E를 수행한다. 아직 WSL 실패나 전체 사용성 문제가 해결되었다고 표시하지 않는다. 검토에 필요한 Worktree/커밋은 보존하고, 완료 작업자의 프로세스는 Orca release 후 종료를 확인한다.
+세 작업자의 수정을 통합하고 Windows 186 PASS/35 플랫폼 제외, WSL 213 PASS/8 플랫폼 제외를 확인했습니다. 두 계정 실제 Codex 14회와 세 호스트 12회, 실제 PTY 화면·attach·정리 영수증을 남겼습니다. 현재 후속 작업자 3개는 released/exited이며, 역사적인 실패 Dispatch는 성공으로 바꾸지 않았습니다. 검토 Worktree와 미커밋 합성 코드, 사용자 답변 대기 DB는 보존합니다. 외부 인증/짧은 GitHub 답변이 도착하면 해당 대기 항목만 이어서 검증할 수 있습니다. 운영 적용은 승인 전 금지합니다.
 
 ## 시작 영수증과 후속 판단
 

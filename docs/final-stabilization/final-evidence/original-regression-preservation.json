@@ -1,0 +1,9 @@
+{
+  "baseline": "093edc8875017ca1a8bba299b9dea9600a7d78a4",
+  "candidate": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "method": "literal test declaration first argument, no execution or semantic equivalence claim",
+  "baselineDeclarations": 70,
+  "candidateDeclarations": 215,
+  "missing": [],
+  "status": "PASS"
+}

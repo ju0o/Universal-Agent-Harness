@@ -1,0 +1,24 @@
+UAH / GRAPH   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 101  query 1.2ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+workflow / history
+Source: Controller database and events
+planner 5d7f7f27 [completed]
+builder 1226b070 [completed]
+evaluator 207bb8ae [failed]
+builder 3654c420 [completed]
+evaluator e4b338a0 [completed]
+finish 86e4ac69 [completed]
+planner f2a6b58f [completed]
+builder 39ed64b1 [completed]
+evaluator a58470e7 [completed]
+finish b35dd244 [completed]
+-- edges --
+5d7f7f27-767a- -> 1226b070-9a98- (pass / ACK + next e
+-----------------------------------------------------
+n/b 1/3 | Read-only; q closes panel

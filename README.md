@@ -14,7 +14,8 @@ npm start -- help
 
 demo는 `.harness/`에 새 mock 프로젝트를 만들고 병렬 작업, QA 실패→수정→재검증, 의존 작업 실행을 보여 줍니다. 실제 AI 호출·GitHub 쓰기는 없습니다. 테스트가 끝난 demo 상태와 로그는 검토용으로 보존합니다.
 
-- [최신 tmux 패널 보고서](docs/tmux-panels/REPORT.md), [한 장 사용법](docs/tmux-panels/ONE-PAGE.md), [실제 화면](docs/tmux-panels/screens/graph-history.png), [독립 검토 요청](docs/tmux-panels/REVIEW_REQUEST.md). Windows 전체 207개 중 172 PASS/35 SKIP, WSL 네 회귀 실패는 보존합니다.
+- [최신 통합 안정화 보고서](docs/final-stabilization/REPORT.md), [한 장 사용법](docs/final-stabilization/ONE-PAGE.ko.md), [비공개 검토 PR](https://github.com/ju0o/Universal-Agent-Harness/pull/10). 실행 소스와 문서 커밋, 실제 모델·API·Mock 결과를 구분합니다.
+- [이전 tmux 패널 보고서](docs/tmux-panels/REPORT.md), [이전 실제 화면](docs/tmux-panels/screens/graph-history.png), [이전 독립 검토 요청](docs/tmux-panels/REVIEW_REQUEST.md). 당시 WSL 네 실패 원본은 삭제하지 않고 최종 보고서의 원인 분석과 연결했습니다.
 - [이전 CLI 환경 보고서](docs/cli-environment/REPORT.md), [환경 사용법](docs/cli-environment/QUICKSTART.ko.md), [설치·복구](docs/cli-environment/INSTALL-RECOVERY.md)
 - [이전 안정화 보고서](docs/stabilization/REPORT.md): 실제 실행, 설정 차이 조사, 측정과 남은 검증
 - [이전 실제 연동 보고서](docs/integration/REPORT.md): 승인된 테스트 저장소 연동

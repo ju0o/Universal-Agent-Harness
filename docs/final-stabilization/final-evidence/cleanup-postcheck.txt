@@ -1,0 +1,3 @@
+(node:333) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"status":"PASS","hostReferences":[{"host":"main","count":0},{"host":"asus","count":0},{"host":"mac","count":0}],"central":{"controllers":0,"ownedResources":0,"liveLeases":0}}
