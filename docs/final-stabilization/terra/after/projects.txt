@@ -1,0 +1,24 @@
+UAH / PROJECTS   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 1.1ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+j/k choose project; Enter opens agents
+* panel-alpha slots=1 priority=0  tasks=1
+  panel-beta slots=1 priority=0  tasks=1
+-----------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running wh
+
+
+
+
+
+
+
+
+
+
+
