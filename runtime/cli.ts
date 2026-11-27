@@ -12,7 +12,7 @@ import { reconcileJobs } from './managed-process.js';
 import {workers,projectOverview,projectTree,workerLogs} from './inspection.js';
 import {runIsolated} from './isolated-run.js';
 import {deliveryStatus} from './delivery.js';
-import {environmentCommand,environmentRoot} from './environment-cli.js';
+import {environmentCommand,environmentRoot,tmuxStateRoot} from './environment-cli.js';
 import {runProfiles} from './profile-executor.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {runHosts,reconcileRemote,remoteLogs} from './remote-run.js';
@@ -35,7 +35,7 @@ async function main() {
   if(command==='panel-toggle'){need(2);print(await new TmuxSessionManager({stateRoot:resolve(args[0])}).sidebar(args[1]));return;}
   if(['panel','panel-view','panel-snapshot','inspect','graph','relay','cleanup-inspect'].includes(command)){
     const database=explicitDb??resolve(process.env.UAH_STATE??resolve(environmentRoot(),'state'),'state.db');
-    const snapshot=inspectDatabase(database),stateRoot=command==='panel-view'&&args[0]?resolve(args[0]):resolve(process.env.UAH_PANEL_STATE??resolve(environmentRoot(),'ui'));
+    const snapshot=inspectDatabase(database),stateRoot=command==='panel-view'&&args[0]?resolve(args[0]):tmuxStateRoot();
     if(command==='inspect')print(snapshot);
     else if(command==='graph')print(graphView(snapshot,(args[0]??'workflow') as import('./inspector.js').GraphKind,(args[1]??'live') as import('./inspector.js').GraphMode,args[2],args[3]));
     else if(command==='relay')print(snapshot.relays.filter(r=>!args[0]||r.task===args[0]));

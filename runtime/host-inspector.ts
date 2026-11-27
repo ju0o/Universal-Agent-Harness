@@ -41,7 +41,7 @@ export async function localHostInspection(){
  };
  if(existsSync(root))walk(root,0);
  const accountLocks=join(base,'account-locks');if(existsSync(accountLocks))for(const name of readdirSync(accountLocks).filter(n=>n.endsWith('.lock')))locks.push({name,kind:'account',state:'present; age/PID alone cannot authorize removal'});
- let sessions:unknown[]=[];const registry=join(base,'ui/tmux/registry.json');if(existsSync(registry))try{sessions=(privateJson(registry).sessions??[]).map((s:{id:string;lifecycle:string})=>({id:s.id,lifecycle:s.lifecycle,liveness:'registry-only; use harness tmux to confirm'}));}catch{sessions=[{state:'unreadable-preserved'}];}
+ const sessions:unknown[]=[];for(const registry of [join(process.env.UAH_PANEL_STATE??process.env.UAH_STATE??join(base,'state'),'tmux/registry.json'),join(base,'ui/tmux/registry.json')])if(existsSync(registry))try{sessions.push(...(privateJson(registry).sessions??[]).map((s:{id:string;lifecycle:string})=>({id:s.id,lifecycle:s.lifecycle,liveness:'registry-only; use harness tmux to confirm'})));}catch{sessions.push({state:'unreadable-preserved'});}
  return {at:Date.now(),scope:base,metrics:await hostMetrics(),jobs,worktrees,locks,sessions,temp,visited,truncated,limitation:'Only marked synthetic tests. Zombies require parent reaping; unknown is preserved. No deletion or signals issued.'};
 }
 export async function inspectHost(host:WorkerHost,signal?:AbortSignal){

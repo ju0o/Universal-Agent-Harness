@@ -11,6 +11,7 @@ import {invariant,type Role} from './types.js';
 import {runAuthProcess,UnverifiedAccountCleanup} from './auth-process.js';
 
 export const environmentRoot=()=>resolve(process.env.UAH_HOME??join(homedir(),'.local/share/uah'));
+export const tmuxStateRoot=()=>resolve(process.env.UAH_PANEL_STATE??process.env.UAH_STATE??join(environmentRoot(),'state'));
 export async function accounts(){const root=environmentRoot();return AccountManager.open({registryPath:join(root,'accounts/registry.json'),managedHomeRoot:join(root,'accounts/profiles'),repositoryRoot:fileURLToPath(new URL('../../',import.meta.url))});}
 /** Login and executions share this per-profile lock; changing defaults never changes a live profile. */
 export async function withAccountLock<T>(id:string,action:()=>Promise<T>):Promise<T>{
@@ -54,7 +55,7 @@ export async function environmentCommand(command:string,args:string[],print:(val
   else if(args[0]==='check')print(await Promise.all(registry.list().map(h=>registry.inspect(h))));
   else print(registry.list());
  }else{
-  const ui=new TmuxSessionManager({stateRoot:resolve(process.env.UAH_STATE??join(environmentRoot(),'state'))});
+  const ui=new TmuxSessionManager({stateRoot:tmuxStateRoot()});
   if(command==='attach'){invariant(args[0],'tmux session ID required');const plan=await ui.attachCommand(args[0]);console.error(plan.notice);const env={...process.env};for(const key of plan.unsetEnv)delete env[key];process.exitCode=await foreground(plan.command,plan.args,plan.cwd,env);}
   else if(args[0]==='create'){invariant(args[1],'owned tmux session JSON required');print(await ui.create(JSON.parse(readFileSync(args[1],'utf8'))));}
   else if(args[0]==='close'){invariant(args[1],'session ID required');print(await ui.close(args[1]));}
