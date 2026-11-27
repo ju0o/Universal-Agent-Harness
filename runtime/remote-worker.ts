@@ -212,14 +212,14 @@ export async function startWorkerProtocol(execute: RemoteExecute, options: Worke
   const input = options.input ?? process.stdin, output = options.output ?? process.stdout;
   const assignmentMs = bounded(options.assignmentTimeoutMs, 5000, 60_000), heartbeatMs = bounded(options.heartbeatTimeoutMs, 10_000, 60_000);
   const executionMs = bounded(options.executionTimeoutMs, 300_000), graceMs = bounded(options.abortGraceMs, 5000, 60_000);
-  const abort = new AbortController(); let reason = '', finished = false, received: RemoteAssignment | undefined, sequence = 0, bytes = 0, pending = '';
+  const abort = new AbortController(); let reason = '', finished = false, ready = false, received: RemoteAssignment | undefined, sequence = 0, bytes = 0, pending = '';
   let firstResolve!: (a: RemoteAssignment) => void, firstReject!: (e: Error) => void;
   const first = new Promise<RemoteAssignment>((resolve, reject) => { firstResolve = resolve; firstReject = reject; });
   const decoder = new StringDecoder('utf8');
   let heartbeat: ReturnType<typeof setTimeout> | undefined, deadline: ReturnType<typeof setTimeout> | undefined, grace: ReturnType<typeof setTimeout> | undefined;
   const stop = (why: string) => { if (finished || abort.signal.aborted) return; reason = why; abort.abort(new Error(why)); firstReject(new ProtocolError(why)); };
   const emit = (frame: unknown) => { try { output.write(canonical(frame) + '\n'); } catch { stop('output-disconnected'); } };
-  const refresh = () => { clearTimeout(heartbeat); heartbeat = setTimeout(() => stop('heartbeat-timeout'), heartbeatMs); };
+  const refresh = () => { clearTimeout(heartbeat); if (ready) heartbeat = setTimeout(() => stop('heartbeat-timeout'), heartbeatMs); };
   const initial = setTimeout(() => stop('assignment-timeout'), assignmentMs);
   const data = (chunk: Buffer | string) => {
     if (finished) return;
@@ -258,6 +258,10 @@ export async function startWorkerProtocol(execute: RemoteExecute, options: Worke
     if ('status' in claimed) result = { kind: 'receipt', receipt: claimed, replayed: true };
     else {
       const claim = claimed;
+      // Durable preparation is synchronous. An earlier heartbeat timer could
+      // expire during fsync and win against already queued heartbeat/EOF input.
+      // Start the liveness window when the worker can actually process input.
+      ready = true; refresh();
       emit({ version: 1, type: 'accepted', executionId: a.executionId, bindingHash: hash(a) });
       deadline = setTimeout(() => stop('execution-timeout'), executionMs);
       const timedOut = new Promise<{ kind: 'unresponsive' }>(resolve => {

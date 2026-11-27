@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,10 +11,14 @@ import type { Task } from '../runtime/types.js';
 
 // Real local Node child protocol, synthetic callback. No models, SSH, SQLite or auth.
 const WORKER = `import {startWorkerProtocol} from ${JSON.stringify(new URL('../runtime/remote-worker.js', import.meta.url).href)};
-import {appendFileSync,writeFileSync,closeSync} from 'node:fs';import {join} from 'node:path';import {setTimeout as delay} from 'node:timers/promises';import {Writable} from 'node:stream';
+import fs,{appendFileSync,writeFileSync,closeSync} from 'node:fs';import {join} from 'node:path';import {setTimeout as delay} from 'node:timers/promises';import {Writable} from 'node:stream';import {syncBuiltinESMExports} from 'node:module';
 const cfg=JSON.parse(process.argv[1]);
-if(cfg.closeInputBeforeReceipt)cfg.options.output=new Writable({write(chunk,encoding,done){
-  if(JSON.parse(chunk.toString()).type!=='receipt'){process.stdout.write(chunk,done);return;}
+const realFsync=fs.fsyncSync;
+if(cfg.slowPreparation){fs.fsyncSync=(fd)=>{realFsync(fd);Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,80);};syncBuiltinESMExports();}
+if(cfg.closeInputBeforeReceipt||cfg.slowPreparation)cfg.options.output=new Writable({write(chunk,encoding,done){
+  const type=JSON.parse(chunk.toString()).type;
+  if(type==='accepted'&&cfg.slowPreparation){fs.fsyncSync=realFsync;syncBuiltinESMExports();}
+  if(type!=='receipt'||!cfg.closeInputBeforeReceipt){process.stdout.write(chunk,done);return;}
   closeSync(0);writeFileSync(join(cfg.options.workspace,'input-closed.log'),'closed before receipt flush');
   setTimeout(()=>{if(cfg.dropReceipt){done();return;}process.stdout.write(chunk,done);},cfg.receiptDelayMs??250);
 }});
@@ -32,6 +36,12 @@ await startWorkerProtocol(async(a,signal)=>{
 
 const activeChildren = new Map<string, Set<ChildProcess>>();
 
+async function waitForFile(path: string) {
+  const until = Date.now() + 4000;
+  while (!existsSync(path) && Date.now() < until) await delay(10);
+  assert(existsSync(path), 'worker did not reach callback readiness');
+}
+
 function fixture(t: test.TestContext) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'uah-remote-'))), workspace = join(root, 'workspace'), ownerRoot = join(root, 'owner');
   mkdirSync(workspace); activeChildren.set(workspace, new Set());
@@ -47,15 +57,16 @@ function fixture(t: test.TestContext) {
 function rawChild(t: test.TestContext, options: RemoteTransportOptions) {
   const child = spawn(options.command, options.args, { cwd: options.cwd, shell: false, windowsHide: true, stdio: 'pipe' });
   activeChildren.get(options.cwd)!.add(child);
-  const events = new EventEmitter(), frames: Record<string, unknown>[] = []; let output = '', stderr = '', ended = false;
+  const events = new EventEmitter(), frames: Record<string, unknown>[] = []; let output = '', stderr = '', ended = false, beat: ReturnType<typeof setInterval> | undefined;
   child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
   child.stdout.on('data', (data: string) => {
     output += data;
     while (output.includes('\n')) { const end = output.indexOf('\n'), line = output.slice(0, end); output = output.slice(end + 1); const frame = JSON.parse(line) as Record<string, unknown>; frames.push(frame); events.emit('frame', frame); }
   });
   child.stderr.on('data', (data: string) => { stderr += data; }); child.stdin.on('error', () => {});
-  const closed = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('close', n => { ended = true; activeChildren.get(options.cwd)?.delete(child); resolve(n); }); });
+  const closed = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('close', n => { clearInterval(beat); ended = true; activeChildren.get(options.cwd)?.delete(child); resolve(n); }); });
   t.after(async () => {
+    clearInterval(beat);
     if (!ended) { child.stdin.end(); child.kill('SIGTERM'); await Promise.race([closed, delay(1500)]); }
     if (!ended) { child.kill('SIGKILL'); await Promise.race([closed, delay(1500)]); }
     assert(ended, 'owned local worker cleanup unconfirmed');
@@ -68,7 +79,11 @@ function rawChild(t: test.TestContext, options: RemoteTransportOptions) {
       events.on('frame', receive);
     });
   };
-  return { child, frames, wait, closed, send: (frame: unknown) => child.stdin.write(JSON.stringify(frame) + '\n') };
+  const keepAlive = (a: RemoteAssignment) => {
+    let sequence = 0;
+    beat = setInterval(() => { if (!child.stdin.destroyed && !child.stdin.writableEnded) child.stdin.write(JSON.stringify({ version: 1, type: 'heartbeat', executionId: a.executionId, lease: a.task.lease, sequence: ++sequence }) + '\n'); }, 40);
+  };
+  return { child, frames, wait, closed, keepAlive, send: (frame: unknown) => child.stdin.write(JSON.stringify(frame) + '\n') };
 }
 
 test('remote actual local child: heartbeat transport completes while stdin stays open, persists receipt before return', async t => {
@@ -154,7 +169,7 @@ test('remote actual local child: invalid handoff is rejected even with verified 
 
 test('remote actual local child: concurrent owner roots cannot acquire the same workspace', async t => {
   const f = fixture(t), raw = rawChild(t, f.transport('wait'));
-  raw.send({ version: 1, type: 'assignment', assignment: f.assignment }); await raw.wait('accepted');
+  raw.send({ version: 1, type: 'assignment', assignment: f.assignment }); raw.keepAlive(f.assignment); await raw.wait('accepted');
   const secondRoot = join(f.root, 'second-owner'), second = { ...f.assignment, executionId: 'exec-2', ownerRoot: secondRoot, ownerId: 'other-owner', task: { ...f.task, lease: 'lease-2' } };
   await assert.rejects(runRemoteAssignment(second, f.transport('complete', {}, { ownerRoot: secondRoot, ownerId: 'other-owner' })), /workspace-busy/);
   raw.child.stdin.end(); await raw.wait('receipt'); assert.equal(await raw.closed, 0); assert.deepEqual(f.runs(), ['exec-1']);
@@ -174,7 +189,7 @@ test('remote actual local child: new lease runs after cleanup; old receipt repla
   const f = fixture(t); const first = await runRemoteAssignment(f.assignment, f.transport());
   const second = { ...f.assignment, executionId: 'exec-2', task: { ...f.task, lease: 'lease-2' } };
   const raw = rawChild(t, f.transport('wait', {}, { heartbeatTimeoutMs: 2000 }));
-  raw.send({ version: 1, type: 'assignment', assignment: second }); await raw.wait('accepted');
+  raw.send({ version: 1, type: 'assignment', assignment: second }); raw.keepAlive(second); await raw.wait('accepted');
   assert.deepEqual(await runRemoteAssignment(f.assignment, f.transport()), first);
   assert.equal(JSON.parse(readFileSync(join(f.workspace, '.uah-remote-workspace.lock'), 'utf8')).executionId, 'exec-2');
   raw.child.stdin.end(); await raw.wait('receipt'); assert.equal(await raw.closed, 0);
@@ -205,8 +220,15 @@ test('remote actual local child: foreign workspace lock is preserved and cannot 
 });
 
 test('remote actual local child: unowned nonempty state root is never initialized', async t => {
-  const f = fixture(t); mkdirSync(f.ownerRoot); const path = join(f.ownerRoot, 'preserve'); writeFileSync(path, 'original');
+  const f = fixture(t); mkdirSync(f.ownerRoot, { mode: 0o700 }); const path = join(f.ownerRoot, 'preserve'); writeFileSync(path, 'original');
   await assert.rejects(runRemoteAssignment(f.assignment, f.transport()), /unowned-nonempty-root/);
+  assert.equal(readFileSync(path, 'utf8'), 'original'); assert(!existsSync(join(f.ownerRoot, 'owner.json')));
+});
+
+test('remote POSIX state permissions: a public owner root is rejected before adoption', { skip: process.platform === 'win32' }, async t => {
+  const f = fixture(t); mkdirSync(f.ownerRoot, { mode: 0o700 }); chmodSync(f.ownerRoot, 0o755);
+  const path = join(f.ownerRoot, 'preserve'); writeFileSync(path, 'original');
+  await assert.rejects(runRemoteAssignment(f.assignment, f.transport()), /state-not-private/);
   assert.equal(readFileSync(path, 'utf8'), 'original'); assert(!existsSync(join(f.ownerRoot, 'owner.json')));
 });
 
@@ -234,9 +256,9 @@ test('remote controller Executor: unverified cleanup is recorded but cannot beco
 test('remote controller Executor: cancellation asks for cleanup and records an aborted receipt', async t => {
   const f = fixture(t); let saved: RemoteReceipt | undefined; const abort = new AbortController();
   const executor = createRemoteExecutor({ ...f.transport('wait'), bind: () => f.assignment, onReceipt: r => { saved = r; } });
-  const pending = executor(f.task, abort.signal);
-  const timer = setTimeout(() => abort.abort(), 300);
-  try { await assert.rejects(pending, /not verified/); } finally { clearTimeout(timer); }
+  const rejected = assert.rejects(executor(f.task, abort.signal), /not verified/);
+  await waitForFile(join(f.workspace, 'runs.log')); abort.abort();
+  await rejected;
   assert.equal(saved?.status, 'aborted'); assert.equal(saved?.reason, 'controller-cancelled'); assert(saved?.cleanup.verified);
 });
 
@@ -271,8 +293,9 @@ test('remote stdin-close race: valid final receipt survives input closing before
 test('remote stdin-close race: missing final receipt fails within grace without a central release', posixInputClose, async t => {
   const f = fixture(t); let receipts = 0;
   const executor = createRemoteExecutor({ ...f.transport('complete', { closeInputBeforeReceipt: true, dropReceipt: true, receiptDelayMs: 3000 }, { heartbeatTimeoutMs: 2000 }), heartbeatMs: 20, disconnectGraceMs: 150, bind: () => f.assignment, onReceipt: () => { receipts++; } });
-  const started = Date.now(); await assert.rejects(executor(f.task, new AbortController().signal), /transport-input-disconnected/);
-  assert(Date.now() - started < 2000); assert.equal(receipts, 0);
+  await assert.rejects(executor(f.task, new AbortController().signal), /transport-input-disconnected/);
+  // The transport bound begins at the disconnect, after durable preparation.
+  assert(Date.now() - statSync(join(f.workspace, 'input-closed.log')).mtimeMs < 2000); assert.equal(receipts, 0);
   assert(existsSync(f.receiptPath()), 'durable remote record is preserved for explicit reconciliation, never blindly accepted by the client');
 });
 
@@ -280,4 +303,11 @@ test('remote stdin-close race: genuine early disconnect without assignment recei
   const f = fixture(t), started = Date.now(); f.task.prompt = 'synthetic pipe buffer pressure '.repeat(8000);
   await assert.rejects(runRemoteAssignment(f.assignment, { command: process.execPath, args: ['-e', 'setTimeout(()=>process.exit(0),30)'], cwd: f.workspace, heartbeatMs: 20, timeoutMs: 5000, disconnectGraceMs: 150 }), /transport-input-disconnected/);
   assert(Date.now() - started < 2000); assert(!existsSync(f.receiptPath()));
+});
+
+test('remote startup: real fsync plus injected latency cannot consume the heartbeat window before acceptance', async t => {
+  const f = fixture(t);
+  const receipt = await runRemoteAssignment(f.assignment, f.transport('complete', { slowPreparation: true, delayMs: 500 }));
+  assert.equal(receipt.status, 'completed', receipt.reason); assert(receipt.cleanup.verified);
+  assert.deepEqual(f.runs(), ['exec-1']);
 });
