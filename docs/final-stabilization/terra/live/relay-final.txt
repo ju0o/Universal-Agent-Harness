@@ -1,0 +1,24 @@
+UAH / RELAY   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 28  query 1.5ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+Task live / actual handoffs
+#1 planner -> builder [direct]
+e8fac6f4 -> 77ddcd6d  pass
+ACK=stored next=entered
+At 2026-11-27T12:04:09.804Z
+continue relay
+#2 builder -> evaluator [direct]
+77ddcd6d -> f0bb90c5  pass
+ACK=stored next=entered
+At 2026-11-27T12:04:12.659Z
+continue relay
+#3 evaluator -> builder [direct]
+f0bb90c5 -> b1846b15  fail
+ACK=stored next=entered
+-----------------------------------------------------
+n/b page 1/3 | Read-only; Controller keeps running wh
