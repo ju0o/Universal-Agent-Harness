@@ -1,0 +1,52 @@
+"""Export committed source and public evidence; never walk private runtime directories."""
+import argparse, hashlib, io, json, pathlib, re, subprocess, zipfile
+
+p=argparse.ArgumentParser()
+p.add_argument('--commit',required=True);p.add_argument('--target',required=True)
+p.add_argument('--previous',default='093edc8875017ca1a8bba299b9dea9600a7d78a4')
+a=p.parse_args();target=pathlib.Path(a.target).resolve()
+if target.exists():raise SystemExit('Existing review package preserved; choose a new name')
+root=pathlib.Path(__file__).resolve().parents[1]
+def git(*args):return subprocess.check_output(['git','-C',str(root),*args])
+commit=git('rev-parse','--verify',a.commit+'^{commit}').decode().strip()
+previous=git('rev-parse','--verify',a.previous+'^{commit}').decode().strip()
+archive=zipfile.ZipFile(io.BytesIO(git('archive','--format=zip',commit)))
+forbidden=re.compile(r'(^|/)(\.git|\.qa|\.harness|node_modules|\.env(?:\..*)?|auth\.json|hosts\.yml|\.credentials\.json|id_ed25519)(/|$)')
+secret=re.compile(rb'(?:sk-(?:proj|ant)-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|Bearer [A-Za-z0-9_.-]{20,}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}\.)')
+files=[];entries={}
+for entry in archive.infolist():
+    if entry.is_dir():continue
+    name=entry.filename
+    if forbidden.search(name):raise SystemExit('Forbidden committed path: '+name)
+    data=archive.read(name)
+    if pathlib.PurePosixPath(name).suffix.lower() not in ['.png','.jpg','.jpeg','.gif','.woff','.woff2','.mp4','.zip'] and secret.search(data):
+        raise SystemExit('Sensitive pattern requires inspection (value withheld): '+name)
+    entries['source/'+name]=data
+    files.append({'path':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+manifest={'sourceCommit':commit,'previous':previous,'method':'git archive; exact committed bytes','privateUntrackedIncluded':False,'credentialPatternScan':'no matches','files':files}
+entries['package-manifest.json']=json.dumps(manifest,ensure_ascii=False,indent=2).encode()
+entries['changes/source.patch']=git('diff','--no-ext-diff',previous,commit,'--','runtime','evals','scripts','agents','skills','rules','workflows','memory','templates','AGENTS.md','package.json','package-lock.json','tsconfig.json')
+entries['changes/files.txt']=git('diff','--name-status',previous,commit)
+entries['PACKAGE-INDEX.md']=(f'''# CLI 환경 독립 검토 — PARTIAL_FOR_REVIEW
+
+소스 커밋: `{commit}` / 비교 기준: `{previous}`
+
+먼저 source/docs/cli-environment/REPORT.md와 REVIEW_REQUEST.md를 읽으십시오.
+최신 전체 추적 소스, 테스트, 설치 스크립트, 이전 및 최신 공개 증거를 포함합니다.
+package-manifest.json은 git archive 파일별 SHA-256과 크기를 기록합니다.
+changes/source.patch는 구현 변경, changes/files.txt는 전체 변경 파일입니다.
+실행 증거가 만들어진 커밋과 최신 소스의 대응은 REPORT 및 evidence/source-manifest.json을 확인합니다.
+이전 실패와 미검증 항목은 삭제하지 않았습니다. 실제 AI/API/OS와 Mock을 구분하십시오.
+인증 홈, SSH private key, 전역 설정 원문, 개인 세션, DB, .qa 및 미추적 파일은 포함하지 않습니다.
+이 ZIP 생성은 push·운영 적용·독립 승인·병합·배포가 아닙니다.
+''').encode()
+# Scan additions too: patches must not bypass the archive's exclusion check.
+for name in ['changes/source.patch','changes/files.txt']:
+    if secret.search(entries[name]):raise SystemExit('Sensitive pattern in change export; value withheld')
+with target.open('xb') as output:
+    with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED) as z:
+        for name,data in entries.items():z.writestr(name,data)
+with zipfile.ZipFile(target) as z:
+    for file in files:
+        if hashlib.sha256(z.read('source/'+file['path'])).hexdigest()!=file['sha256']:raise SystemExit('Export verification failed')
+print(json.dumps({'commit':commit,'path':str(target),'bytes':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'verifiedFiles':len(files),'credentialPatternScan':'no matches'}))
