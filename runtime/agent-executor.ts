@@ -7,6 +7,7 @@ import { isolatedEnv } from './process.js';
 import type { Executor } from './controller.js';
 import type { Store } from './store.js';
 import { ownedTemp } from './cleanup.js';
+import { handoffSchema } from './handoff-schema.js';
 
 export class AgentExecutionError extends Error {
   constructor(readonly category:'auth'|'timeout'|'cancelled'|'process'|'protocol'|'cleanup',message:string){super(message);}
@@ -44,6 +45,7 @@ export function agentExecutor(options:AgentExecutorOptions):Executor {
     const contract: Handoff={taskId:task.id,lease:task.lease!,role:task.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'next',cost:null,session:null};
     const prompt=`${task.prompt}\nReturn ONLY a JSON handoff with this shape and exact taskId/lease/role: ${JSON.stringify(contract)}. Evaluator must provide actual check evidence; use fail with failure={code,reason,route} when a check fails.`;
     const call=options.build(task,workspace,home,prompt);invariant(call.supported,call.reason??'provider capability not verified');
+    if(task.provider==='claude')call.args.push('--json-schema',JSON.stringify(handoffSchema(task)));
     const run=options.execute??((call,task,workspace,home,signal)=>runManaged(call.command,call.args,{cwd:workspace,controlRoot:join(options.controlRoot,'jobs'),env:{...isolatedEnv(home),...call.env},stdin:call.stdin,timeoutMs:90_000,signal,store:options.store,taskId:task.id}));
     const result=await run(call,task,workspace,home,signal);
     options.store.event(task.id,'agent_process',{provider:task.provider,code:result.exitCode,reason:result.reason,allExited:result.allExited});

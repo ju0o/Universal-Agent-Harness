@@ -1,0 +1,23 @@
+{
+  "approvedBy": "user explicit approval in this conversation",
+  "scope": "private synthetic test only; up to 3 issues, 2 draft PRs; no merge/delete/deploy/purchase",
+  "repo": {
+    "id": 1473963110,
+    "nodeId": "R_kgDOV9rkZg",
+    "name": "ju0o/uah-integration-test-20261127",
+    "url": "https://github.com/ju0o/uah-integration-test-20261127",
+    "private": true
+  },
+  "project": {
+    "id": "PVT_kwHODH5ExM4Btah1",
+    "number": 6,
+    "title": "UAH Integration Test 2026-11-27",
+    "public": false,
+    "url": "https://github.com/users/ju0o/projects/6"
+  },
+  "actions": {
+    "enabled": false,
+    "sha_pinning_required": false
+  },
+  "at": "2026-11-27T04:14:11.951Z"
+}

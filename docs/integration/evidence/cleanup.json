@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-27T04:48:28.5017332Z",
+  "original57TestsAndEvidenceUnchanged": true,
+  "legacyFiles": [
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.idx",
+      "unchanged": true,
+      "status": "PRESERVED_BY_USER",
+      "deletionAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.pack",
+      "unchanged": true,
+      "status": "PRESERVED_BY_USER",
+      "deletionAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.rev",
+      "unchanged": true,
+      "status": "PRESERVED_BY_USER",
+      "deletionAttempted": false
+    }
+  ],
+  "activeJobHosts": [],
+  "ownFixturesAndUncommittedChanges": "preserved for review",
+  "remoteTestResources": "preserved, no merge/delete",
+  "servicesChangedByThisTask": false
+}

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-27T04:21:11.224Z",
+  "provider": "Codex 0.172.0",
+  "originalLogin": "ChatGPT",
+  "method": "fresh CODEX_HOME with short-lived access/id cache; refresh token omitted; global auth unchanged; owned auth file removed in finally",
+  "status": "PASS",
+  "reason": "exit",
+  "exitCode": 0,
+  "allExited": true,
+  "eventTypes": [
+    "thread.started",
+    "turn.started",
+    "item.completed",
+    "turn.completed"
+  ],
+  "resultText": "UAH_AUTH_OK",
+  "ownedAuthRemoved": true,
+  "globalCredentialUnchanged": true
+}

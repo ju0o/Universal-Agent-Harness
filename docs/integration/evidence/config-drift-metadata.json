@@ -1,0 +1,23 @@
+{
+  "taskBranchRecordUtc": "2026-11-27T04:12:15.9493444Z",
+  "previousPassingAudit": "2026-11-27T03:14:25.8390186Z",
+  "files": [
+    {
+      "category": "runtime_codex_config",
+      "lastWriteUtc": "2026-11-27T04:25:42.5594138Z",
+      "bytes": 35081,
+      "predatesTaskBranchRecord": false,
+      "sha256": "979AA35C80DD0772F52621E166A526745B29D16D1A5D77F4B4870E5B0B66B2EA"
+    },
+    {
+      "category": "codex_config",
+      "lastWriteUtc": "2026-11-27T04:25:42.5644144Z",
+      "bytes": 32041,
+      "predatesTaskBranchRecord": false,
+      "sha256": "49F9348FF991F805E5621DAA5B546DD57170AB3FB8415C5827E881C3F11EEB08"
+    }
+  ],
+  "contentNotExported": true,
+  "restorationAttempted": false,
+  "cause": "Not established by hashes alone. Do not restore shared active configuration."
+}

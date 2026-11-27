@@ -1,0 +1,291 @@
+{
+  "at": "2026-11-27T04:21:17.064Z",
+  "config": {
+    "policy": {
+      "write": true,
+      "testRepositories": [
+        "ju0o/uah-integration-test-20261127"
+      ],
+      "testProjects": [
+        "PVT_kwHODH5ExM4Btah1"
+      ]
+    },
+    "bindings": {
+      "a": {
+        "repo": "ju0o/uah-integration-test-20261127",
+        "project": "PVT_kwHODH5ExM4Btah1",
+        "content": "I_kwDOV9rkZs8AAAABi8SRoQ",
+        "field": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+        "options": {
+          "ready": "f75ad846",
+          "running": "47fc9ee4",
+          "waiting_human": "f75ad846",
+          "recovering": "47fc9ee4",
+          "cleanup": "47fc9ee4",
+          "done": "98236657",
+          "cancelled": "f75ad846"
+        }
+      },
+      "b": {
+        "repo": "ju0o/uah-integration-test-20261127",
+        "project": "PVT_kwHODH5ExM4Btah1",
+        "content": "I_kwDOV9rkZs8AAAABi8STVw",
+        "field": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+        "options": {
+          "ready": "f75ad846",
+          "running": "47fc9ee4",
+          "waiting_human": "f75ad846",
+          "recovering": "47fc9ee4",
+          "cleanup": "47fc9ee4",
+          "done": "98236657",
+          "cancelled": "f75ad846"
+        }
+      },
+      "c": {
+        "repo": "ju0o/uah-integration-test-20261127",
+        "project": "PVT_kwHODH5ExM4Btah1",
+        "content": "I_kwDOV9rkZs8AAAABi8SU8Q",
+        "field": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+        "options": {
+          "ready": "f75ad846",
+          "running": "47fc9ee4",
+          "waiting_human": "f75ad846",
+          "recovering": "47fc9ee4",
+          "cleanup": "47fc9ee4",
+          "done": "98236657",
+          "cancelled": "f75ad846"
+        }
+      }
+    },
+    "fields": [
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQk",
+        "name": "Title",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQo",
+        "name": "Assignees",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+        "name": "Status",
+        "options": [
+          {
+            "id": "f75ad846",
+            "name": "Todo"
+          },
+          {
+            "id": "47fc9ee4",
+            "name": "In Progress"
+          },
+          {
+            "id": "98236657",
+            "name": "Done"
+          }
+        ],
+        "type": "ProjectV2SingleSelectField"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQw",
+        "name": "Labels",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ0",
+        "name": "Linked pull requests",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ4",
+        "name": "Milestone",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ8",
+        "name": "Repository",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRE",
+        "name": "Reviewers",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRI",
+        "name": "Parent issue",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRM",
+        "name": "Sub-issues progress",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRQ",
+        "name": "Created",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRU",
+        "name": "Updated",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkIRY",
+        "name": "Closed",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTSSF_lAHODH5ExM4Btah1zhrkJZQ",
+        "name": "우선순위",
+        "options": [
+          {
+            "id": "e7f64e32",
+            "name": "긴급 (P0)"
+          },
+          {
+            "id": "bd40b819",
+            "name": "높음 (P1)"
+          },
+          {
+            "id": "566ba29a",
+            "name": "보통 (P2)"
+          }
+        ],
+        "type": "ProjectV2SingleSelectField"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkJZU",
+        "name": "담당 역할",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkJZc",
+        "name": "실행 환경",
+        "type": "ProjectV2Field"
+      },
+      {
+        "id": "PVTF_lAHODH5ExM4Btah1zhrkJZg",
+        "name": "선행 작업",
+        "type": "ProjectV2Field"
+      }
+    ],
+    "issues": {
+      "a": {
+        "number": 1,
+        "id": "I_kwDOV9rkZs8AAAABi8SRoQ",
+        "url": "https://github.com/ju0o/uah-integration-test-20261127/issues/1"
+      },
+      "b": {
+        "number": 2,
+        "id": "I_kwDOV9rkZs8AAAABi8STVw",
+        "url": "https://github.com/ju0o/uah-integration-test-20261127/issues/2"
+      },
+      "c": {
+        "number": 3,
+        "id": "I_kwDOV9rkZs8AAAABi8SU8Q",
+        "url": "https://github.com/ju0o/uah-integration-test-20261127/issues/3"
+      }
+    },
+    "repo": "ju0o/uah-integration-test-20261127",
+    "project": "PVT_kwHODH5ExM4Btah1",
+    "projectUrl": "https://github.com/users/ju0o/projects/6"
+  },
+  "outbox": [
+    {
+      "id": "live-issue-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-card-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZU",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-card-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZU",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-card-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZU",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-c",
+      "state": "done",
+      "error": null
+    }
+  ],
+  "issueCount": 3,
+  "duplicateReplay": "flush executed twice; exactly one per marker",
+  "status": "PASS"
+}

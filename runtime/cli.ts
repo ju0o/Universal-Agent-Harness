@@ -9,6 +9,8 @@ import { processExecutor, sshCommand } from './transport.js';
 import { fileURLToPath } from 'node:url';
 import { resolveExecutable } from './providers.js';
 import { reconcileJobs } from './managed-process.js';
+import {workers,projectOverview,projectTree,workerLogs} from './inspection.js';
+import {runIsolated} from './isolated-run.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -20,9 +22,15 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   project-add <id> <root> [slots] [priority] [board-url]
   task-add <JSON-file>             structured task + dependencies + budget
   run [github-config.json]         drain ready mock tasks; optional allowed board synchronization
+  run-isolated <config.json>       explicit Windows Claude subscription test + owned verifier
   run-ssh <worker-config.json>     mock worker protocol over explicitly configured SSH endpoint
   github-sync <config.json>        reconcile durable outbox for allowlisted test targets
   status [project]                states plus pending human decisions
+  projects                        overview with active/waiting counts
+  workers [project] [query]        executions, roles, sessions and owned processes
+  tree <project>                  Controller/task/execution relationships
+  session <query>                 search sessions and print safe log access
+  worker-logs <execution> [lines]  latest scoped provider output (1..200 lines)
   sessions [project]              task/provider/session/role
   logs [task]                     durable event log
   board <project>                 print configured GitHub Projects URL
@@ -36,7 +44,7 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   doctor                         read-only installed CLI versions
   demo                           NEW isolated mock project, QA failure + automatic relay
 Ctrl+C drains current workers and stops assigning new work. No global installation/service.
-Live development provider execution is NOT enabled; SSH mock transport is implemented but unverified on remote PCs.`);return;}
+Default run remains mock. run-isolated requires an explicit test profile; SSH is unverified on remote PCs.`);return;}
   if(command==='doctor') {
     const runner=new ProcessRunner();
     print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
@@ -47,6 +55,12 @@ Live development provider execution is NOT enabled; SSH mock transport is implem
     if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
     else if(command==='task-add') {need(1);store.add(JSON.parse(readFileSync(args[0],'utf8')));print({added:true});}
     else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
+    else if(command==='projects')print(projectOverview(store));
+    else if(command==='workers')print(workers(store,args[0],args[1]));
+    else if(command==='tree'){need(1);print(projectTree(store,args[0]));}
+    else if(command==='session'){need(1);print(workers(store,undefined,args[0]));}
+    else if(command==='worker-logs'){need(1);print(workerLogs(store,args[0],Number(args[1]??20)));}
+    else if(command==='run-isolated'){need(1);print(await runIsolated(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
     else if(command==='logs')print(store.logs(args[0]));
     else if(command==='board') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}

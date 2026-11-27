@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-27T04:31:48.427Z",
+  "status": "PASS",
+  "repo": "ju0o/uah-integration-test-20261127",
+  "main": "5ee6192d3fc0526e1d6259e0053792fbca9bc559",
+  "head": "ca5ac3bf284d1aa8b5145c04ab3f18941fc6fd7f",
+  "pr": "https://github.com/ju0o/uah-integration-test-20261127/pull/4",
+  "draft": true,
+  "prCount": 1,
+  "images": [
+    {
+      "name": "before",
+      "sha256": "3a2179436718ce29ee83c6609299a3a494b663f8879ff4285e264ca8894a3ece",
+      "bytes": 17725,
+      "url": "https://github.com/ju0o/uah-integration-test-20261127/blob/ca5ac3bf284d1aa8b5145c04ab3f18941fc6fd7f/evidence/before.png?raw=true"
+    },
+    {
+      "name": "after",
+      "sha256": "a29bdbbd5848ee21dada082a3090121fd5acfbde3c5ff8f36b0e8d36964dc49b",
+      "bytes": 18077,
+      "url": "https://github.com/ju0o/uah-integration-test-20261127/blob/ca5ac3bf284d1aa8b5145c04ab3f18941fc6fd7f/evidence/after.png?raw=true"
+    }
+  ],
+  "method": "actual headless screenshots committed to approved private repo and embedded in PR Markdown; authenticated Contents API byte match verified",
+  "githubWebImageRendering": "NOT_TESTED: no authenticated isolated browser session; API registration and bytes verified",
+  "duplicateIssueAndPrPrevented": true
+}

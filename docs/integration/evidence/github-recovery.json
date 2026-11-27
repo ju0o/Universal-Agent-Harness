@@ -1,0 +1,153 @@
+{
+  "at": "2026-11-27T04:37:38.768Z",
+  "status": "PASS",
+  "kind": "ACTUAL_GITHUB_API",
+  "notes": [
+    "https://github.com/ju0o/uah-integration-test-20261127/issues/1#issuecomment-7209910549",
+    "https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7209910923",
+    "https://github.com/ju0o/uah-integration-test-20261127/issues/3#issuecomment-7209911242"
+  ],
+  "observedDrift": true,
+  "restored": true,
+  "humanWaitingCardVerified": true,
+  "statusOptions": [
+    {
+      "id": "f75ad846",
+      "name": "대기"
+    },
+    {
+      "id": "47fc9ee4",
+      "name": "진행 중"
+    },
+    {
+      "id": "98236657",
+      "name": "완료"
+    },
+    {
+      "id": "2f0c6531",
+      "name": "판단 대기"
+    }
+  ],
+  "invalidQueryExit": 1,
+  "invalidQueryError": [
+    {
+      "type": "NOT_FOUND",
+      "message": "Could not resolve to a node with the global id of 'UAH_INTENTIONALLY_INVALID_TEST_ID'"
+    }
+  ],
+  "prLinkage": {
+    "url": "https://github.com/ju0o/uah-integration-test-20261127/pull/4",
+    "isDraft": true,
+    "closingIssuesReferences": {
+      "nodes": [
+        {
+          "number": 1
+        },
+        {
+          "number": 3
+        }
+      ]
+    }
+  },
+  "outbox": [
+    {
+      "id": "live-issue-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-role-b-40",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-role-a-62",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-role-c-86",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-pr-one",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "state-a-90",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "state-b-91",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "state-c-92",
+      "state": "done",
+      "error": null
+    }
+  ],
+  "limitations": [
+    "No network adapter was disconnected; network outage remains injected mock",
+    "Private GitHub web UI image rendering not inspected"
+  ]
+}

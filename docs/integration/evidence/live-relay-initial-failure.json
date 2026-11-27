@@ -1,0 +1,466 @@
+{
+  "at": "2026-11-27T04:25:20.059Z",
+  "kind": "ACTUAL_CLAUDE_SUBSCRIPTION_AND_ACTUAL_GITHUB_API",
+  "codeInputs": {
+    "runtime/controller.ts": "c05a3139e35723a087800c17f456e2545f57dac86d49ac7166fd8a8293190c4d",
+    "runtime/agent-executor.ts": "94dbd3ab003e3a6e8c08162369574f7aa286f8b26733a90a71f6e3b90b4ee4b0",
+    "runtime/claude-isolated.ts": "4fa8113f5f4acf954747d61e07c98983927f77bb3a4db2ea8e8cd3e53a1f0c50",
+    "runtime/github.ts": "b36e36874a81102921e519eb9d42a77a47da16de2bbd0471b75473df81ce1999",
+    "runtime/managed-process.ts": "f4815302bf6afd051f25f28091d8912750fbfddbc4f48f400d720cecfb3c6095",
+    "evals/claude-live-relay.mjs": "85cbb82f131af22bd05dca243f5630cf45827687f8dfc492f932086e4f4e0e0c"
+  },
+  "provider": "Claude Code 2.1.331 / haiku",
+  "status": "FAIL",
+  "tasks": [
+    {
+      "id": "a",
+      "project": "alpha",
+      "issue": "https://github.com/ju0o/uah-integration-test-20261127/issues/1",
+      "role": "evaluator",
+      "state": "waiting_human",
+      "provider": "claude",
+      "attempt": 3,
+      "max_attempts": 8,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 0.5,
+      "spent": 0.05219448,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run"
+    },
+    {
+      "id": "b",
+      "project": "beta",
+      "issue": "https://github.com/ju0o/uah-integration-test-20261127/issues/2",
+      "role": "planner",
+      "state": "waiting_human",
+      "provider": "claude",
+      "attempt": 1,
+      "max_attempts": 2,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 0.1,
+      "spent": 0.05,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run"
+    },
+    {
+      "id": "c",
+      "project": "alpha",
+      "issue": "https://github.com/ju0o/uah-integration-test-20261127/issues/3",
+      "role": "planner",
+      "state": "ready",
+      "provider": "claude",
+      "attempt": 0,
+      "max_attempts": 4,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 0.3,
+      "spent": 0,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run"
+    }
+  ],
+  "trace": [
+    {
+      "task": "a",
+      "role": "planner",
+      "outcome": "pass",
+      "cost": 0.0008864999999999999,
+      "checks": [],
+      "failure": null,
+      "durationMs": 7923
+    },
+    {
+      "task": "a",
+      "role": "builder",
+      "outcome": "pass",
+      "cost": 0.0013079799999999998,
+      "checks": [],
+      "failure": null,
+      "durationMs": 9128
+    }
+  ],
+  "peakConcurrent": 2,
+  "duplicateAssignmentRejected": true,
+  "contextChecks": [
+    {
+      "task": "a",
+      "role": "planner",
+      "isolated": true
+    },
+    {
+      "task": "b",
+      "role": "planner",
+      "isolated": true
+    },
+    {
+      "task": "a",
+      "role": "builder",
+      "isolated": true
+    },
+    {
+      "task": "a",
+      "role": "evaluator",
+      "isolated": true
+    }
+  ],
+  "controlledFaultInjected": true,
+  "resources": [
+    {
+      "id": "cafe8785-6e6c-4f19-b28e-741ef4af6e37",
+      "task": "a",
+      "lease": "1ae87d9d-e515-42fd-a343-a1737819bd91",
+      "kind": "temp",
+      "identity": "be4eb0c3-1a37-48fa-99d8-6871d304f456",
+      "status": "preserved"
+    },
+    {
+      "id": "49e6e997-8703-4ad4-b45b-a1bcbd4cfdcf",
+      "task": "a",
+      "lease": "1ae87d9d-e515-42fd-a343-a1737819bd91",
+      "kind": "process",
+      "identity": "49e6e997-8703-4ad4-b45b-a1bcbd4cfdcf",
+      "status": "released"
+    },
+    {
+      "id": "5c53a70a-b82a-4f54-9e87-08c40f99bedc",
+      "task": "b",
+      "lease": "c284c300-6775-43b4-9ab8-f7d1f6f90385",
+      "kind": "temp",
+      "identity": "5f167682-c825-4342-9a0b-ca32d73d0db3",
+      "status": "preserved"
+    },
+    {
+      "id": "07c6fd78-53b5-4af5-a1a0-02004a00886d",
+      "task": "b",
+      "lease": "c284c300-6775-43b4-9ab8-f7d1f6f90385",
+      "kind": "process",
+      "identity": "07c6fd78-53b5-4af5-a1a0-02004a00886d",
+      "status": "released"
+    },
+    {
+      "id": "aab1ee39-157e-4cb1-af85-be558da6b084",
+      "task": "a",
+      "lease": "1d1fcecd-f3f8-439c-ac2b-fae286dbe16c",
+      "kind": "temp",
+      "identity": "1c961bd1-4d11-4d96-95ac-ed57b5aa03d8",
+      "status": "preserved"
+    },
+    {
+      "id": "894eed32-9698-4f06-ab34-7405de0a46ac",
+      "task": "a",
+      "lease": "1d1fcecd-f3f8-439c-ac2b-fae286dbe16c",
+      "kind": "process",
+      "identity": "894eed32-9698-4f06-ab34-7405de0a46ac",
+      "status": "released"
+    },
+    {
+      "id": "b230da5b-f542-44d2-8af9-d5835c538594",
+      "task": "a",
+      "lease": "eb6cd464-93ad-4753-a49f-cbd5441bdedf",
+      "kind": "process",
+      "identity": "b230da5b-f542-44d2-8af9-d5835c538594",
+      "status": "released"
+    },
+    {
+      "id": "20bd068f-6251-454a-8182-cd6ba2a213f8",
+      "task": "a",
+      "lease": "eb6cd464-93ad-4753-a49f-cbd5441bdedf",
+      "kind": "temp",
+      "identity": "cfb35425-f12f-4b0c-8d3a-eb4ebe6addda",
+      "status": "preserved"
+    },
+    {
+      "id": "d55d4bcc-020f-4fe6-9913-81ce66ca62e6",
+      "task": "a",
+      "lease": "eb6cd464-93ad-4753-a49f-cbd5441bdedf",
+      "kind": "process",
+      "identity": "d55d4bcc-020f-4fe6-9913-81ce66ca62e6",
+      "status": "released"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-11-27T04:24:44.396Z",
+      "kind": "field",
+      "content": "I_kwDOV9rkZs8AAAABi8STVw",
+      "value": {
+        "text": "사용자 판단 대기"
+      }
+    },
+    {
+      "at": "2026-11-27T04:25:03.862Z",
+      "kind": "field",
+      "content": "I_kwDOV9rkZs8AAAABi8SRoQ",
+      "value": {
+        "text": "사용자 판단 대기"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": 4,
+      "task": "a",
+      "type": "assigned",
+      "data": "{\"owner\":\"db18d8b0-9d1b-43f0-88a6-36630756ad0d\",\"lease\":\"1ae87d9d-e515-42fd-a343-a1737819bd91\",\"role\":\"planner\"}",
+      "at": 1795753457109
+    },
+    {
+      "id": 6,
+      "task": "b",
+      "type": "assigned",
+      "data": "{\"owner\":\"db18d8b0-9d1b-43f0-88a6-36630756ad0d\",\"lease\":\"c284c300-6775-43b4-9ab8-f7d1f6f90385\",\"role\":\"planner\"}",
+      "at": 1795753457669
+    },
+    {
+      "id": 8,
+      "task": "a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"claude\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795753465179
+    },
+    {
+      "id": 9,
+      "task": "a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"cafe8785-6e6c-4f19-b28e-741ef4af6e37\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795753465246
+    },
+    {
+      "id": 10,
+      "task": "a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"1ae87d9d-e515-42fd-a343-a1737819bd91\",\"outcome\":\"pass\"}",
+      "at": 1795753465302
+    },
+    {
+      "id": 11,
+      "task": "a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+      "at": 1795753465405
+    },
+    {
+      "id": 12,
+      "task": "a",
+      "type": "assigned",
+      "data": "{\"owner\":\"db18d8b0-9d1b-43f0-88a6-36630756ad0d\",\"lease\":\"1d1fcecd-f3f8-439c-ac2b-fae286dbe16c\",\"role\":\"builder\"}",
+      "at": 1795753465513
+    },
+    {
+      "id": 14,
+      "task": "b",
+      "type": "agent_process",
+      "data": "{\"provider\":\"claude\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795753466292
+    },
+    {
+      "id": 15,
+      "task": "b",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"5c53a70a-b82a-4f54-9e87-08c40f99bedc\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795753466359
+    },
+    {
+      "id": 16,
+      "task": "b",
+      "type": "worker_error",
+      "data": "{\"message\":\"Error: missing, malformed, failed, or mismatched provider handoff\"}",
+      "at": 1795753466399
+    },
+    {
+      "id": 17,
+      "task": "b",
+      "type": "result_stored",
+      "data": "{\"lease\":\"c284c300-6775-43b4-9ab8-f7d1f6f90385\",\"outcome\":\"human\"}",
+      "at": 1795753466450
+    },
+    {
+      "id": 18,
+      "task": "b",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"waiting_human\",\"role\":\"planner\"}",
+      "at": 1795753466489
+    },
+    {
+      "id": 19,
+      "task": "a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"claude\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795753474675
+    },
+    {
+      "id": 20,
+      "task": "a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"aab1ee39-157e-4cb1-af85-be558da6b084\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795753474743
+    },
+    {
+      "id": 21,
+      "task": "a",
+      "type": "controlled_fault",
+      "data": "{\"reason\":\"deliberate post-build fixture fault to test real QA repair relay\"}",
+      "at": 1795753474810
+    },
+    {
+      "id": 22,
+      "task": "a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"1d1fcecd-f3f8-439c-ac2b-fae286dbe16c\",\"outcome\":\"pass\"}",
+      "at": 1795753474844
+    },
+    {
+      "id": 23,
+      "task": "a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+      "at": 1795753474962
+    },
+    {
+      "id": 24,
+      "task": "a",
+      "type": "assigned",
+      "data": "{\"owner\":\"db18d8b0-9d1b-43f0-88a6-36630756ad0d\",\"lease\":\"eb6cd464-93ad-4753-a49f-cbd5441bdedf\",\"role\":\"evaluator\"}",
+      "at": 1795753475071
+    },
+    {
+      "id": 26,
+      "task": "a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"claude\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795753482219
+    },
+    {
+      "id": 27,
+      "task": "a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"20bd068f-6251-454a-8182-cd6ba2a213f8\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795753482286
+    },
+    {
+      "id": 28,
+      "task": "a",
+      "type": "worker_error",
+      "data": "{\"message\":\"Error: missing, malformed, failed, or mismatched provider handoff\"}",
+      "at": 1795753482337
+    },
+    {
+      "id": 29,
+      "task": "a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"eb6cd464-93ad-4753-a49f-cbd5441bdedf\",\"outcome\":\"human\"}",
+      "at": 1795753482366
+    },
+    {
+      "id": 30,
+      "task": "a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"waiting_human\",\"role\":\"evaluator\"}",
+      "at": 1795753482450
+    }
+  ],
+  "outbox": [
+    {
+      "id": "live-issue-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-issue-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-a-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-a",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-b-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-b",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-card-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZU",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-field-c-PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-priority-c",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "state-b-18",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-role-b-18",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "state-a-30",
+      "state": "done",
+      "error": null
+    },
+    {
+      "id": "live-role-a-30",
+      "state": "done",
+      "error": null
+    }
+  ],
+  "globalCredentialUnchanged": true
+}

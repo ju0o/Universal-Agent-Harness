@@ -1,0 +1,15 @@
+{
+  "result": "5",
+  "viewport": "960x640",
+  "deviceScaleFactor": 1,
+  "locale": "ko-KR",
+  "input": [
+    2,
+    3
+  ],
+  "headless": true,
+  "physicalDesktop": false,
+  "browserVersion": "153.0.8010.12",
+  "allExited": true,
+  "sha256": "a29bdbbd5848ee21dada082a3090121fd5acfbde3c5ff8f36b0e8d36964dc49b"
+}

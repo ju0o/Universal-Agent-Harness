@@ -1,0 +1,8 @@
+{
+  "operation": "actual GitHub issue creation and immediate postcondition read",
+  "observed": "Issues 1 and 2 reconciled; issue 3 was created but its immediate list read did not observe the marker",
+  "outbox": {"id":"live-issue-c","state":"sending","attempts":1,"error":"remote postcondition not observed"},
+  "subsequentRead": "gh issue list and REST list both found exactly 3 issues",
+  "repair": "bounded visibility polling and outbox reconciliation; no blind second create",
+  "kind": "ACTUAL_API_EVENTUAL_VISIBILITY"
+}

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-27T04:47:44.333Z",
+  "kind": "ACTUAL_CLI_WITH_ACTUAL_CLAUDE_SUBSCRIPTION",
+  "status": "PASS",
+  "pauseControl": "pause",
+  "resumeControl": "run",
+  "runningObserved": true,
+  "sessionIdObserved": true,
+  "logAccess": true,
+  "sessionAccess": true,
+  "finalState": "waiting_human",
+  "workersReleased": true,
+  "credentialUnchanged": true,
+  "projectCount": 1,
+  "parentChildRelationship": "Controller -> task -> execution; previousId is a relay predecessor, not a provider-spawned subagent",
+  "decisionCount": 1,
+  "boardUrl": "https://github.com/users/ju0o/projects/6",
+  "providerSessionResume": "NOT_SUPPORTED for no-session-persistence profile; task pause/resume and log access verified"
+}

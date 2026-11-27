@@ -1,0 +1,47 @@
+{
+  "at": "2026-11-27T04:15:00.794Z",
+  "provider": "Claude Code 2.1.331",
+  "profile": "safe-mode + restricted + fresh config/home + existing subscription access token in child environment only",
+  "credentialPersisted": false,
+  "globalCredentialUnchanged": true,
+  "exitCode": 0,
+  "reason": "exit",
+  "allExited": true,
+  "eventTypes": [
+    "system",
+    "system",
+    "assistant",
+    "rate_limit_event",
+    "result"
+  ],
+  "result": {
+    "is_error": false,
+    "subtype": "success",
+    "text": "UAH_AUTH_OK",
+    "cost": 0.0004715900000000001,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2292,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 13,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2292,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "stderr": "",
+  "status": "PASS"
+}

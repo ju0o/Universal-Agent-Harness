@@ -1,0 +1,16 @@
+import {readFileSync,mkdirSync,mkdtempSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {runManaged} from '../dist/runtime/managed-process.js';
+import {isolatedEnv} from '../dist/runtime/process.js';
+const credentialPath='C:/Users/user/.claude/.credentials.json';
+const original=readFileSync(credentialPath),credential=JSON.parse(original.toString()).claudeAiOauth;
+if(!credential.accessToken||credential.expiresAt<Date.now()+180000)throw Error('No sufficiently valid existing subscription token');
+const base=resolve('.qa/integration-auth');mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,'claude-')),home=join(root,'home'),workspace=join(root,'workspace');mkdirSync(home);mkdirSync(workspace);
+const env={...isolatedEnv(home),CLAUDE_CONFIG_DIR:home,CLAUDE_CODE_OAUTH_TOKEN:credential.accessToken,CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',TEMP:home,TMP:home,APPDATA:home,LOCALAPPDATA:home};
+const result=await runManaged('claude',['--safe-mode','--restricted','--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--settings','{"disableAllHooks":true}','--setting-sources','','--tools','','--permission-mode','dontAsk','--permission-prompts','none','--no-session-persistence','--model','haiku','--max-budget-usd','0.05','-p','--output-format','stream-json','--verbose'],{cwd:workspace,controlRoot:join(root,'jobs'),env,stdin:'Return exactly UAH_AUTH_OK. Do not use tools or inspect files.',timeoutMs:60000,maxBytes:131072});
+const events=result.stdout.split(/\r?\n/).filter(Boolean).map(line=>{try{return JSON.parse(line)}catch{return {type:'invalid'}}});
+const final=events.findLast(x=>x.type==='result');
+const unchanged=createHash('sha256').update(original).digest('hex')===createHash('sha256').update(readFileSync(credentialPath)).digest('hex');
+const evidence={at:new Date().toISOString(),provider:'Claude Code 2.1.331',profile:'safe-mode + restricted + fresh config/home + existing subscription access token in child environment only',credentialPersisted:false,globalCredentialUnchanged:unchanged,exitCode:result.exitCode,reason:result.reason,allExited:result.allExited,eventTypes:events.map(x=>x.type),result:final?{is_error:final.is_error,subtype:final.subtype,text:final.result,cost:final.total_cost_usd,usage:final.usage}:null,stderr:result.stderr.replaceAll(credential.accessToken,'<redacted>').slice(0,2000),status:result.exitCode===0&&final&&!final.is_error&&final.result?.includes('UAH_AUTH_OK')&&unchanged?'PASS':'FAIL'};
+writeFileSync('docs/integration/evidence/claude-auth.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence,null,2));

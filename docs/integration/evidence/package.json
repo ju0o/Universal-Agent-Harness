@@ -1,0 +1,10 @@
+{
+  "sourceHashesMatched": 47,
+  "sanitizedEvidence": "synthetic OpenCode IDs only; raw TAP unchanged",
+  "bytes": 155180,
+  "sha256": "0F4A2AF1921B037838870B2F4C1DBA0AB7383000F1891EF2FC18DEF0644D3FA1",
+  "credentialPatternScan": "no matches",
+  "oldArchivePreserved": true,
+  "path": "F:\\Universal-Agent-Harness-Review-ebfaee70.zip",
+  "baseline": "ebfaee7035c15cbf9f267a17c8abc75ea4dd7f8e"
+}
