@@ -127,7 +127,7 @@ export function evidenceMarkdown(input:{visual:boolean;before?:string;after?:str
   if(input.visual) {
     invariant(input.before&&input.after&&input.conditions,'same-condition Before/After evidence required');
     for(const url of [input.before,input.after,input.motion].filter(Boolean)) invariant(/^https:\/\//.test(url!),'remote evidence URL required');
-    return `조건: ${input.conditions}\n\nBefore: ![](${input.before})\n\nAfter: ![](${input.after})${input.motion?'\n\n동작: '+input.motion:''}`;
+    return `조건: ${input.conditions}\n\n| Before — 수정 전 | After — 수정 후 |\n|---|---|\n| ![수정 전 실제 화면](${input.before}) | ![수정 후 실제 화면](${input.after}) |${input.motion?'\n\n동작: '+input.motion:''}`;
   }
   invariant(input.tests?.length,'nonvisual evidence required');return `화면 변경: 해당 없음\n\n${input.tests.join('\n')}`;
 }
