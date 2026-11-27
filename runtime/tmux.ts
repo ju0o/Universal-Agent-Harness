@@ -51,7 +51,9 @@ export interface TmuxManagerOptions { stateRoot: string; runner?: TmuxRunner; tm
 const ID = /^uah-[a-z0-9][a-z0-9_-]{0,47}$/;
 const NONCE = /^[a-f0-9]{32}$/;
 const TMUX_ID = /^\$[0-9]+$/;
-const FORMAT = '#{session_id}\t#{session_name}\t#{UAH_TMUX_OWNER}\t#{UAH_TMUX_PROOF}';
+// tmux 3.4 under LC_ALL=C renders control characters (including tabs) as '_'.
+// All owned identity fields exclude '|'; malformed foreign rows fail closed.
+const FORMAT = '#{session_id}|#{session_name}|#{UAH_TMUX_OWNER}|#{UAH_TMUX_PROOF}';
 function check(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 function text(value: unknown, name: string, limit = 512): asserts value is string {
   check(typeof value === 'string' && value.length > 0 && value.length <= limit && !/[\x00-\x1f\x7f]/.test(value), `invalid ${name}`);
@@ -203,8 +205,8 @@ export class TmuxSessionManager {
     }
     const sessions: LiveSession[] = [];
     for (const line of result.stdout.split('\n').filter(Boolean)) {
-      // Do not trim tabs: empty foreign ownership fields carry information.
-      const fields = line.replace(/\r$/, '').split('\t');
+      // Preserve empty foreign ownership fields.
+      const fields = line.replace(/\r$/, '').split('|');
       check(fields.length === 4 && TMUX_ID.test(fields[0]) && !sessions.some(s => s.tmuxId === fields[0] || s.id === fields[1]), 'invalid tmux session inventory');
       sessions.push({ tmuxId: fields[0], id: fields[1], owner: fields[2], proof: fields[3] });
     }

@@ -28,7 +28,7 @@ class FakeTmux implements TmuxRunner {
       if (this.queryError) return result(1, '', this.queryError);
       if (this.malformedInventory) return result(0, 'garbage');
       if (!this.sessions.length) return result(1, '', `no server running on ${args[1]}`);
-      return result(0, this.sessions.map(s => [s.tmuxId, s.id, s.owner, s.proof].join('\t')).join('\n') + '\n');
+      return result(0, this.sessions.map(s => [s.tmuxId, s.id, s.owner, s.proof].join('|')).join('\n') + '\n');
     }
     if (a[0] === 'new-session') {
       assert(a.includes('-d')); assert(a.includes('-E')); assert(!a.includes('-A'));
@@ -265,7 +265,7 @@ test('tmux capability: unavailable executable is reported without starting a ser
   assert.equal(result.available, false); assert.equal(calls, 1);
 });
 
-test('tmux LIVE Linux: dedicated socket, two sessions, literal argv, log monitor and exact close', { skip: process.platform !== 'linux' || process.env.UAH_TMUX_LIVE !== '1' }, async t => {
+test('tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close', { skip: process.platform === 'win32' || process.env.UAH_TMUX_LIVE !== '1' }, async t => {
   const capability = await tmuxCapability();
   assert(capability.available, 'UAH_TMUX_LIVE=1 requires installed tmux; this is a failure, not mock success');
   t.diagnostic(JSON.stringify({ kind: 'LIVE_LINUX_TMUX', ...capability }));

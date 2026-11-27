@@ -13,6 +13,8 @@ import {workers,projectOverview,projectTree,workerLogs} from './inspection.js';
 import {runIsolated} from './isolated-run.js';
 import {deliveryStatus} from './delivery.js';
 import {environmentCommand,environmentRoot} from './environment-cli.js';
+import {runProfiles} from './profile-executor.js';
+import {setTimeout as delay} from 'node:timers/promises';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -22,9 +24,12 @@ async function main() {
   if(command==='help') {console.log(`Universal Agent Harness (isolated review build)
 Usage: node dist/runtime/cli.js <command> [...arguments]
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
+  start <config.json>              real POSIX agents in owned synthetic test workspaces
   hosts [add FILE|check]           registered local/SSH hosts and resources
   tmux [create FILE|close ID]      dedicated owned terminal sessions
   attach <uah-session-id>         foreground terminal or read-only log view
+  watch [seconds]                 bounded status view (1..300; default 30)
+  stop <task>                     cancel this task; Controller aborts its owned worker
   agents|inbox|open               aliases for workers|decisions|board
 Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLite over a network.
   project-add <id> <root> [slots] [priority] [board-url]
@@ -66,6 +71,7 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
     else if(command==='task-add') {need(1);store.add(JSON.parse(readFileSync(args[0],'utf8')));print({added:true});}
     else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
+    else if(command==='watch'){const seconds=Number(args[0]??30);invariant(Number.isFinite(seconds)&&seconds>=1&&seconds<=300,'watch duration must be 1..300 seconds');let stopped=false;const stop=()=>{stopped=true;};process.once('SIGINT',stop);try{const end=Date.now()+seconds*1000;while(!stopped&&Date.now()<end){print({at:new Date().toISOString(),projects:projectOverview(store),workers:workers(store),needsHuman:store.decisions()});await delay(1000);}}finally{process.removeListener('SIGINT',stop);}}
     else if(command==='projects')print(projectOverview(store));
     else if(command==='delivery')print(args[0]?deliveryStatus(store,args[0]):store.tasks().map(t=>deliveryStatus(store,t.id)));
     else if(command==='workers'||command==='agents')print(workers(store,args[0],args[1]));
@@ -73,10 +79,12 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     else if(command==='session'){need(1);print(workers(store,undefined,args[0]));}
     else if(command==='worker-logs'){need(1);print(workerLogs(store,args[0],Number(args[1]??20)));}
     else if(command==='run-isolated'){need(1);print(await runIsolated(store,JSON.parse(readFileSync(args[0],'utf8'))));}
+    else if(command==='start'){need(1);print(await runProfiles(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
     else if(command==='logs')print(store.logs(args[0]));
     else if(command==='board'||command==='open') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
     else if(['pause','resume','cancel'].includes(command)) {need(1);store.control(args[0],command as 'pause'|'resume'|'cancel');print(store.task(args[0]));}
+    else if(command==='stop'){need(1);store.control(args[0],'cancel');print(store.task(args[0]));}
     else if(command==='project-pause'||command==='project-resume') {need(1);store.pauseProject(args[0],command==='project-pause');print(store.projects());}
     else if(command==='decisions'||command==='inbox')print(store.decisions());
     else if(command==='decide') {need(3);store.decide(args[0],args[1],args[2]);print({recorded:true});}

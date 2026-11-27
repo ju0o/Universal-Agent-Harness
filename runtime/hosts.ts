@@ -8,7 +8,7 @@ export function shellQuote(value:string){invariant(!value.includes('\0'),'invali
 export function hostCommand(host:WorkerHost,args:string[]){
  if(host.kind==='local')return {command:host.node,args};
  invariant(host.alias&&/^[a-zA-Z0-9_-]+$/.test(host.alias)&&host.sshConfig,'explicit SSH host configuration required');
- const command=(host.envFile?`. ${shellQuote(host.envFile)}; `:'')+[host.node,...args].map(shellQuote).join(' ');
+ const command=(host.envFile?`. ${shellQuote(host.envFile)} && `:'')+[host.node,...args].map(shellQuote).join(' ');
  return {command:'ssh',args:['-F',host.sshConfig,'-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10',host.alias,command]};
 }
 export class HostRegistry {

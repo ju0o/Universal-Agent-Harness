@@ -1,0 +1,88 @@
+import {mkdirSync,readFileSync,writeFileSync,realpathSync} from 'node:fs';
+import {join,relative,isAbsolute,sep} from 'node:path';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {AccountManager,providerAccountArguments,type ExecutionAccount} from './accounts.js';
+import {accounts,withAccountLock} from './environment-cli.js';
+import {runManaged} from './managed-process.js';
+import {collectHandoff} from './agent-executor.js';
+import {handoffSchema} from './handoff-schema.js';
+import {Controller} from './controller.js';
+import {Store} from './store.js';
+import {invariant,type Task,type Handoff} from './types.js';
+
+export interface ProfileRunConfig {
+ mode:'new-cli-test'; workspaces:Record<string,string>; accounts?:Record<string,string>;
+ verifiers:Record<string,{path:string;sha256:string}>; controlRoot:string; slots?:number; waitForDecisionsMs?:number; resumeSessions?:Record<string,string>;
+}
+export function nativeProfileCall(task:Task,binding:ExecutionAccount,prompt:string,schema:string,workspace:string){
+ invariant(task.provider===binding.provider,'profile/provider mismatch');
+ const resume=binding.resumeSessionId;
+ if(task.provider==='codex')return {command:'codex',args:[...providerAccountArguments('codex'),'exec','--sandbox',task.role==='builder'?'workspace-write':'read-only','-c','approval_policy="never"',...(resume?['resume',resume]:[]),'--ignore-user-config','--ignore-rules','--json','--skip-git-repo-check',...(binding.model?['--model',binding.model]:[]),'--output-schema',schema,'-'],stdin:prompt};
+ if(task.provider==='claude')return {command:'claude',args:['--safe-mode','--restricted','--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--settings','{"disableAllHooks":true}','--setting-sources','','--tools',task.role==='builder'?'Read,Edit,Write':'Read','--allowedTools',task.role==='builder'?'Read,Edit,Write':'Read','--permission-mode','dontAsk','--permission-prompts','none','--model',binding.model??'haiku','--max-budget-usd','0.05',...(resume?['--resume',resume]:[]),'-p','--output-format','stream-json','--verbose','--json-schema',readFileSync(schema,'utf8')],stdin:prompt};
+ // OpenCode v2 requires a separate standalone/server contract; no v1 fallback on v2.
+ invariant(task.provider==='opencode'&&binding.model,'explicit authenticated OpenCode model required');
+ return {command:'opencode',args:['run','--pure','--format','json','--dir',workspace,'--model',binding.model,...(resume?['--session',resume]:[]),prompt],stdin:''};
+}
+function outside(root:string,path:string){const r=relative(root,path);return r==='..'||r.startsWith('..'+sep)||isAbsolute(r);}
+export function validateProfileWorkspace(workspace:string,control:string,authRoot:string){
+ const root=realpathSync(workspace),jobRoot=realpathSync(control);
+ invariant(outside(root,jobRoot)&&outside(jobRoot,root)&&outside(root,authRoot)&&outside(authRoot,root),'workspace overlaps credentials/control');
+ const marker=JSON.parse(readFileSync(join(root,'.uah-test-workspace.json'),'utf8'));
+ invariant(marker.owner==='UAH-CLI-ENV-20261127'&&marker.purpose==='synthetic-test','explicit synthetic workspace ownership required');
+ return root;
+}
+export async function executeProfileTask(task:Task,config:ProfileRunConfig,signal:AbortSignal,store?:Store,manager?:AccountManager):Promise<Handoff>{
+ invariant(process.platform!=='win32'&&config.mode==='new-cli-test'&&task.provider!=='mock','native POSIX test executor only');
+ const auth=manager??await accounts(),selectedProfile=config.accounts?.[task.project];
+ mkdirSync(config.controlRoot,{recursive:true,mode:0o700});
+ const root=validateProfileWorkspace(config.workspaces[task.project],config.controlRoot,auth.managedHomeRoot);
+ const executionId='run-'+task.lease;
+ const binding=await auth.bindExecution({executionId,provider:task.provider as 'codex'|'claude'|'opencode',...(selectedProfile?{profileId:selectedProfile}:{}),project:task.project,role:task.role,...(config.resumeSessions?.[task.id]?{sessionId:config.resumeSessions[task.id]}:{})});
+ const profile=binding.profileId;
+ return withAccountLock(profile,async()=>{
+  const env=await auth.executionEnvironment(executionId);
+  const dir=join(config.controlRoot,'runs',executionId);mkdirSync(dir,{recursive:true,mode:0o700});
+  const schema=join(dir,'handoff.schema.json');writeFileSync(schema,JSON.stringify(handoffSchema(task)),{mode:0o600});
+  store?.event(task.id,'profile_bound',{executionId,profile:binding.profileId,model:binding.model,host:process.platform});
+  let verifier:Awaited<ReturnType<typeof runManaged>>|undefined;
+  if(task.role==='evaluator'||task.role==='finish'){
+   const spec=config.verifiers[task.project];invariant(spec,'owned verifier required');const path=realpathSync(spec.path);
+   invariant(Object.values(config.workspaces).every(w=>outside(realpathSync(w),path)),'verifier inside editable workspace');
+   invariant(createHash('sha256').update(readFileSync(path)).digest('hex')===spec.sha256,'verifier hash changed');
+   verifier=await runManaged(process.execPath,[path,root],{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:{PATH:process.env.PATH,HOME:dir},signal,store,taskId:task.id});
+   invariant(verifier.allExited&&verifier.remaining===0&&verifier.reason==='exit','verifier cleanup/exit unconfirmed');
+  }
+  const contract:Handoff={taskId:task.id,lease:task.lease!,role:task.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'continue',cost:null,session:null};
+  const prompt=task.prompt+'\nUse only this synthetic workspace. Return JSON with exact task/lease/role: '+JSON.stringify(contract)+(verifier?`\nController verifier exit=${verifier.exitCode}, output=${verifier.stdout.slice(0,1500)}. Use outcome ${verifier.exitCode===0?'pass':'fail'}; for fail use failure {code:"VERIFIER_FAILED",reason:"owned verifier failed",route:"builder"}.`: '');
+  if(task.provider==='opencode'){
+   const version=await runManaged('opencode',['--version'],{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env,timeoutMs:10000,signal,store,taskId:task.id});
+   invariant(version.allExited&&version.exitCode===0&&/^1\.19\.6\s*$/.test(version.stdout),'OpenCode adapter verified only for 1.19.6; shared v2 server not started');
+  }
+  const call=nativeProfileCall(task,binding,prompt,schema,root);
+  const callEnv:NodeJS.ProcessEnv={...env};
+  if(task.provider==='opencode'){
+   const permission={'*':'deny',read:'allow',edit:task.role==='builder'?'allow':'deny',external_directory:'deny'};
+   callEnv.OPENCODE_PERMISSION=JSON.stringify(permission);callEnv.OPENCODE_CONFIG_CONTENT=JSON.stringify({plugin:[],mcp:{},instructions:[],permission});
+  }
+  const run=await runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id});
+  const receipt={executionId,task:task.id,provider:task.provider,profile:profile,model:binding.model,code:run.exitCode,reason:run.reason,allExited:run.allExited,remaining:run.remaining,wallMs:run.wallMs};
+  writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2),{mode:0o600});store?.event(task.id,'agent_process',receipt);
+  const diagnostic=run.stdout+'\n'+run.stderr;
+  if(/usage limit|quota.exceeded|rate.limit|insufficient.quota/i.test(diagnostic)){await auth.setAvailability(profile,{quota:'exhausted'});throw new Error('provider usage limit reached; profile blocked without automatic retry');}
+  if(/authentication_failed|not logged in|401 Unauthorized/i.test(diagnostic)){await auth.recordCheck(profile,{authentication:'unauthenticated',source:'local-cli'});throw new Error('profile authentication failed; explicit login required');}
+  invariant(run.allExited&&run.remaining===0&&run.reason==='exit'&&run.exitCode===0,'provider execution/cleanup failed; inspect private scoped receipt');
+  const handoff=collectHandoff(task.provider as 'codex'|'claude'|'opencode',task,run.stdout);
+  if(handoff.session)await auth.bindSession(executionId,handoff.session);
+  if(verifier){invariant(handoff.outcome===(verifier.exitCode===0?'pass':'fail'),'model verdict contradicts verifier');handoff.checks=[{command:'node pinned-verifier',result:verifier.exitCode===0?'PASS':'FAIL',artifact:join(verifier.directory,'result.json')}];}
+  return handoff;
+ });
+}
+export async function runProfiles(store:Store,config:ProfileRunConfig){
+ invariant(config.mode==='new-cli-test','explicit new CLI test mode required');
+ invariant(config.slots===undefined||(Number.isInteger(config.slots)&&config.slots>0&&config.slots<=4),'slots must be 1..4');
+ for(const [id,root] of Object.entries(config.workspaces))invariant(store.projects().some(p=>p.id===id&&realpathSync(p.root)===realpathSync(root)),'project root mismatch');
+ const controller=new Controller(store,(task,signal)=>executeProfileTask(task,config,signal),config.slots??2,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))]});
+ const stop=()=>controller.stop(true);process.once('SIGINT',stop);process.once('SIGTERM',stop);
+ try{return await controller.run();}finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
+}
