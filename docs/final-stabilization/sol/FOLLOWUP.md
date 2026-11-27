@@ -28,6 +28,8 @@
 
 수정 전 코드를 `git show HEAD:runtime/github-decisions.ts`에서 별도 ignored 빌드 산출물로 옮겨 새 회귀 2개를 실행한 [실패 원본](github-decisions-before-fix.txt)은 **0 PASS/2 FAIL**입니다. 수정 후 `npm run build` PASS 및 `node --test dist/evals/github-decisions.test.js`의 [원본 TAP](github-decisions-followup-windows.txt)은 **8 PASS/0 FAIL/0 SKIP**입니다. 테스트 환경은 MainPC Windows Node 22입니다. 이 로그는 실제 GitHub 사용자 댓글이나 실제 AI 호출이 아닌 합성 Store/Transport 검사입니다.
 
+push된 수정 커밋 `865f8401f65b98135540a947f596d102b3ab1bf8`을 MainPC WSL `UAH-Ubuntu-24.04`의 새 `/home/uah/.local/share/uah/tests/sol-gh-followup-b2001a568bdf/repo`에 복제해 `npm ci --ignore-scripts`, `npm run build`, 동일한 표적 검사를 실행했습니다. [WSL 원본 TAP](github-decisions-followup-wsl.txt)은 **8 PASS/0 FAIL/0 SKIP**, 복제본은 clean, 모델 호출 0회입니다. 재현 명령은 `bash evals/sol-followup-wsl.sh`이며 설치된 e4ab release를 교체하지 않았습니다.
+
 요청 댓글의 ID·시각·Issue URL 일치, 허용된 사용자 숫자 ID·`User` 유형, 요청 이후 댓글, 정확한 선택지, 결정과 작업의 Issue 연결, `Store.decide`의 원자적 source event는 유지합니다. 응답 URL은 binding에서 다시 만들고 임의 댓글 링크는 채택하지 않습니다. 다른 Issue 정상 답변을 위해 실패한 요청을 임의 복구하거나 답을 추정하지 않습니다.
 
 ## 실제 연동과 잔여 범위
