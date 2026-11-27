@@ -241,8 +241,16 @@ export class TmuxSessionManager {
       const before = await this.snapshot();
       check(!before.sessions.some(s => s.id === input.id), 'external tmux session name collision');
       if (!before.available) {
-        check(!existsSync(this.socketPath), 'stale tmux socket preserved; use a fresh explicit stateRoot after inspection');
         check(registry.sessions.every(s => s.lifecycle === 'closed'), 'stale registry has unclosed sessions; reconcile each session first');
+        const stale=pathStat(this.socketPath);
+        if(stale){
+          check(registry.sessions.length>0&&stale.isSocket()&&!stale.isSymbolicLink(),'unowned stale socket preserved');
+          check(process.platform!=='win32'&&stale.uid===process.getuid!(),'stale socket owner mismatch');
+          check(!(await this.snapshot()).available,'tmux server became available; retry observation');
+          const current=lstatSync(this.socketPath);check(current.dev===stale.dev&&current.ino===stale.ino&&current.isSocket(),'stale socket instance changed');
+          // Keep the dead socket as evidence. No unlink, process signal, default server or open session touched.
+          renameSync(this.socketPath,join(this.directory,'closed-socket-'+nonce()));
+        }
       } else {
         check(before.sessions.every(live => registry.sessions.some(s => s.lifecycle !== 'closed' && this.matches(s, live))), 'unowned tmux session on dedicated socket; preserved');
       }
