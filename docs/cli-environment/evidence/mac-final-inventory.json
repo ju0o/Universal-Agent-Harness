@@ -1,0 +1,142 @@
+{
+  "at": "2026-11-27T09:58:17.248Z",
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": 8,
+  "ram": {
+    "total": 17179869184,
+    "free": 279707648
+  },
+  "cpuBusyPercent": 24.27672955974842,
+  "sampleMs": 1000,
+  "tools": [
+    {
+      "name": "bash",
+      "path": "/bin/bash",
+      "version": "GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)",
+      "exit": 0
+    },
+    {
+      "name": "git",
+      "path": "/usr/bin/git",
+      "version": "git version 2.50.1 (Apple Git-155)",
+      "exit": 0
+    },
+    {
+      "name": "node",
+      "path": "/Users/codeit/.local/bin/node",
+      "version": "v26.13.0",
+      "exit": 0,
+      "file": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "npm",
+      "path": "/Users/codeit/.local/bin/npm",
+      "version": "11.20.0",
+      "exit": 0
+    },
+    {
+      "name": "pnpm",
+      "path": "/Users/codeit/.local/share/uah/toolchain/npm/bin/pnpm",
+      "version": "10.34.9",
+      "exit": 0
+    },
+    {
+      "name": "python3",
+      "path": "/usr/bin/python3",
+      "version": "Python 3.9.6",
+      "exit": 0
+    },
+    {
+      "name": "gh",
+      "path": "/Users/codeit/.local/bin/gh",
+      "version": "gh version 2.103.3 (2026-10-26)",
+      "exit": 0
+    },
+    {
+      "name": "ssh",
+      "path": "/usr/bin/ssh",
+      "version": null,
+      "exit": 0
+    },
+    {
+      "name": "tmux",
+      "path": "/Users/codeit/.local/bin/tmux",
+      "version": "tmux 3.8",
+      "exit": 0
+    },
+    {
+      "name": "sqlite3",
+      "path": "/usr/bin/sqlite3",
+      "version": "3.51.0 2025-06-12 13:14:41 f0ca7bba1c5e232e5d279fad6338121ab55af0c8c68c84cdfb18ba5114dcaapl (64-bit)",
+      "exit": 0
+    },
+    {
+      "name": "curl",
+      "path": "/usr/bin/curl",
+      "version": "curl 8.7.1 (x86_64-apple-darwin25.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.68.1",
+      "exit": 0
+    },
+    {
+      "name": "jq",
+      "path": "/usr/bin/jq",
+      "version": "jq-1.7.1-apple",
+      "exit": 0
+    },
+    {
+      "name": "rg",
+      "path": null,
+      "version": null,
+      "exit": null
+    },
+    {
+      "name": "codex",
+      "path": "/Users/codeit/.local/bin/codex",
+      "version": "codex-cli 0.167.1",
+      "exit": 0,
+      "file": "a /usr/bin/env node script text executable, ASCII text"
+    },
+    {
+      "name": "claude",
+      "path": "/Users/codeit/.local/share/uah/toolchain/claude-home/.local/bin/claude",
+      "version": "2.1.331 (Claude Code)",
+      "exit": 0,
+      "file": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "opencode",
+      "path": "/Users/codeit/.local/share/uah/toolchain/npm/bin/opencode",
+      "version": "1.19.6",
+      "exit": 0,
+      "file": "Mach-O 64-bit executable arm64"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "codex-personal",
+      "provider": "codex",
+      "model": null,
+      "authentication": "authenticated",
+      "source": "local-cli",
+      "quota": "unknown"
+    },
+    {
+      "id": "claude-personal",
+      "provider": "claude",
+      "model": null,
+      "authentication": "unauthenticated",
+      "source": "local-cli",
+      "quota": "unknown"
+    },
+    {
+      "id": "opencode-personal",
+      "provider": "opencode",
+      "model": null,
+      "authentication": "unknown",
+      "source": "none",
+      "quota": "unknown"
+    }
+  ],
+  "gitCommit": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "modelRunsThisProbe": 0
+}

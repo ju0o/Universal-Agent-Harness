@@ -1,0 +1,1293 @@
+{
+  "baseline": "093edc8875017ca1a8bba299b9dea9600a7d78a4",
+  "lastRuntimeAndFullRegressionSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "finalArchiveCommit": "package-manifest.json records the later exact docs/evidence/export commit",
+  "runtimeChangesAfterTestedSource": [],
+  "evidence": [
+    {
+      "path": "asus-disconnect.json",
+      "sha256": "46a26c4957e898691e07e2836c102129c9123c6a1c66d042d0d79c8ea072a9eb",
+      "bytes": 322,
+      "testedSource": "26533575700a54bad1a6b44010bd528ef38d7457",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_SSH_DISCONNECT_NODE_NOT_AI",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "asus-final-inventory.json",
+      "sha256": "5e2cb899edf3fd443d2e9ccab707ff97550369056633de555654ed9f499d9575",
+      "bytes": 3923,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "browser-after.png",
+      "sha256": "e7f8156561b6ac417ee34bc4a8d2ae5546a1b6e3facb68c61e8d7758149764ee",
+      "bytes": 11334,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "browser-before.png",
+      "sha256": "7fdbf98c0ef45f5a6563f2850403be2573f9adc239a6005206700a7246a28f43",
+      "bytes": 11651,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "browser-environment.json",
+      "sha256": "54c46dc901fe1f4478361fe7952c457d94df0e0de0ed91601bfa9aa12ec07307",
+      "bytes": 380,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_LINUX_CHROMIUM_SANDBOXED",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "browser-process-postcheck.json",
+      "sha256": "d785c4742ad289c0d1c1182b432646329930ef66bbc45cf9504e3bfcffbf7eba",
+      "bytes": 79,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "claude-native-relay.json",
+      "sha256": "4bbbb48e6ee60140522a5e8d790e43d199cf793b3270162b99a5e3ea2d4e535a",
+      "bytes": 3348,
+      "testedSource": "104dd5f0ce64f15bdae25133694bf99dcdb32ac5",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "claude-pre-login.json",
+      "sha256": "70c62278c6567ae2f8a6bb68b0b7169b8365481cb464d410b6c358cfddf329da",
+      "bytes": 231,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+      "reportedStatus": "BLOCKED",
+      "note": null
+    },
+    {
+      "path": "claude-session-resume.json",
+      "sha256": "1621191c165caa6d8eb02e7cdb6c3abffb3f7610ba11afdb94f97a8f79e0d18e",
+      "bytes": 217,
+      "testedSource": "cc56a46734428966c85cac7e70fb9d7a2072f6ce",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_NATIVE_SESSION_RESUME",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "cleanup-final.json",
+      "sha256": "b0a4859a28e2c8f241470d2bcc179bcd0e55699dda665c5b6148809262c08ea0",
+      "bytes": 6401,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": "PASS_WITH_PRESERVED_REVIEW_FILES",
+      "note": null
+    },
+    {
+      "path": "cleanup-preserved.json",
+      "sha256": "efcd0d195f51dcbad917c2bb1e071d3266ccc8961f41fb7cce9e69c5e9102c90",
+      "bytes": 539,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "cli-discovery.json",
+      "sha256": "8544dc5fb48f01a7acc45bda94a9e13c70d145bb02ae44ab85995354ad1b1f95",
+      "bytes": 2315,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_CLI_EXISTING_CONTROLLER_DB",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "codex-native-relay.json",
+      "sha256": "198b3c2d538f51e3e55bd87dfe0410d66e4667ccb5bf4851017d6fc48797723a",
+      "bytes": 3346,
+      "testedSource": "104dd5f0ce64f15bdae25133694bf99dcdb32ac5",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "codex-pre-login.json",
+      "sha256": "698cb47087cbdb3ea566b9c566c0250adea6aa8e8d461f7bb47ebdacefb7da2e",
+      "bytes": 229,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+      "reportedStatus": "BLOCKED",
+      "note": null
+    },
+    {
+      "path": "codex-session-resume.json",
+      "sha256": "7185acdf502a0660d67f1fc6104c45df2938b5139cdd5d551328f6a0190288c6",
+      "bytes": 217,
+      "testedSource": "cc56a46734428966c85cac7e70fb9d7a2072f6ce",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_NATIVE_SESSION_RESUME",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "config-backup-diff.json",
+      "sha256": "a9cd2142e3e43bc562c9f2c32daff69f70ec83cd918e29ea7ee5631349562a4e",
+      "bytes": 1559,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "config-investigation.json",
+      "sha256": "582754a47ace3b3ab8f9802c75271b2012b56d48bf181c8dbfef02335f59c7de",
+      "bytes": 1446,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": "PARTIAL_CAUSE_IDENTIFIED",
+      "note": null
+    },
+    {
+      "path": "credential-log-scan.json",
+      "sha256": "4c741ce60998fca5bc2a6113d49cff0cc55ecca8428efff5893c8e8b4727ba05",
+      "bytes": 432,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "environment-comparison.json",
+      "sha256": "c68cf5d147dec77cc0bb18f0c1177b715c15ce97b8680b3d4d7601a0f9ead4d9",
+      "bytes": 1116,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "final-host-summary.json",
+      "sha256": "49f1239fae57ba2a6633a2b95d07e5a46a8bb3660cc2afd847ce9f6804a33d68",
+      "bytes": 2905,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "github-before-login.json",
+      "sha256": "58fba4bb05b0549ef4ba983a7ecb8ff4d186d399a55756b50ac422ad2166e71f",
+      "bytes": 135,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_WSL_GITHUB_PROFILE",
+      "reportedStatus": "BLOCKED",
+      "note": null
+    },
+    {
+      "path": "github-field-roundtrip.json",
+      "sha256": "2dc271ce4f268a48fe82141d38356175c4ac8f1e1cca8496cc7350adf2f8e6dd",
+      "bytes": 220,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_WSL_CUSTOM_FIELD_ROUNDTRIP",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "github-fields-reread.json",
+      "sha256": "772a5a8e8cd43ef20c7a811167c3672d3d85a9738a0e05590b36e25b5e8d2fd4",
+      "bytes": 8353,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_NEW_WSL_PROJECT_FIELDS_READ",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "github-new-wsl.json",
+      "sha256": "a463349e44e3c6cc023d6ee8ea6fb2bac208ed9f093644b09a945e5b8e9a14da",
+      "bytes": 358,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_WSL_GITHUB_PROFILE",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "go-profile-contract.txt",
+      "sha256": "7094f4a240c66884364974216dca12084c66d2229fa72bea3d782a3c6b889401",
+      "bytes": 3092,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "go-profile-fixture-initial-failure.txt",
+      "sha256": "219d1bffcb99e7c7a97dd4402da7855aa7728f08b4413f68d8759003f91c4cde",
+      "bytes": 4030,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "human-choice-resumed.json",
+      "sha256": "9e697e2db02fca2548329af02cf0a77082bd0243546d63a7a08b2bc10c188fd9",
+      "bytes": 1027,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_USER_CHOICE_AND_CLAUDE_AUTOMATIC_RESUME",
+      "reportedStatus": "PASS",
+      "note": "Earlier Store forwarding omission: four new process events absent. Independent host receipts confirmed all five; no DB history rewritten."
+    },
+    {
+      "path": "human-choice.json",
+      "sha256": "91a32b4cf13e477bac30e5a548af51c15782ea32a756c2257a09cb28b5d08860",
+      "bytes": 1854,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_CLAUDE_AND_USER_DECISION_WITH_MOCK_COMPANION",
+      "reportedStatus": "WAITING_USER",
+      "note": null
+    },
+    {
+      "path": "human-companion-queued.json",
+      "sha256": "3e5ff2c40a44865569b62ee1866f5265ba8081afc0680c03630fbb9ac325fc27",
+      "bytes": 130,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "human-receipts-postcheck.json",
+      "sha256": "db7c29155ea8fbf9ce5df36eec4d99d0539079691d2c946c145c8fb793aec153",
+      "bytes": 975,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "install-ownership-linux.txt",
+      "sha256": "173fbe289cfc5af5005abee5cbc4cab0bb5c833db963e1a1a36c6941ca298fb5",
+      "bytes": 5062,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-account-contention-fixed.txt",
+      "sha256": "2ece02de1f5f8dfd516edebba61df2b97807a4f9f2cce1f12bcb80081d1ecef8",
+      "bytes": 368,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-go-profile-regression.txt",
+      "sha256": "9bb60cf62c2be30b283e9bf457679dfad4e5886b1e1e96faf416b7409c5dffaa",
+      "bytes": 8843,
+      "testedSource": "9317502f7c8c5559db61ebcf95b2e7dfcea5f8e3",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-lock-contention-failure.txt",
+      "sha256": "417c85442b1e073f4ec0b582370578c4596f375d563fff431e4289a8a6a9796c",
+      "bytes": 14180,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-modules-final.txt",
+      "sha256": "417c85442b1e073f4ec0b582370578c4596f375d563fff431e4289a8a6a9796c",
+      "bytes": 14180,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": "Earlier failing output despite filename; not final PASS."
+    },
+    {
+      "path": "linux-modules-initial-failure.txt",
+      "sha256": "7c1c72778a551956510a132277c2e68de17df781ea82f2b67cc6d20154687a1c",
+      "bytes": 12499,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-modules.txt",
+      "sha256": "7c1c72778a551956510a132277c2e68de17df781ea82f2b67cc6d20154687a1c",
+      "bytes": 12499,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-protocol-startup-fixed.txt",
+      "sha256": "733db9a11cc07f0fbb11848086eefe47e8546da1ce7beee55aaa2ef13c584821",
+      "bytes": 7342,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-regression-28c47f5.txt",
+      "sha256": "944de33b56d51065096edc487f3d81c48df20919c7e8bd16a3a7d9cffb214a0f",
+      "bytes": 42346,
+      "testedSource": "28c47f5b04ccbc0533e2980406f914f27797490a",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-regression-9a51d2a-cancel-grace.txt",
+      "sha256": "df91b6bd17c091b1609a10ef7f137b34cbf1a6ea9913ff69970cf62442880609",
+      "bytes": 43585,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-regression-before-protocol-fix.txt",
+      "sha256": "f96ae63be769c12f8978d5fbb04b06ed7c0c305ce9939081a8fb132ab502ee8e",
+      "bytes": 50443,
+      "testedSource": "26533575700a54bad1a6b44010bd528ef38d7457",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-regression.txt",
+      "sha256": "7a506ee76b48b6626ded299e6e15104ac66be9d51dca4bfbac9f68081b7ff6eb",
+      "bytes": 43553,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-review-fixes.txt",
+      "sha256": "d1a43d01757f4ce66a6526456af033020dc8874ea86b0aeda3d15cf4b56565f8",
+      "bytes": 982,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "linux-tmux-fixed.txt",
+      "sha256": "70ffa76015cb07313e9291f2504974483847b2b75931b45e39aab5f33937ecc6",
+      "bytes": 5409,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "mac-disconnect.json",
+      "sha256": "3e07f20bea87edc73f2dd9d1f5772bd30197a30a50127c591ecbb6480102e428",
+      "bytes": 321,
+      "testedSource": "26533575700a54bad1a6b44010bd528ef38d7457",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_SSH_DISCONNECT_NODE_NOT_AI",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "mac-final-inventory.json",
+      "sha256": "8b799a36e4afceeb2f07645fb547dd4b1ca54144086dc3ecb19fc1c16cd1c737",
+      "bytes": 3410,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "mac-posix-tmux.txt",
+      "sha256": "4c6308a17dde9fc113ebea8c4136d6c687f63999a537c2047aa02eb027a971c9",
+      "bytes": 7084,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "mac-tmux-long-tmp-failure.txt",
+      "sha256": "db37de932508d6655a6a714dd77262ae388e25d8cd19ccc51a51a343df6b607b",
+      "bytes": 25182,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "main-after-tests.json",
+      "sha256": "44eaf24a5db0d1091001c75586dfd5cad036b9a5b340973a9e156af6b95e982c",
+      "bytes": 4362,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "main-final-inventory.json",
+      "sha256": "4c47ed74067db2c6eb741361eda375ad4a585a1dc0aa94f259bf4b8385f03d31",
+      "bytes": 4360,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "main-linux-inventory.json",
+      "sha256": "b03957394958c8602cb22ae93a33e54a93e46e748b3fed317305146662e93e5e",
+      "bytes": 4321,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": "Initial CPU negative value invalid; use main-final-inventory.json."
+    },
+    {
+      "path": "main-tmux-attach.json",
+      "sha256": "9f63e9717f68d17469891789dc6c223ddc7cfe70e9e34fa7eea6c93e5ffbe7d0",
+      "bytes": 203,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_PTY_TMUX_ATTACH",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-go-catalog.json",
+      "sha256": "77915a21ba58e07f11710f97c3deffddb66997d1728a379f267c178c946ae745",
+      "bytes": 71,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-go-development.json",
+      "sha256": "6e3fe659c9f5fec0369ff521c5724ab9bcca8c4c1f236d6e56c840c4c5e2318e",
+      "bytes": 1839,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "opencode-go-disabled-model.json",
+      "sha256": "78040639654f0df3bf7f17a1e12220b2a4c7d1ac79e60cfe79ddd8e14f39091b",
+      "bytes": 910,
+      "testedSource": "8ab19f0de1a18039c727d3fa4659564110ca8a06",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+      "reportedStatus": "FAIL",
+      "note": null
+    },
+    {
+      "path": "opencode-go-entitlement.json",
+      "sha256": "9d33e44ed5f620e468540936ce70a0008ac77f5e774a98992b294dc8013467da",
+      "bytes": 559,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_OPENCODE_GO_READ_ONLY_ENTITLEMENT",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-go-ready.json",
+      "sha256": "fef8419c8d8d48b6598e019bba727d269d777c63aed582fe5d1311e929fe5602",
+      "bytes": 1406,
+      "testedSource": "9317502f7c8c5559db61ebcf95b2e7dfcea5f8e3",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_GO_PROFILE_AUTH_AND_NATIVE_CATALOG",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-go-text-contract-failure.json",
+      "sha256": "1c42a819047620e0703d5f17e4b1cc19269fa60cdb37c38340f7395af7a5f491",
+      "bytes": 914,
+      "testedSource": "8ab19f0de1a18039c727d3fa4659564110ca8a06",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+      "reportedStatus": "FAIL",
+      "note": null
+    },
+    {
+      "path": "opencode-handoff-contract.txt",
+      "sha256": "af725bf2a3ebcaa42c95bad86c10abc6a5a91cf91d52c036a230b4edc1bb3222",
+      "bytes": 2435,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-native-relay.json",
+      "sha256": "5cf01d17057540310eda26b439f0d390d691d3196f1e5109d092d6d97742f67d",
+      "bytes": 235,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+      "reportedStatus": "BLOCKED",
+      "note": null
+    },
+    {
+      "path": "opencode-permitted-models.json",
+      "sha256": "38eb527608ef9f0f98faf0b8e01b4cefc9f53505bb4d5ce350029545e3c99a90",
+      "bytes": 539,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_OPENCODE_CONSOLE_PERMITTED_MODELS",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-resume-disposition.json",
+      "sha256": "9bd9ddcac0e60aaf0d1ddfe9c541bdb4b333093c53d4c3e19c89ebf2ac827013",
+      "bytes": 513,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "opencode-session-resume.json",
+      "sha256": "7ce2fb669548effbe782ebc486b1ab502134eb40f037d7536124bb7381c00b22",
+      "bytes": 221,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_NATIVE_SESSION_RESUME",
+      "reportedStatus": "FAIL",
+      "note": "Strict string FAIL preserved; same session true, previous lease correct but separator has a space. See disposition."
+    },
+    {
+      "path": "opencode-zen-auth.json",
+      "sha256": "ede00afc8f4e2aa2fb696dea8c2abb4a54acf67cd09edd58917536740cb25aa9",
+      "bytes": 282,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "OPENCODE_ZEN_GO_USER_CONFIRMED_PROVIDER",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "posix-tests.txt",
+      "sha256": "3daee3c091e9e199cd469bdfeaf82cff962a98b3fef6419e2df7451f68acf73c",
+      "bytes": 842,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "pr-browser-rendering.jpg",
+      "sha256": "46fc292af364ed07408d2615f64e8281aa81e5445e2c0abca7d2b327ef857787",
+      "bytes": 403631,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "pr-browser-rendering.json",
+      "sha256": "6db54d403bd9b53cbe1e828931a2c8823508df9541e6a2b3f55dd6252517df8b",
+      "bytes": 844,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_AUTHENTICATED_CHROME",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "profile-contract.txt",
+      "sha256": "63f6f6b9178a40af2b63eaca96d3cfcb02eccf85531532578bdc787d51290637",
+      "bytes": 2161,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "protected-files.json",
+      "sha256": "faafac11feed1e185b588f18ed8b2e49f5422b370f488aacd607ec61fb6af49c",
+      "bytes": 451,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "regression-preservation.json",
+      "sha256": "dcb14ffbc00dda48d9585f9d18f7448ddc0e246cd442b8de4a830ac8f99e0f92",
+      "bytes": 9597,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "remote-codex-flags.jsonl",
+      "sha256": "06d5c0dc4f75892c3bcaa62c1d9c4d725aa2ce0ce9dfdccc42893f98c48086d9",
+      "bytes": 273,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "ssh-bootstrap.json",
+      "sha256": "7f368b67a5f7fecec15172c3f32d26811634ad63ee6172fdc489236cf990017e",
+      "bytes": 395,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "storage-latency.json",
+      "sha256": "17e6d3b2c7a81f0394567a8f0d4d1cf474e4d60b9c779660806dca3ef55d2fd1",
+      "bytes": 475,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_LINUX_FILESYSTEM_FSYNC",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "three-host-before-drain-fix.json",
+      "sha256": "d022eaa853ac2039053662be6e76a25e7de36d08941352bd4069fe3b4b3f5140",
+      "bytes": 2286,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_THREE_HOST_SSH_AND_NODE_NOT_AI",
+      "reportedStatus": "FAIL",
+      "note": null
+    },
+    {
+      "path": "three-host-initial-recovery.jsonl",
+      "sha256": "e52161229b3e3d68c8333baa5fdcfacadfe380ed7a1592e216fa744dbafe92f2",
+      "bytes": 582,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "three-host-live.json",
+      "sha256": "1db531b2e1f1ddc06b63c8a586da7cfcb209f43194b2ceccec46eeb0f95b4a93",
+      "bytes": 2470,
+      "testedSource": "26533575700a54bad1a6b44010bd528ef38d7457",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_THREE_HOST_SSH_AND_NODE_NOT_AI",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "three-host-native-after-evidence-fix.json",
+      "sha256": "e179fa27cb745b89edb292aaca8baeb9017d697cc7c83d4eeef38db2dba53260",
+      "bytes": 12221,
+      "testedSource": "489828975d447b54bdb3c580207d4c8fd3aa38b8",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_THREE_HOST_CODEX_NATIVE",
+      "reportedStatus": "PASS",
+      "note": null
+    },
+    {
+      "path": "three-host-native-before-evidence-fix.json",
+      "sha256": "b97372395d9ab768866aec5cefd2e1f51b7b1e74214ca399bb86807c66cf66c0",
+      "bytes": 4086,
+      "testedSource": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_THREE_HOST_CODEX_NATIVE",
+      "reportedStatus": "FAIL",
+      "note": "Earlier failure; nine actual model calls. Zero field was an incomplete collector value."
+    },
+    {
+      "path": "three-host-native.json",
+      "sha256": "b97372395d9ab768866aec5cefd2e1f51b7b1e74214ca399bb86807c66cf66c0",
+      "bytes": 4086,
+      "testedSource": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+      "sourceConfidence": "explicit execution record",
+      "kind": "ACTUAL_THREE_HOST_CODEX_NATIVE",
+      "reportedStatus": "FAIL",
+      "note": "Earlier failed run; nativeModelCallsConfirmed=0 is collector failure, not zero actual calls. Nine calls confirmed separately."
+    },
+    {
+      "path": "tmux-failed-fixture-cleanup.json",
+      "sha256": "0c118430fea622f1267acfa00cda3fe1317c7e580139b4e120c2e1ecd84a8c34",
+      "bytes": 157,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-cancel-grace-fixed.txt",
+      "sha256": "cc1a0ac66f76edce22a41e20074ef970df974e2601387c69c459ba1a18226b35",
+      "bytes": 7395,
+      "testedSource": "28c47f5b04ccbc0533e2980406f914f27797490a",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-regression-4898289.txt",
+      "sha256": "e533a2de40437bdca64120cf4a567d11a34272bd2a1d93d57ee2f5a6102be57b",
+      "bytes": 43136,
+      "testedSource": "489828975d447b54bdb3c580207d4c8fd3aa38b8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-regression-9317502.txt",
+      "sha256": "459f513579fc185b8c4bf3ca6b12d922b42c7a4ff23eae73e419d67288b5e055",
+      "bytes": 44773,
+      "testedSource": "9317502f7c8c5559db61ebcf95b2e7dfcea5f8e3",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-regression-9a51d2a.txt",
+      "sha256": "91fe7fad397e694087d8abc3627c08946294b40568d96f93ffd110a6b1c2a277",
+      "bytes": 43849,
+      "testedSource": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-regression.txt",
+      "sha256": "b25999356355024b000858fd41020689e6224ecaa25495f58290285bc8033902",
+      "bytes": 45062,
+      "testedSource": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "sourceConfidence": "explicit execution record",
+      "kind": null,
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-resources-after.json",
+      "sha256": "5a25f9d78a1da4b311485a58550a07c338d0167896a490de8e5233802340bc5f",
+      "bytes": 517,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_WINDOWS_SYSTEM_SAMPLE_AFTER_TESTS",
+      "reportedStatus": null,
+      "note": null
+    },
+    {
+      "path": "windows-resources.json",
+      "sha256": "086bfeffd371e72cf7f8b8d5b6132d1b0affd2ea3fcfc67813c785f416a7c53d",
+      "bytes": 509,
+      "testedSource": null,
+      "sourceConfidence": "not recorded; do not treat as final source execution",
+      "kind": "ACTUAL_WINDOWS_SYSTEM_SAMPLE",
+      "reportedStatus": null,
+      "note": null
+    }
+  ],
+  "testedComponents": [
+    {
+      "path": "evals/accounts.test.ts",
+      "sha256": "b9bfd1f5995147206d57749884c5897f1b9f8cf66ac9dae6c88fa62e7e889cad"
+    },
+    {
+      "path": "evals/browser-environment-live.mjs",
+      "sha256": "4fc5992910516279bbba3179d2312ab0fe02b210e999bbc6d3107d7c3401ed5c"
+    },
+    {
+      "path": "evals/build-host.mjs",
+      "sha256": "4ba37f9dc4ae9d6694a09f226412072c9f42279001f129f344121ff400ca4cbd"
+    },
+    {
+      "path": "evals/capture-fixture.mjs",
+      "sha256": "550a5b0bf8d93ad59dd1ea052174a947a5a3f4c592eba26c90fef50f69a21ceb"
+    },
+    {
+      "path": "evals/claude-auth-live.mjs",
+      "sha256": "fe07f78f6a6345afb48b011e06473bf0c1636833203d89c7c5a19adf9294c3a7"
+    },
+    {
+      "path": "evals/claude-live-relay.mjs",
+      "sha256": "1d973ba503479c9b051b3aae14a406ba8f19ffb04bbb3da5cf0e88eb03d1fffd"
+    },
+    {
+      "path": "evals/cli-live-smoke.mjs",
+      "sha256": "caf2014838f2516b7bd5cac859b2c273ad9c1651d1395b65e289db14b61912bf"
+    },
+    {
+      "path": "evals/codex-auth-live.mjs",
+      "sha256": "3ad712c521151d1b7d39259fa8d727cc828696c99892a06e9ba02a9dff9a42a4"
+    },
+    {
+      "path": "evals/codex-relay-live.mjs",
+      "sha256": "b132233aa025c35f359fe793e8faa5830282c47c208aceb558091c8459921b94"
+    },
+    {
+      "path": "evals/config-audit.py",
+      "sha256": "42727b0e6b5edb39d7b5df607e9471e7fb543dd6525dcb5028605bd8cc5ee2e2"
+    },
+    {
+      "path": "evals/core.test.ts",
+      "sha256": "032a5f3f80b8d9d53b9793efb40eb9ea1f7cc382ab18f49fe979cc20fdf43e7e"
+    },
+    {
+      "path": "evals/environment-audit.ps1",
+      "sha256": "b5bbc98f4b96525b6334ff84fb2b869c495cfd8acd3325387216e67a12689cc1"
+    },
+    {
+      "path": "evals/followup-manifest.mjs",
+      "sha256": "bb7f44e3293d5a9cfdd90b72f6f0f9f12983cfe665baf180795d85d6b427088e"
+    },
+    {
+      "path": "evals/followup.test.ts",
+      "sha256": "6eead82667d52720df5fead92341fd61b108451d718e95db92aed1b90f2396cf"
+    },
+    {
+      "path": "evals/github-live-recovery.mjs",
+      "sha256": "a7fe2dd3ecc55ac6195047d04360e73b291053953d3386c3a297ed183bf24a75"
+    },
+    {
+      "path": "evals/github-live-setup.mjs",
+      "sha256": "c3093aade7e48672a59ab71db12b22611f457d1f0ef3a0f91863686b50ab3ff9"
+    },
+    {
+      "path": "evals/github-profile-live.mjs",
+      "sha256": "d8684d9017619246299583202ea7eb39f04494d8815ede6d793b066aad56b2b7"
+    },
+    {
+      "path": "evals/github-stabilization.mjs",
+      "sha256": "22680fbbc5acc1d7f8fc84559aefd70f05d9950c893d4ad54156201380df251e"
+    },
+    {
+      "path": "evals/human-choice-live.mjs",
+      "sha256": "ca93302a5a0ab5b907f8caebe23b1e095d93399eb5c8ebfa7d0d11fb4d5d792c"
+    },
+    {
+      "path": "evals/install-ownership.test.ts",
+      "sha256": "71313ab073b1df9ff2fa643fb28cfd589d822903c4df74568151c09de21962e4"
+    },
+    {
+      "path": "evals/integration-manifest.mjs",
+      "sha256": "d34e0f5e0ecbb493647070daa53d016afd0c3b052913990fd2e8f06c45119322"
+    },
+    {
+      "path": "evals/integration.test.ts",
+      "sha256": "b22950278b65df000f111cd161d1a99445e8f0e8b925622052971d1f8a710926"
+    },
+    {
+      "path": "evals/managed.test.ts",
+      "sha256": "9835f18ae8f5eb9a7f78183541fc4eb73704a032eed814b009e230f37ed4a5de"
+    },
+    {
+      "path": "evals/opencode-go-live.mjs",
+      "sha256": "71989405b6d0080a3825b199b76c0f4db92b066b2eee05fbd6a0750096ccfa77"
+    },
+    {
+      "path": "evals/opencode-go.test.ts",
+      "sha256": "6fd6c0bc580ed87ff728524a3952c67f94062a5e0888ed83d9c174305d0df52a"
+    },
+    {
+      "path": "evals/opencode-live.ts",
+      "sha256": "ad6cfa8e892263e7d46868202e3c27a156d34d05cdee7f8d5aaa504d67eae0ac"
+    },
+    {
+      "path": "evals/opencode-relay.ts",
+      "sha256": "55c94f724cbf832c313d749a7ff67c693cbafd5f7ca741b7f3af61426faf6aa8"
+    },
+    {
+      "path": "evals/opencode-task.ts",
+      "sha256": "26de6b43ad706f6d9c02cc9d2c43ad928cfb9eb8d5e4517b01b3c820c1e80f03"
+    },
+    {
+      "path": "evals/posix-review.test.ts",
+      "sha256": "239dd914c4a27b9b4b2c72611a0ca736a705f55862e2bed14afbb8bde70dc397"
+    },
+    {
+      "path": "evals/posix.test.ts",
+      "sha256": "b2c29d30c016314fa504e3e29bd4db663f1565c0ddf01c11469e91b25b6d141d"
+    },
+    {
+      "path": "evals/prepare-live.mjs",
+      "sha256": "f718e496ee112ef4a3bc9c1c59ea88b2bbab04f125b6c5886acc5cac4c17c8e6"
+    },
+    {
+      "path": "evals/probe.ts",
+      "sha256": "a8aaf4351ecc3121a39645ed56140081ea7b5032b56ab6f72e7bae20884c033d"
+    },
+    {
+      "path": "evals/profile-executor.test.ts",
+      "sha256": "a5434e61def19163dc934daae8f68fb77d2dbda630109a609d875148fdfb1b9a"
+    },
+    {
+      "path": "evals/profile-relay-live.mjs",
+      "sha256": "b3190c17ac183af28887bd2939b89e0df07fb64bcb4c8dbcd812d5b31ac82fa6"
+    },
+    {
+      "path": "evals/profile-resume-live.mjs",
+      "sha256": "88721183b1f4bb7bb172075f59ecc75024f3d193860ba7627084251131670bd1"
+    },
+    {
+      "path": "evals/provider-metrics-live.mjs",
+      "sha256": "a80ae5ff22a6cfe75bebf1a39642d6616ac761689607915b14047bad834a1fb0"
+    },
+    {
+      "path": "evals/publish-live-evidence.mjs",
+      "sha256": "b8c91e785fc00dda4c19a458092439e168dff043dc0cfff53d83fafd6dd370ce"
+    },
+    {
+      "path": "evals/remote-live.mjs",
+      "sha256": "e1924d2b700b425555d50899d5a882f8f30b4f662573d2f240ff058634f00760"
+    },
+    {
+      "path": "evals/remote-worker.test.ts",
+      "sha256": "4a7fbbee1bdaddc057b376f5cfa8dd6088cda590481334f709a60148548e5c83"
+    },
+    {
+      "path": "evals/review-package.ps1",
+      "sha256": "317df8b0a3f065df549ea8ea4fe021cb834ca9c922a4f9ee83af67697d472c81"
+    },
+    {
+      "path": "evals/session-resume-live.mjs",
+      "sha256": "bc659aad0e4c324d088e7d1e9c90860167d905dbc76247aed9a1c007ce2a0e90"
+    },
+    {
+      "path": "evals/ssh-disconnect-live.mjs",
+      "sha256": "1434cd24c387cd251529fbe00f2626948641da77b99daaa112156362842f1dc6"
+    },
+    {
+      "path": "evals/stabilization-final-check.mjs",
+      "sha256": "fe64f46f65c6baf12413f015f9dbfb1847f1c99f0e7367096e9dbd2fa59f4793"
+    },
+    {
+      "path": "evals/stabilization-inspect.mjs",
+      "sha256": "63d3eb37b2aa7a05a2c04c5fa910abacd143f12d9fe7b14f7143ff292b23f3ab"
+    },
+    {
+      "path": "evals/stabilization-manifest.mjs",
+      "sha256": "674672aca762f81316821834395872d8d327000817346152b59379d3a0919386"
+    },
+    {
+      "path": "evals/stabilization.test.ts",
+      "sha256": "0fa6ee019b255c977e680cc64f9a1b572dc08c491a488e06703b5021f5894982"
+    },
+    {
+      "path": "evals/storage-latency-live.mjs",
+      "sha256": "0af1786991113291cd6a234a87fc08b7b8ffe07a4d8fb659697524719ce1b1b8"
+    },
+    {
+      "path": "evals/three-host-live.mjs",
+      "sha256": "e3b4b91f331d2cab3b79eb1efd3d9b8d4ab6564a4828b5326197e61a473b9b20"
+    },
+    {
+      "path": "evals/three-host-native-live.mjs",
+      "sha256": "83ed4dea68e5713cdf3f4c990a9d22021d09e62ceb8d88f2fc15bfc27b64e11d"
+    },
+    {
+      "path": "evals/tmux-attach-live.mjs",
+      "sha256": "4e9db72fda80351ebf3902fec2f56f87f3345aaf872cf22f6504c36a48dbd304"
+    },
+    {
+      "path": "evals/tmux.test.ts",
+      "sha256": "1e96e16e2f98fc32ae3e8286be40cea36ff3226d91b6256ab2790ea10345c044"
+    },
+    {
+      "path": "runtime/accounts.ts",
+      "sha256": "ef1fbd274cd587a8a2b6dc71e66e5140d66b19217e557647676a9facedd5c284"
+    },
+    {
+      "path": "runtime/agent-executor.ts",
+      "sha256": "d7b08871fff912debb12d8520077df04b367740d1a0f362d0b9dc6cab585d3b4"
+    },
+    {
+      "path": "runtime/auth-process.ts",
+      "sha256": "8c28a26c219ef99f0aca1abdf7f3427166f2fc96f345630504fc37e53a1d3e5a"
+    },
+    {
+      "path": "runtime/auth-supervisor.ts",
+      "sha256": "cf680faf0156b02615f2be527c0ff9c949a482ad18e64aad2e61bdb7c88c48f7"
+    },
+    {
+      "path": "runtime/claude-isolated.ts",
+      "sha256": "19100098b7116439b847d70d7f84231f6624a38ad594910d49a3d02aaa1931d1"
+    },
+    {
+      "path": "runtime/cleanup.ts",
+      "sha256": "8fd0884b48c0dea2a9074f104645d96fdec5dee64c96bda9bac24c8d0f214cb1"
+    },
+    {
+      "path": "runtime/cli.ts",
+      "sha256": "8a6134c12689a506e913b37d888aaa37fa79c34682e09cfb607e9f84fbf479c9"
+    },
+    {
+      "path": "runtime/codex-isolated.ts",
+      "sha256": "7bdec983e78c4b5f1d171b630365e889cf559040b2cac1fabaaca879e0b4aa8d"
+    },
+    {
+      "path": "runtime/context.ts",
+      "sha256": "10e9fa4e9526de590b2daa3b40a8db3109112b91e49947bc0a7e2d272d1aa3b9"
+    },
+    {
+      "path": "runtime/controller.ts",
+      "sha256": "9a24bdf9e39459f5878b44651c3ca3e85e1adf232c6924ea117cf483a3d07599"
+    },
+    {
+      "path": "runtime/delivery.ts",
+      "sha256": "f26ac8bccae07f91103b1441cea96257bd18220f4525899cdba5309dd504b7af"
+    },
+    {
+      "path": "runtime/environment-cli.ts",
+      "sha256": "9d0e2b98371c25a21bcf5da09cde6200f00b252c00ae342b3de8c1789ebcef6f"
+    },
+    {
+      "path": "runtime/github.ts",
+      "sha256": "b6a8e7985f161e2d2ef7a513bac5c5157e28b674b15e65cc91a4d71db43724c7"
+    },
+    {
+      "path": "runtime/handoff-schema.ts",
+      "sha256": "1bb957b49f9c19493d682866e8f57b4b72737d04556228b17a0906f26aabd114"
+    },
+    {
+      "path": "runtime/hosts.ts",
+      "sha256": "b7723d0a50ad7344e49adddc83a90ea6da41d7c4bce6a8870567c99d30e38838"
+    },
+    {
+      "path": "runtime/inspection.ts",
+      "sha256": "c6ab48a94d0ba7268f2b00e0f021ce961f1ed2c2a92bc7e05f877c60e553d67d"
+    },
+    {
+      "path": "runtime/isolated-run.ts",
+      "sha256": "4f97b67b2cb83f4b643823427d1475a8cae8f70315238f93e64e1df007afb11f"
+    },
+    {
+      "path": "runtime/managed-process.ts",
+      "sha256": "118432483d1d46d1c7cde9e8d27e78fac2f57e11338e6fce277467cd89415270"
+    },
+    {
+      "path": "runtime/opencode-go.ts",
+      "sha256": "f7d75d4092ecb0e5c59964b6be4168a8e6e8546d06a8def5765c8aa7e15ae23a"
+    },
+    {
+      "path": "runtime/opencode-isolated.ts",
+      "sha256": "8689303e71f451fd5b8498ac850948dbe339faa2ec9b295c9965b33068a29a9e"
+    },
+    {
+      "path": "runtime/posix-group.ts",
+      "sha256": "1fe29f34debd6b5ee1e6048370b5c4ec47db645c13bb8f07701019a44c0ad091"
+    },
+    {
+      "path": "runtime/posix-managed.ts",
+      "sha256": "1683054c9d21a8191ddfc13020a21d8f98782a2d4c20741b990d4e6ef4c5164d"
+    },
+    {
+      "path": "runtime/posix-supervisor.ts",
+      "sha256": "2096f66b40aee72ad71773b3df6b7bc87087e0a589f05aa5f47545ab2210070f"
+    },
+    {
+      "path": "runtime/process.ts",
+      "sha256": "0cea3d40c82f03b075fa34cc9f884e0dcd98828d027e9e3e1570e8f8d780735b"
+    },
+    {
+      "path": "runtime/profile-executor.ts",
+      "sha256": "d081c03cf277d9373f039beb52c029abe648063b1052efc9c72edb603e05995b"
+    },
+    {
+      "path": "runtime/profile-github.ts",
+      "sha256": "be25a499d0d580b174eb2c559d42857a03b40b51af3ad02801acc430e5d23fac"
+    },
+    {
+      "path": "runtime/providers.ts",
+      "sha256": "f0791b77c8d1668304c8a5860846a51231583d7607b2f7f8e2fc182e6820ec15"
+    },
+    {
+      "path": "runtime/remote-entry.ts",
+      "sha256": "1fe7cea038d7021b24f4143c03be24148105b36c9df3d2baee46400c35a4caaf"
+    },
+    {
+      "path": "runtime/remote-run.ts",
+      "sha256": "b05c357f1fb2ca5a8da595a74760e60e7ed76daa5de608880e4934d81c4174f7"
+    },
+    {
+      "path": "runtime/remote-supervisor.mjs",
+      "sha256": "c0e75a7bba8ad6e9dc80f42232804977eff7f6935cc6154287cc00f9150154b3"
+    },
+    {
+      "path": "runtime/remote-worker.ts",
+      "sha256": "4f3c2155e03609801d76c5a8809d1329d10e867a9c6c81911dae41c43432c405"
+    },
+    {
+      "path": "runtime/store.ts",
+      "sha256": "a21eadd973f452ec6dec16c38b8687153abd94bfa8126eb91ce8b9e41d05d8d5"
+    },
+    {
+      "path": "runtime/tmux.ts",
+      "sha256": "87c94a5288a19ef83ce3d4b12d2c7d7983240453f00140f26402e5aeb33f855e"
+    },
+    {
+      "path": "runtime/transport.ts",
+      "sha256": "7d6edbd2110ec87960f7b325da42f4f554db33ddb2dba91d69d29e8ea83f2666"
+    },
+    {
+      "path": "runtime/types.ts",
+      "sha256": "fb72023a1627dae0e5b049a434deb431739d123976d6cf6b8c98ff15820ec429"
+    },
+    {
+      "path": "runtime/windows/NuGet.Config",
+      "sha256": "9508cae5f76364f56e80eb97cb16493977243cf38e5cca6284e3d74f83b20a2c"
+    },
+    {
+      "path": "runtime/windows/UahJob.cs",
+      "sha256": "8a26576d4be33c4a2df7a20815c524bbfe8872b7b6e128232388d04ba3768e05"
+    },
+    {
+      "path": "runtime/windows/UahJob.csproj",
+      "sha256": "42db1951349777d436917bb2ae39bfa18c4a4a17707d5ec7b1980995a5498b94"
+    },
+    {
+      "path": "runtime/worker.ts",
+      "sha256": "784cbaf6f5db4059bce61a598ff5354233d2ee6da748e988264871f16ad3e79b"
+    },
+    {
+      "path": "scripts/bootstrap-ubuntu.sh",
+      "sha256": "6dc6fb990a4f94c9506efe96f439cbc38cf1677a20330d7a86010afc1dceb51a"
+    },
+    {
+      "path": "scripts/environment-probe.mjs",
+      "sha256": "7b177172dbf23b070fefcd2633e6fe0edee3112481a492c15691098a2f600023"
+    },
+    {
+      "path": "scripts/install-github-cli.py",
+      "sha256": "3fdd23d833d82087fdbe262af8a94f58066d1230144569c57365b17f69a6b1b4"
+    },
+    {
+      "path": "scripts/install-ownership.py",
+      "sha256": "b324e5e858519c1b1a496d88bc71c2676bbff36a3b2e3505be07e1036de1ecb3"
+    },
+    {
+      "path": "scripts/install-remote-tools.sh",
+      "sha256": "4ee0b83fc90e0d4a523821cfbcc2dbd756f8577579a1cccbea5fbc84983a203d"
+    },
+    {
+      "path": "scripts/install-user-tools.sh",
+      "sha256": "a3e0fbea7212d3397309d491c0c5b9024b687a61d9ce338dafb468687da444cb"
+    },
+    {
+      "path": "scripts/link-harness.sh",
+      "sha256": "99baa0972dcdb1fbf2e8f7e192ff7a8ddb461d6fe98508f144b59c964e14f2db"
+    },
+    {
+      "path": "scripts/package-cli-review.py",
+      "sha256": "a07240df92ee804792defb920c3b6cd36f42b9ac5a9f64aad3ea2d6381c9f5e1"
+    },
+    {
+      "path": "scripts/setup-wsl-ssh.py",
+      "sha256": "822c422a32c8e57f183c761d5fb4364285ea571d632e8c464d920e300cbcc58f"
+    },
+    {
+      "path": "scripts/stage-wsl-source.py",
+      "sha256": "169041ec826e1a15cb4f7580e6829c8e854d854885805f9d83799f03212220e0"
+    },
+    {
+      "path": "scripts/sync-release.sh",
+      "sha256": "fa063eb5bc3a874ccf02bbfb173e83cf264bd4909baaba052e90965924c2a272"
+    },
+    {
+      "path": "scripts/sync-test-hosts.py",
+      "sha256": "bb0191803153aba9c23f6eafdc65f67415a9443c5423c343f910be3ea0b8e3ad"
+    }
+  ],
+  "limits": [
+    "Model-session private logs, auth homes, DBs and secret environment values are excluded.",
+    "Unknown historical source fields are deliberately null; not inferred from filename or current HEAD.",
+    "Archive file hashes identify actual final bytes. These hashes do not grant independent approval."
+  ]
+}

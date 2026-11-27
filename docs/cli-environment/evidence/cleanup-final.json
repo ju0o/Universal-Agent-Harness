@@ -1,0 +1,254 @@
+{
+  "at": "2026-11-27T09:59:21.835Z",
+  "source": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "status": "PASS_WITH_PRESERVED_REVIEW_FILES",
+  "probes": [
+    {
+      "host": "main",
+      "at": "2026-11-27T09:59:17.712Z",
+      "platform": "linux",
+      "ownedSyntheticWorkspaces": 10,
+      "activeWorkspaceCwdPids": [],
+      "scan": "readable /proc cwd",
+      "limitations": "Current-user cwd visibility, combined with receipt proofs; not a whole-host process census",
+      "accountLocks": 0,
+      "git": [
+        {
+          "fixture": "claude-relay-YqGUVT",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "codex-relay-beOgQd",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "human-jAJmQE",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "opencode-go-RQR2FI",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "opencode-go-TbBNrf",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "opencode-go-g2jMKc",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        }
+      ],
+      "filesDeleted": 0
+    },
+    {
+      "host": "asus",
+      "at": "2026-11-27T09:59:18.002Z",
+      "platform": "linux",
+      "ownedSyntheticWorkspaces": 5,
+      "activeWorkspaceCwdPids": [],
+      "scan": "readable /proc cwd",
+      "limitations": "Current-user cwd visibility, combined with receipt proofs; not a whole-host process census",
+      "accountLocks": 0,
+      "git": [
+        {
+          "fixture": "disconnect-79fa9acd-0fae-47f9-ba30-66a18c031def",
+          "git": false,
+          "dirty": false,
+          "worktrees": null
+        },
+        {
+          "fixture": "native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        }
+      ],
+      "filesDeleted": 0
+    },
+    {
+      "host": "mac",
+      "at": "2026-11-27T09:59:18.669Z",
+      "platform": "darwin",
+      "ownedSyntheticWorkspaces": 5,
+      "activeWorkspaceCwdPids": [],
+      "scan": "lsof cwd accessible to current user",
+      "limitations": "Current-user cwd visibility, combined with receipt proofs; not a whole-host process census",
+      "accountLocks": 0,
+      "git": [
+        {
+          "fixture": "disconnect-3e400c48-109a-4504-82b4-a9e7c4fdb708",
+          "git": false,
+          "dirty": false,
+          "worktrees": null
+        },
+        {
+          "fixture": "native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        },
+        {
+          "fixture": "three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579",
+          "git": true,
+          "dirty": true,
+          "worktrees": 1
+        }
+      ],
+      "filesDeleted": 0
+    }
+  ],
+  "controllers": [
+    {
+      "fixture": "codex-relay-beOgQd",
+      "ownedResources": 0,
+      "states": [
+        "done",
+        "done"
+      ],
+      "decisionsPending": 0
+    },
+    {
+      "fixture": "claude-relay-YqGUVT",
+      "ownedResources": 0,
+      "states": [
+        "done",
+        "done"
+      ],
+      "decisionsPending": 0
+    },
+    {
+      "fixture": "human-jAJmQE",
+      "ownedResources": 0,
+      "states": [
+        "done",
+        "done",
+        "done"
+      ],
+      "decisionsPending": 0
+    },
+    {
+      "fixture": "native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4-controller",
+      "ownedResources": 0,
+      "states": [
+        "done",
+        "done",
+        "done"
+      ],
+      "decisionsPending": 0
+    },
+    {
+      "fixture": "native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf-controller",
+      "ownedResources": 0,
+      "states": [
+        "waiting_human",
+        "waiting_human",
+        "waiting_human"
+      ],
+      "decisionsPending": 3
+    },
+    {
+      "fixture": "opencode-go-TbBNrf",
+      "ownedResources": 0,
+      "states": [
+        "done"
+      ],
+      "decisionsPending": 0
+    },
+    {
+      "fixture": "opencode-go-RQR2FI",
+      "ownedResources": 0,
+      "states": [
+        "waiting_human"
+      ],
+      "decisionsPending": 1
+    },
+    {
+      "fixture": "opencode-go-g2jMKc",
+      "ownedResources": 0,
+      "states": [
+        "waiting_human"
+      ],
+      "decisionsPending": 1
+    }
+  ],
+  "workers": [
+    {
+      "dispatch": "ctx_9639fbe00f50",
+      "state": "released",
+      "processAction": "closed_agent_terminal"
+    },
+    {
+      "dispatch": "ctx_a90d9f62acbb",
+      "state": "released",
+      "processAction": "closed_agent_terminal"
+    }
+  ],
+  "worktrees": "Two Orca review worktrees and immutable releases intentionally retained; no unmerged work removed",
+  "blockedCache": "cleanup-preserved.json"
+}

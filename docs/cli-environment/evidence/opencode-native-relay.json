@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+  "provider": "opencode",
+  "profile": "opencode-personal",
+  "at": "2026-11-27T08:04:14.778Z",
+  "status": "BLOCKED",
+  "modelCalls": 0,
+  "reason": "authentication-required",
+  "trace": []
+}

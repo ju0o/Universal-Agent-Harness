@@ -1,0 +1,346 @@
+{
+  "at": "2026-11-27T09:38:19.060Z",
+  "kind": "ACTUAL_NEW_WSL_PROJECT_FIELDS_READ",
+  "projectTitle": "UAH Integration Test 2026-11-27",
+  "fields": [
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQk",
+      "name": "Title",
+      "dataType": "TITLE"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQo",
+      "name": "Assignees",
+      "dataType": "ASSIGNEES"
+    },
+    {
+      "id": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+      "name": "Status",
+      "dataType": "SINGLE_SELECT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQw",
+      "name": "Labels",
+      "dataType": "LABELS"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ0",
+      "name": "Linked pull requests",
+      "dataType": "LINKED_PULL_REQUESTS"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ4",
+      "name": "Milestone",
+      "dataType": "MILESTONE"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIQ8",
+      "name": "Repository",
+      "dataType": "REPOSITORY"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRE",
+      "name": "Reviewers",
+      "dataType": "REVIEWERS"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRI",
+      "name": "Parent issue",
+      "dataType": "PARENT_ISSUE"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRM",
+      "name": "Sub-issues progress",
+      "dataType": "SUB_ISSUES_PROGRESS"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRQ",
+      "name": "Created",
+      "dataType": "CREATED"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRU",
+      "name": "Updated",
+      "dataType": "UPDATED"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkIRY",
+      "name": "Closed",
+      "dataType": "CLOSED"
+    },
+    {
+      "id": "PVTSSF_lAHODH5ExM4Btah1zhrkJZQ",
+      "name": "우선순위",
+      "dataType": "SINGLE_SELECT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkJZU",
+      "name": "담당 역할",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkJZc",
+      "name": "실행 환경",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkJZg",
+      "name": "선행 작업",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrktfY",
+      "name": "구현 상태",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrktfs",
+      "name": "검증 상태",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkthI",
+      "name": "병합 상태",
+      "dataType": "TEXT"
+    },
+    {
+      "id": "PVTF_lAHODH5ExM4Btah1zhrkthU",
+      "name": "배포 상태",
+      "dataType": "TEXT"
+    }
+  ],
+  "items": [
+    {
+      "issue": 1,
+      "values": [
+        {
+          "text": "[GH-01] 합계 오류를 고치고 검증 결과를 연결한다",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkIQk",
+            "name": "Title"
+          }
+        },
+        {
+          "name": "완료",
+          "optionId": "98236657",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+            "name": "Status"
+          }
+        },
+        {
+          "text": "정리",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZU",
+            "name": "담당 역할"
+          }
+        },
+        {
+          "text": "MainPC Windows / 격리 테스트",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZc",
+            "name": "실행 환경"
+          }
+        },
+        {
+          "text": "없음",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZg",
+            "name": "선행 작업"
+          }
+        },
+        {
+          "name": "긴급 (P0)",
+          "optionId": "e7f64e32",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkJZQ",
+            "name": "우선순위"
+          }
+        },
+        {
+          "text": "완료",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfY",
+            "name": "구현 상태"
+          }
+        },
+        {
+          "text": "테스트 범위 완료",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfs",
+            "name": "검증 상태"
+          }
+        },
+        {
+          "text": "미병합",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthI",
+            "name": "병합 상태"
+          }
+        },
+        {
+          "text": "미배포",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthU",
+            "name": "배포 상태"
+          }
+        }
+      ]
+    },
+    {
+      "issue": 2,
+      "values": [
+        {
+          "text": "[GH-02] 사용자 선택을 기다려도 다른 작업은 계속된다",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkIQk",
+            "name": "Title"
+          }
+        },
+        {
+          "name": "판단 대기",
+          "optionId": "2f0c6531",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+            "name": "Status"
+          }
+        },
+        {
+          "text": "사용자 판단 대기",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZU",
+            "name": "담당 역할"
+          }
+        },
+        {
+          "text": "MainPC Windows / 격리 테스트",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZc",
+            "name": "실행 환경"
+          }
+        },
+        {
+          "text": "없음",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZg",
+            "name": "선행 작업"
+          }
+        },
+        {
+          "name": "긴급 (P0)",
+          "optionId": "e7f64e32",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkJZQ",
+            "name": "우선순위"
+          }
+        },
+        {
+          "text": "사용자 선택 대기",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfY",
+            "name": "구현 상태"
+          }
+        },
+        {
+          "text": "대기",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfs",
+            "name": "검증 상태"
+          }
+        },
+        {
+          "text": "미병합",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthI",
+            "name": "병합 상태"
+          }
+        },
+        {
+          "text": "미배포",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthU",
+            "name": "배포 상태"
+          }
+        }
+      ]
+    },
+    {
+      "issue": 3,
+      "values": [
+        {
+          "text": "[GH-03] 앞 작업 정리 후 다음 작업을 자동 배정한다",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkIQk",
+            "name": "Title"
+          }
+        },
+        {
+          "name": "완료",
+          "optionId": "98236657",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkIQs",
+            "name": "Status"
+          }
+        },
+        {
+          "text": "정리",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZU",
+            "name": "담당 역할"
+          }
+        },
+        {
+          "text": "MainPC Windows / 격리 테스트",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZc",
+            "name": "실행 환경"
+          }
+        },
+        {
+          "text": "#1",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkJZg",
+            "name": "선행 작업"
+          }
+        },
+        {
+          "name": "긴급 (P0)",
+          "optionId": "e7f64e32",
+          "field": {
+            "id": "PVTSSF_lAHODH5ExM4Btah1zhrkJZQ",
+            "name": "우선순위"
+          }
+        },
+        {
+          "text": "완료",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfY",
+            "name": "구현 상태"
+          }
+        },
+        {
+          "text": "테스트 범위 완료",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrktfs",
+            "name": "검증 상태"
+          }
+        },
+        {
+          "text": "미병합",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthI",
+            "name": "병합 상태"
+          }
+        },
+        {
+          "text": "미배포",
+          "field": {
+            "id": "PVTF_lAHODH5ExM4Btah1zhrkthU",
+            "name": "배포 상태"
+          }
+        }
+      ]
+    }
+  ],
+  "writes": 0
+}

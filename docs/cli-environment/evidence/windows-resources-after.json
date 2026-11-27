@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-27T10:00:20.7312504Z",
+  "kind": "ACTUAL_WINDOWS_SYSTEM_SAMPLE_AFTER_TESTS",
+  "ramTotalBytes": 34270134272,
+  "ramAvailableBytes": 9964163072,
+  "cpu": [
+    {
+      "Name": "Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz",
+      "NumberOfCores": 6,
+      "NumberOfLogicalProcessors": 12,
+      "LoadPercentage": 74
+    }
+  ],
+  "wslWorkingSetBytes": [
+    848568320
+  ],
+  "orcaComparison": "NOT_MEASURED",
+  "scope": "System snapshot includes unrelated activity; not attributable to Harness alone"
+}

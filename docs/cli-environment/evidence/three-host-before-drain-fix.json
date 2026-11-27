@@ -1,0 +1,105 @@
+{
+  "kind": "ACTUAL_THREE_HOST_SSH_AND_NODE_NOT_AI",
+  "status": "FAIL",
+  "commit": "1912a54a0289843b85051d30be9f1a96f89d2d15",
+  "inventory": [
+    {
+      "id": "main-1912a54a",
+      "reachable": true,
+      "os": "linux",
+      "arch": "x64",
+      "node": "v22.23.5",
+      "nodePath": "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/node",
+      "cpu": 10,
+      "totalRam": 16772190208,
+      "freeRam": 16139919360,
+      "rootPresent": true,
+      "commit": "1912a54a0289843b85051d30be9f1a96f89d2d15"
+    },
+    {
+      "id": "asus-1912a54a",
+      "reachable": true,
+      "os": "linux",
+      "arch": "x64",
+      "node": "v22.22.1",
+      "nodePath": "/usr/bin/node",
+      "cpu": 8,
+      "totalRam": 15639760896,
+      "freeRam": 9430405120,
+      "rootPresent": true,
+      "commit": "1912a54a0289843b85051d30be9f1a96f89d2d15"
+    },
+    {
+      "id": "mac-1912a54a",
+      "reachable": true,
+      "os": "darwin",
+      "arch": "arm64",
+      "node": "v26.13.0",
+      "nodePath": "/Users/codeit/.local/opt/node-v26.13.0/bin/node",
+      "cpu": 8,
+      "totalRam": 17179869184,
+      "freeRam": 1069973504,
+      "rootPresent": true,
+      "commit": "1912a54a0289843b85051d30be9f1a96f89d2d15"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "fixture-asus-1912a54a",
+      "state": "cleanup",
+      "attempt": 3
+    },
+    {
+      "id": "fixture-mac-1912a54a",
+      "state": "cleanup",
+      "attempt": 2
+    },
+    {
+      "id": "fixture-main-1912a54a",
+      "state": "cleanup",
+      "attempt": 1
+    }
+  ],
+  "resources": [
+    {
+      "kind": "process",
+      "status": "owned"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "owned"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "owned"
+    }
+  ],
+  "parallel": true,
+  "wallMs": 16847,
+  "modelCalls": 0,
+  "uncommittedWorkspacesPreserved": true,
+  "errors": [
+    {
+      "message": "Error: transport-input-disconnected"
+    },
+    {
+      "message": "Error: transport-input-disconnected"
+    },
+    {
+      "message": "Error: transport-input-disconnected"
+    }
+  ],
+  "receiptCount": 3
+}

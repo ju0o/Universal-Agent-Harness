@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_NATIVE_SESSION_RESUME",
+  "provider": "codex",
+  "status": "PASS",
+  "sameNativeSession": true,
+  "recalledPreviousLease": true,
+  "wallMs": 13116,
+  "modelCalls": 1,
+  "sessionIdsExcluded": true
+}

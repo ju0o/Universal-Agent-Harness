@@ -14,6 +14,8 @@ harness accounts list
 
 첫 로그인은 같은 Ubuntu 터미널에서 `harness accounts login codex-personal`, `harness accounts login claude-personal`, `harness accounts login opencode-personal`, `harness accounts login github-personal` 순서로 진행합니다. 브라우저/Device Login 안내는 본인 화면에서 처리합니다. 토큰·인증코드를 채팅이나 GitHub에 붙이지 않습니다. 기존 구독과 사용 가능한 계정만 사용하며 결제하지 않습니다. OpenCode 목록 확인은 실제 모델 인증 성공을 뜻하지 않습니다.
 
+현재 MainPC의 네 프로필은 로그인됐으므로 매번 다시 로그인할 필요가 없습니다. OpenCode Zen / Go는 승인 계정의 `opencode-go/glm-5.3-flash`를 선택했습니다. `harness accounts check opencode-personal`로 남은 사용량을 확인하며, 한도나 모델 권한 오류가 나면 자동 결제·무한 재시도를 하지 않습니다.
+
 | 하려는 일 | 명령 |
 |---|---|
 | 전체 상황 / 프로젝트 | `harness status`, `harness projects` |

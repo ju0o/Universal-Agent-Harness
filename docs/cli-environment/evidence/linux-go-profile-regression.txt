@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+ok 1 - profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+  ---
+  duration_ms: 1071.132869
+  type: 'test'
+  ...
+# Subtest: full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+ok 2 - full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+  ---
+  duration_ms: 4059.476685
+  type: 'test'
+  ...
+# Subtest: two accounts of the same provider use disjoint native homes without reading or copying credentials
+ok 3 - two accounts of the same provider use disjoint native homes without reading or copying credentials
+  ---
+  duration_ms: 2625.804065
+  type: 'test'
+  ...
+# Subtest: explicit selection, project-role, project, role and selected defaults have deterministic precedence
+ok 4 - explicit selection, project-role, project, role and selected defaults have deterministic precedence
+  ---
+  duration_ms: 9624.978243
+  type: 'test'
+  ...
+# Subtest: execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+ok 5 - execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+  ---
+  duration_ms: 5707.787307
+  type: 'test'
+  ...
+# Subtest: session resume keeps its account despite default changes and rejects cross-account reassignment
+ok 6 - session resume keeps its account despite default changes and rejects cross-account reassignment
+  ---
+  duration_ms: 5758.547537
+  type: 'test'
+  ...
+# Subtest: expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+ok 7 - expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+  ---
+  duration_ms: 5292.699285
+  type: 'test'
+  ...
+# Subtest: unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+ok 8 - unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+  ---
+  duration_ms: 2647.557072
+  type: 'test'
+  ...
+# Subtest: safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+ok 9 - safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+  ---
+  duration_ms: 2671.888736
+  type: 'test'
+  ...
+# Subtest: explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+ok 10 - explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+  ---
+  duration_ms: 5852.445881
+  type: 'test'
+  ...
+# Subtest: unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+ok 11 - unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+  ---
+  duration_ms: 7157.94696
+  type: 'test'
+  ...
+# Subtest: a delayed explicit check cannot overwrite a newer status observation
+ok 12 - a delayed explicit check cannot overwrite a newer status observation
+  ---
+  duration_ms: 2545.223786
+  type: 'test'
+  ...
+# Subtest: same-process parallel mutations preserve every profile and reject duplicate registration
+ok 13 - same-process parallel mutations preserve every profile and reject duplicate registration
+  ---
+  duration_ms: 7451.229865
+  type: 'test'
+  ...
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 14 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 9603.896254
+  type: 'test'
+  ...
+# Subtest: stale lock is bounded and preserved without PID-based recovery or unsafe writes
+ok 15 - stale lock is bounded and preserved without PID-based recovery or unsafe writes
+  ---
+  duration_ms: 397.613314
+  type: 'test'
+  ...
+# Subtest: unsafe identifiers, native traversal and repository-owned auth roots are rejected
+ok 16 - unsafe identifiers, native traversal and repository-owned auth roots are rejected
+  ---
+  duration_ms: 331.998528
+  type: 'test'
+  ...
+# Subtest: Windows and POSIX path construction has no host-dependent separators or traversal normalization
+ok 17 - Windows and POSIX path construction has no host-dependent separators or traversal normalization
+  ---
+  duration_ms: 0.870675
+  type: 'test'
+  ...
+# Subtest: symlink/junction escapes in auth roots and provider directories are rejected and preserved
+ok 18 - symlink/junction escapes in auth roots and provider directories are rejected and preserved
+  ---
+  duration_ms: 1132.405441
+  type: 'test'
+  ...
+# Subtest: credential hardlinks cannot point into another profile and metadata hardlinks are refused
+ok 19 - credential hardlinks cannot point into another profile and metadata hardlinks are refused
+  ---
+  duration_ms: 3149.154021
+  type: 'test'
+  ...
+# Subtest: native cache tool aliases are allowed while nested credential path escapes remain blocked
+ok 20 - native cache tool aliases are allowed while nested credential path escapes remain blocked
+  ---
+  duration_ms: 2792.780279
+  type: 'test'
+  ...
+# Subtest: unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+ok 21 - unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+  ---
+  duration_ms: 1377.279815
+  type: 'test'
+  ...
+# Subtest: profile and explicit run model choices are immutable and never affect earlier executions
+ok 22 - profile and explicit run model choices are immutable and never affect earlier executions
+  ---
+  duration_ms: 5433.036551
+  type: 'test'
+  ...
+# Subtest: Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+ok 23 - Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+  ---
+  duration_ms: 2.377591
+  type: 'test'
+  ...
+# Subtest: Go uses only the private native host credential and leaves the file unchanged
+ok 24 - Go uses only the private native host credential and leaves the file unchanged
+  ---
+  duration_ms: 24.925332
+  type: 'test'
+  ...
+# Subtest: Go rejects symlinked credentials before reading
+ok 25 - Go rejects symlinked credentials before reading
+  ---
+  duration_ms: 3.479233
+  type: 'test'
+  ...
+# Subtest: explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+ok 26 - explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+  ---
+  duration_ms: 4764.359713
+  type: 'test'
+  ...
+# Subtest: native profile Codex resume preserves selected account model and explicit sandbox argv
+ok 27 - native profile Codex resume preserves selected account model and explicit sandbox argv
+  ---
+  duration_ms: 1.773958
+  type: 'test'
+  ...
+# Subtest: native profile rejects provider/account mismatch and OpenCode unspecified model
+ok 28 - native profile rejects provider/account mismatch and OpenCode unspecified model
+  ---
+  duration_ms: 1.309966
+  type: 'test'
+  ...
+# Subtest: test workspace marker and credential/control separation are mandatory
+ok 29 - test workspace marker and credential/control separation are mandatory
+  ---
+  duration_ms: 18.051799
+  type: 'test'
+  ...
+# Subtest: same profile cannot login or execute twice concurrently; another profile proceeds
+ok 30 - same profile cannot login or execute twice concurrently; another profile proceeds
+  ---
+  duration_ms: 4.258583
+  type: 'test'
+  ...
+# Subtest: normal model text cannot turn an account into exhausted or unauthenticated
+ok 31 - normal model text cannot turn an account into exhausted or unauthenticated
+  ---
+  duration_ms: 0.657909
+  type: 'test'
+  ...
+# Subtest: unknown auth/process cleanup retains profile exclusion lock
+ok 32 - unknown auth/process cleanup retains profile exclusion lock
+  ---
+  duration_ms: 4.91465
+  type: 'test'
+  ...
+# Subtest: account preflight and execution preserve exclusion before receipt/event writes can fail
+ok 33 - account preflight and execution preserve exclusion before receipt/event writes can fail
+  ---
+  duration_ms: 9.365741
+  type: 'test'
+  ...
+# Subtest: non-account error codes and free-text failures cannot disable a profile
+ok 34 - non-account error codes and free-text failures cannot disable a profile
+  ---
+  duration_ms: 0.289358
+  type: 'test'
+  ...
+# Subtest: external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+ok 35 - external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+  ---
+  duration_ms: 1.501717
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91917.317685

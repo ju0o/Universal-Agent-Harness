@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-11-27T09:55:36.530Z",
+  "source": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "originalStrictTest": "FAIL_PRESERVED",
+  "sameSessionConfirmed": true,
+  "exactNextActionFormat": false,
+  "previousLeaseRecalledWithSeparatorWhitespace": true,
+  "additionalModelCalls": 0,
+  "explanation": "Original strict test failed because one ASCII space follows RESUMED:. The previous lease value is correct. No test criterion changed, original FAIL remains, and no model call repeated. IDs excluded."
+}

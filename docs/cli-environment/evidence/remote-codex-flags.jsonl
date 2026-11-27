@@ -1,0 +1,2 @@
+{"host": "asus", "exit": 0, "flags": {"--ignore-user-config": true, "--ignore-rules": true, "--output-schema": true, "--sandbox": true}}
+{"host": "mac", "exit": 0, "flags": {"--ignore-user-config": true, "--ignore-rules": true, "--output-schema": true, "--sandbox": true}}

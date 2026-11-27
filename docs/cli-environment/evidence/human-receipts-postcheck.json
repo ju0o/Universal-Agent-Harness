@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-11-27T09:55:04.324Z",
+  "status": "PASS",
+  "receipts": [
+    {
+      "provider": "claude",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 4256
+    },
+    {
+      "provider": "claude",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 7291
+    },
+    {
+      "provider": "claude",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 7387
+    },
+    {
+      "provider": "claude",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 3111
+    },
+    {
+      "provider": "claude",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 13427
+    }
+  ],
+  "meaning": "Five actual Claude processes: initial decision request plus four roles after the explicit blue answer. Original Controller trace lacked four events because runProfiles did not forward Store; fixed in 9317502. No original DB events backfilled."
+}

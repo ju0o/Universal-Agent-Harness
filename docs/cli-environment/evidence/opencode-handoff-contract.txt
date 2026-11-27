@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: native profile Codex resume preserves selected account model and explicit sandbox argv
+ok 1 - native profile Codex resume preserves selected account model and explicit sandbox argv
+  ---
+  duration_ms: 2.0968
+  type: 'test'
+  ...
+# Subtest: native profile rejects provider/account mismatch and OpenCode unspecified model
+ok 2 - native profile rejects provider/account mismatch and OpenCode unspecified model
+  ---
+  duration_ms: 1.0227
+  type: 'test'
+  ...
+# Subtest: test workspace marker and credential/control separation are mandatory
+ok 3 - test workspace marker and credential/control separation are mandatory
+  ---
+  duration_ms: 14.6663
+  type: 'test'
+  ...
+# Subtest: same profile cannot login or execute twice concurrently; another profile proceeds
+ok 4 - same profile cannot login or execute twice concurrently; another profile proceeds
+  ---
+  duration_ms: 24.6979
+  type: 'test'
+  ...
+# Subtest: normal model text cannot turn an account into exhausted or unauthenticated
+ok 5 - normal model text cannot turn an account into exhausted or unauthenticated
+  ---
+  duration_ms: 0.4674
+  type: 'test'
+  ...
+# Subtest: unknown auth/process cleanup retains profile exclusion lock
+ok 6 - unknown auth/process cleanup retains profile exclusion lock
+  ---
+  duration_ms: 6.5788
+  type: 'test'
+  ...
+# Subtest: account preflight and execution preserve exclusion before receipt/event writes can fail
+ok 7 - account preflight and execution preserve exclusion before receipt/event writes can fail
+  ---
+  duration_ms: 33.2669
+  type: 'test'
+  ...
+# Subtest: non-account error codes and free-text failures cannot disable a profile
+ok 8 - non-account error codes and free-text failures cannot disable a profile
+  ---
+  duration_ms: 0.8265
+  type: 'test'
+  ...
+# Subtest: external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+ok 9 - external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+  ---
+  duration_ms: 2.401
+  type: 'test'
+  ...
+# Subtest: OpenCode event JSON accepts one explicit fenced handoff but rejects ambiguous or mismatched contracts
+ok 10 - OpenCode event JSON accepts one explicit fenced handoff but rejects ambiguous or mismatched contracts
+  ---
+  duration_ms: 1.2259
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 265.4277

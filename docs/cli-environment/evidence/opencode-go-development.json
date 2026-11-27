@@ -1,0 +1,92 @@
+{
+  "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+  "at": "2026-11-27T09:53:39.336Z",
+  "model": "opencode-go/glm-5.3-flash",
+  "status": "PASS",
+  "state": "done",
+  "modelProcesses": 4,
+  "modelCallsUpperBound": 4,
+  "wallMs": 117835,
+  "processes": [
+    {
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "wallMs": 19770,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    },
+    {
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "wallMs": 14587,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    },
+    {
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "wallMs": 10805,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    },
+    {
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "wallMs": 11310,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    }
+  ],
+  "resources": [
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "errors": [],
+  "sourceSha256": "b65ae80b0f02d2bb35c3bbfe458b801de47abeca63a377f233e9634ad9115364",
+  "sourceModified": true,
+  "uncommittedPreserved": true,
+  "paidFallbackConfigured": false,
+  "billingChanged": false
+}

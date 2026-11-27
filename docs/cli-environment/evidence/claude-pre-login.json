@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+  "provider": "claude",
+  "profile": "claude-personal",
+  "at": "2026-11-27T08:04:13.079Z",
+  "status": "BLOCKED",
+  "modelCalls": 0,
+  "reason": "authentication-required",
+  "trace": []
+}

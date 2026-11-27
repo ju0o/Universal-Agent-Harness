@@ -1,0 +1,32 @@
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+TAP version 13
+# Subtest: POSIX supervisor reaps an owned child surviving a successful root
+ok 1 - POSIX supervisor reaps an owned child surviving a successful root
+  ---
+  duration_ms: 1124.331932
+  type: 'test'
+  ...
+# Subtest: POSIX timeout and cancellation return durable cleanup proofs
+ok 2 - POSIX timeout and cancellation return durable cleanup proofs
+  ---
+  duration_ms: 402.814123
+  type: 'test'
+  ...
+# Subtest: POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+ok 3 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+  ---
+  duration_ms: 167.880926
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1761.803977

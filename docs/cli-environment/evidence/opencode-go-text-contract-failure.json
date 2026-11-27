@@ -1,0 +1,40 @@
+{
+  "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+  "at": "2026-11-27T09:44:24.690Z",
+  "model": "opencode-go/glm-5.3-flash",
+  "status": "FAIL",
+  "state": "waiting_human",
+  "modelProcesses": 1,
+  "modelCallsUpperBound": 4,
+  "wallMs": 33729,
+  "processes": [
+    {
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "wallMs": 20856,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    }
+  ],
+  "resources": [
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "errors": [
+    {
+      "message": "SyntaxError: Unexpected token 'P', \"Plan (task\"... is not valid JSON"
+    }
+  ],
+  "sourceSha256": "be494b4fc7492aa8bee338b2dd9be9ffb921c2a33bfd127d9b2f3866a23d99f2",
+  "sourceModified": false,
+  "uncommittedPreserved": true,
+  "paidFallbackConfigured": false,
+  "billingChanged": false
+}

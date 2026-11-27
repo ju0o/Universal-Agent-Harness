@@ -1,5 +1,9 @@
 # 로컬 Account & Provider Manager — PARTIAL_FOR_REVIEW
 
+현재 통합 결과는 [최신 보고서](REPORT.md)를 기준으로 읽습니다. 아래 모듈 개발 당시의 NOT_TESTED 기록을 보존했습니다. 이후 MainPC Codex·Claude, 세 호스트 Codex와 새 WSL GitHub를 실제 확인했습니다. OpenCode Go는 모델을 `opencode-go/...`로 선택한 경우 공식 읽기 전용 usage 응답으로 인증/한도를 검사합니다. native `auth.json`의 키는 해당 호스트의 자식 프로세스 메모리에만 제공하고 중앙 DB·실행 설정·보고서에 저장하지 않습니다. 빈 목록이나 파일 존재만으로 인증 성공을 판단하지 않습니다.
+
+관련 근거: [OpenCode Go usage 계약](https://opencode.ai/docs/console/go/), [공식 Go Provider 환경 변수](https://raw.githubusercontent.com/anomalyco/models.dev/dev/providers/opencode-go/provider.toml). 실제 Go 검증과 남은 항목은 REPORT에서 별도로 구분합니다.
+
 `runtime/accounts.ts`는 호스트별 프로필·선택·인증 관측·실행/세션 바인딩을 관리하는 의존성 없는 TypeScript 모듈입니다. `node:*`와 기존 `Role`/`invariant`만 사용합니다. CLI, SQLite Store, 실행기, 패키지 설정의 연결은 코디네이터 담당이며 이 변경에는 포함하지 않습니다.
 
 계정과 모델 선택을 바꾸어도 이미 만든 실행 스냅샷은 바뀌지 않습니다. 인증이 없거나 만료·한도 소진·사용 중지 상태이면 새 실행을 거절합니다. 다른 계정으로 자동 전환하거나 결제·로그인·전역 설정 변경을 실행하지 않습니다.

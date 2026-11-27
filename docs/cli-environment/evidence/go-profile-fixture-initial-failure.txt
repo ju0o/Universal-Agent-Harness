@@ -1,0 +1,103 @@
+TAP version 13
+# Subtest: Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+ok 1 - Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+  ---
+  duration_ms: 1.1861
+  type: 'test'
+  ...
+# Subtest: Go uses only the private native host credential and leaves the file unchanged
+ok 2 - Go uses only the private native host credential and leaves the file unchanged
+  ---
+  duration_ms: 18.1036
+  type: 'test'
+  ...
+# Subtest: Go rejects symlinked credentials before reading
+ok 3 - Go rejects symlinked credentials before reading # SKIP
+  ---
+  duration_ms: 0.1108
+  type: 'test'
+  ...
+# Subtest: explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+not ok 4 - explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+  ---
+  duration_ms: 3.4946
+  type: 'test'
+  location: 'F:\\Universal-Agent-Harness\\dist\\evals\\opencode-go.test.js:47:1'
+  failureType: 'testCodeFailure'
+  error: 'account directory missing or symlink/reparse escape'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    invariant (file:///F:/Universal-Agent-Harness/dist/runtime/types.js:3:15)
+    directory (file:///F:/Universal-Agent-Harness/dist/runtime/accounts.js:97:9)
+    AccountManager.open (file:///F:/Universal-Agent-Harness/dist/runtime/accounts.js:242:9)
+    TestContext.<anonymous> (file:///F:/Universal-Agent-Harness/dist/evals/opencode-go.test.js:50:42)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: native profile Codex resume preserves selected account model and explicit sandbox argv
+ok 5 - native profile Codex resume preserves selected account model and explicit sandbox argv
+  ---
+  duration_ms: 1.3183
+  type: 'test'
+  ...
+# Subtest: native profile rejects provider/account mismatch and OpenCode unspecified model
+ok 6 - native profile rejects provider/account mismatch and OpenCode unspecified model
+  ---
+  duration_ms: 0.4884
+  type: 'test'
+  ...
+# Subtest: test workspace marker and credential/control separation are mandatory
+ok 7 - test workspace marker and credential/control separation are mandatory
+  ---
+  duration_ms: 13.3148
+  type: 'test'
+  ...
+# Subtest: same profile cannot login or execute twice concurrently; another profile proceeds
+ok 8 - same profile cannot login or execute twice concurrently; another profile proceeds
+  ---
+  duration_ms: 19.8928
+  type: 'test'
+  ...
+# Subtest: normal model text cannot turn an account into exhausted or unauthenticated
+ok 9 - normal model text cannot turn an account into exhausted or unauthenticated
+  ---
+  duration_ms: 0.4551
+  type: 'test'
+  ...
+# Subtest: unknown auth/process cleanup retains profile exclusion lock
+ok 10 - unknown auth/process cleanup retains profile exclusion lock
+  ---
+  duration_ms: 3.3773
+  type: 'test'
+  ...
+# Subtest: account preflight and execution preserve exclusion before receipt/event writes can fail
+ok 11 - account preflight and execution preserve exclusion before receipt/event writes can fail
+  ---
+  duration_ms: 26.9768
+  type: 'test'
+  ...
+# Subtest: non-account error codes and free-text failures cannot disable a profile
+ok 12 - non-account error codes and free-text failures cannot disable a profile
+  ---
+  duration_ms: 0.3398
+  type: 'test'
+  ...
+# Subtest: external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+ok 13 - external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+  ---
+  duration_ms: 1.4119
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 11
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 212.882

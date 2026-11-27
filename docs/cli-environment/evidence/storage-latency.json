@@ -1,0 +1,21 @@
+{
+  "kind": "ACTUAL_LINUX_FILESYSTEM_FSYNC",
+  "sampleCount": 10,
+  "bytesPerWrite": 4096,
+  "meanMs": 81.15330709999998,
+  "maxMs": 113.57958399999995,
+  "samplesMs": [
+    113.57958399999995,
+    85.50164499999994,
+    73.47826999999995,
+    73.65160300000002,
+    73.70024500000011,
+    85.25226099999998,
+    85.52428599999985,
+    73.68637899999999,
+    73.53882799999997,
+    73.61996999999997
+  ],
+  "durabilityPolicyChanged": false,
+  "syntheticFilePreserved": true
+}

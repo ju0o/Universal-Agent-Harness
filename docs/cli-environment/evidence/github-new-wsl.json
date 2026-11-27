@@ -1,0 +1,15 @@
+{
+  "kind": "ACTUAL_WSL_GITHUB_PROFILE",
+  "status": "PASS",
+  "repo": "ju0o/uah-integration-test-20261127",
+  "project": "PVT_kwHODH5ExM4Btah1",
+  "moved": true,
+  "controlledDrift": true,
+  "recovered": true,
+  "duplicateOutboxPrevented": true,
+  "finalVerified": true,
+  "issueCreated": 0,
+  "prCreated": 0,
+  "imageUploaded": 0,
+  "sourcePushed": false
+}

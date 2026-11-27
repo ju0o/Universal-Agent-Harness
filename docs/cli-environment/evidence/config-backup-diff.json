@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "category": "codex_config",
+      "path": "C:\\Users\\user\\.codex\\config.toml",
+      "beforeSha256": "063c77f49eda839000e8ef2dac5773d287a10cc8105ad2f2173b86048ffef687",
+      "afterSha256": "0761dcd046db95c4f28dbec64b3af222ab5f67c48a1f5abaef9d4a2af3bda6d8",
+      "beforeTime": "2026-11-27T08:38:13.464145+00:00",
+      "afterTime": "2026-11-27T08:38:13.497941+00:00",
+      "differences": [
+        {
+          "key": [
+            "projects",
+            "<project:25b89322a726>",
+            "trust_level"
+          ],
+          "before": null,
+          "after": "trusted"
+        }
+      ]
+    },
+    {
+      "category": "runtime_codex_config",
+      "path": "C:\\Users\\user\\AppData\\Roaming\\orca\\codex-runtime-home\\home\\config.toml",
+      "beforeSha256": "237bed0be5c842c942edc66400977350ea71d2751f41a3948b013e7c34755800",
+      "afterSha256": "e216355ebd13bad31156474a62bbe2cb0728a5cae927fa64f5c6bbb938717881",
+      "beforeTime": "2026-11-27T08:38:13.458145+00:00",
+      "afterTime": "2026-11-27T08:38:13.492251+00:00",
+      "differences": [
+        {
+          "key": [
+            "projects",
+            "<project:25b89322a726>",
+            "trust_level"
+          ],
+          "before": null,
+          "after": "trusted"
+        }
+      ]
+    }
+  ],
+  "orcaBaselineSettingKeys": [
+    "model",
+    "model_reasoning_effort",
+    "approval_policy",
+    "sandbox_mode",
+    "tui.status_line",
+    "tui.status_line_use_colors",
+    "tui.terminal_title",
+    "tui.theme",
+    "features.daemon_auto_start"
+  ]
+}

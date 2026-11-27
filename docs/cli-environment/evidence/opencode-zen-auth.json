@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-27T09:30:15.108Z",
+  "kind": "OPENCODE_ZEN_GO_USER_CONFIRMED_PROVIDER",
+  "modelCalls": 0,
+  "exit": 0,
+  "reason": "exit",
+  "allExited": true,
+  "authFilePresent": true,
+  "providerNames": [],
+  "diagnosticClasses": [],
+  "stdoutBytes": 99,
+  "stderrBytes": 5
+}

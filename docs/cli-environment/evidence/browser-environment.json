@@ -1,0 +1,16 @@
+{
+  "kind": "ACTUAL_LINUX_CHROMIUM_SANDBOXED",
+  "status": "PASS",
+  "version": "153.0.8010.12",
+  "viewport": {
+    "width": 640,
+    "height": 360
+  },
+  "functionalAssertion": "button increments from 0 to 1",
+  "browserClosed": true,
+  "privateProfilePreserved": true,
+  "networkApplicationRequests": 0,
+  "wallMs": 18051,
+  "githubUpload": "NOT_PERFORMED",
+  "modelCalls": 0
+}

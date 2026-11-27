@@ -1,0 +1,40 @@
+{
+  "kind": "ACTUAL_OPENCODE_GO_DEVELOPMENT",
+  "at": "2026-11-27T09:41:17.840Z",
+  "model": "opencode-go/mimo-v2.6-flash",
+  "status": "FAIL",
+  "state": "waiting_human",
+  "modelProcesses": 1,
+  "modelCallsUpperBound": 4,
+  "wallMs": 8612,
+  "processes": [
+    {
+      "provider": "opencode",
+      "model": "opencode-go/mimo-v2.6-flash",
+      "wallMs": 4302,
+      "allExited": true,
+      "remaining": 0,
+      "code": 1
+    }
+  ],
+  "resources": [
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "errors": [
+    {
+      "message": "Error: provider execution failed; inspect private scoped receipt"
+    }
+  ],
+  "sourceSha256": "be494b4fc7492aa8bee338b2dd9be9ffb921c2a33bfd127d9b2f3866a23d99f2",
+  "sourceModified": false,
+  "uncommittedPreserved": true,
+  "paidFallbackConfigured": false,
+  "billingChanged": false
+}

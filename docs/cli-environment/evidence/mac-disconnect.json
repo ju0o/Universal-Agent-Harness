@@ -1,0 +1,14 @@
+{
+  "kind": "ACTUAL_SSH_DISCONNECT_NODE_NOT_AI",
+  "host": "mac-26533575",
+  "status": "PASS",
+  "accepted": true,
+  "ownedSshClientKilled": true,
+  "actualStarted": true,
+  "cleanupVerified": true,
+  "reconnected": true,
+  "replayedSame": true,
+  "receiptStatus": "aborted",
+  "modelCalls": 0,
+  "filesPreserved": true
+}

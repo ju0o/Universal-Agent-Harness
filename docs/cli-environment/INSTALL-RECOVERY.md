@@ -21,7 +21,7 @@ PowerShell에서 다음 명령으로 **검토한 로컬 커밋**을 새 환경�
 ```powershell
 $uahCommit = git rev-parse HEAD
 git bundle create .qa/cli-environment/cli-release.bundle build/cli-environment-20261127
-wsl -d UAH-Ubuntu-24.04 -u uah --exec bash /mnt/f/Universal-Agent-Harness/scripts/sync-release.sh /mnt/f/Universal-Agent-Harness/.qa/cli-environment/cli-release.bundle $uahCommit
+python scripts/sync-main-release.py $uahCommit
 python scripts/sync-test-hosts.py $uahCommit
 ```
 
@@ -32,6 +32,8 @@ Ubuntu에 들어와 `source ~/.local/share/uah/env.sh` 후 `harness doctor`, `ha
 `harness accounts login PROFILE`은 사용자 터미널의 공식 CLI 로그인입니다. 인증 출력은 보고서나 작업 로그로 저장하지 않습니다. Codex는 전용 CODEX_HOME/file credential store, Claude는 CLAUDE_CONFIG_DIR, OpenCode v1은 XDG 디렉터리, GitHub는 GH_CONFIG_DIR로 분리합니다. GitHub 파일 저장 방식은 개인 프로필의 접근 권한에 의존하며 암호화 보관을 주장하지 않습니다.
 
 브라우저를 열지 못하면 CLI가 안내하는 공식 주소를 직접 엽니다. `slow_down`·사용량 한도는 자동 재시도하지 않습니다. OpenCode 인증 목록만으로 실제 사용 가능 상태를 인증하지 않습니다. 팀/개인 계정 두 개의 실제 전환 시험은 두 번째 승인된 로그인 프로필이 필요합니다. 다른 계정으로 기존 모델 세션을 이어 붙이지 않습니다.
+
+현재 MainPC OpenCode 프로필은 `opencode-go/glm-5.3-flash`를 명시 선택했습니다. `harness accounts check opencode-personal`은 공식 Go 사용량 API에서 인증·잔여 한도를 확인합니다. 인증 키는 해당 호스트의 private 파일에서 해당 자식 프로세스로만 전달하며 공통 설정에 쓰지 않습니다. 남은 사용량과 모델 접근 권한은 별개입니다. 접근이 거절된 모델은 반복 호출하거나 접근·결제 설정을 바꾸지 않습니다.
 
 ## 중단·복구·제거
 

@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_WSL_CUSTOM_FIELD_ROUNDTRIP",
+  "at": "2026-11-27T09:40:06.841Z",
+  "field": "실행 환경",
+  "issue": 1,
+  "updatedAndReread": true,
+  "restored": true,
+  "status": "PASS",
+  "newFieldsCreated": 0
+}

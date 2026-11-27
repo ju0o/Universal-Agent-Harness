@@ -1,0 +1,45 @@
+{
+  "kind": "ACTUAL_USER_CHOICE_AND_CLAUDE_AUTOMATIC_RESUME",
+  "source": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+  "status": "PASS",
+  "actualAnswer": "파랑",
+  "answerSource": "explicit user chat reply",
+  "controllerWasRunningBeforeAnswer": true,
+  "controllerRestartedAfterEarlierBoundedWait": true,
+  "rolesAfterAnswer": [
+    "planner",
+    "builder",
+    "evaluator",
+    "finish"
+  ],
+  "selectedCodeBlue": true,
+  "attemptBefore": 1,
+  "attemptAfter": 5,
+  "maxAttempts": 5,
+  "budgetUnchanged": true,
+  "ownedResources": 0,
+  "taskState": "done",
+  "wallMs": 44101,
+  "companionTasks": [
+    {
+      "id": "independent",
+      "state": "done",
+      "provider": "mock"
+    },
+    {
+      "id": "independent-while-waiting",
+      "state": "done",
+      "provider": "mock"
+    }
+  ],
+  "trace": [
+    {
+      "provider": "claude",
+      "wallMs": 4256,
+      "allExited": true,
+      "remaining": 0,
+      "code": 0
+    }
+  ],
+  "sourceSha256": "33d066958af01a5f2d5b3667d0837b4a68ddee5a6a8db23711a2eb8397347f98"
+}

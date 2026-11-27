@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_NATIVE_SESSION_RESUME",
+  "provider": "opencode",
+  "status": "FAIL",
+  "sameNativeSession": true,
+  "recalledPreviousLease": false,
+  "wallMs": 12149,
+  "modelCalls": 1,
+  "sessionIdsExcluded": true
+}

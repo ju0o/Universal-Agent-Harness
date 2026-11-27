@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: POSIX pre-aborted request never launches child or writes sentinel
+ok 1 - POSIX pre-aborted request never launches child or writes sentinel
+  ---
+  duration_ms: 186.65335
+  type: 'test'
+  ...
+# Subtest: POSIX fast output overflow is failed after exit and read is bounded
+ok 2 - POSIX fast output overflow is failed after exit and read is bounded
+  ---
+  duration_ms: 1391.082333
+  type: 'test'
+  ...
+# Subtest: POSIX monitor or started-record error still terminates the owned process group
+ok 3 - POSIX monitor or started-record error still terminates the owned process group
+  ---
+  duration_ms: 66.695959
+  type: 'test'
+  ...
+# Subtest: native auth timeout and descendant cleanup retain no raw auth output on disk
+ok 4 - native auth timeout and descendant cleanup retain no raw auth output on disk
+  ---
+  duration_ms: 609.95935
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4344.300459

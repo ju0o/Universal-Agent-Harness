@@ -1,0 +1,10 @@
+{
+  "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+  "provider": "codex",
+  "profile": "codex-personal",
+  "at": "2026-11-27T08:04:10.557Z",
+  "status": "BLOCKED",
+  "modelCalls": 0,
+  "reason": "authentication-required",
+  "trace": []
+}

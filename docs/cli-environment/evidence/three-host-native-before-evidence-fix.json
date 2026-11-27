@@ -1,0 +1,173 @@
+{
+  "kind": "ACTUAL_THREE_HOST_CODEX_NATIVE",
+  "status": "FAIL",
+  "runId": "native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf",
+  "commit": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+  "profile": "codex-personal",
+  "verifierSha256": "d6f856e36e7a48972245dd156b70cb2e154e7470678e3e6aacb6414f152ed5f7",
+  "bounds": {
+    "hosts": 3,
+    "slots": 3,
+    "perHostSlots": 1,
+    "attemptsPerHost": 4,
+    "maximumModelCalls": 12,
+    "reservationBudgetPerTask": 0.2,
+    "controllerDeadlineMs": 600000,
+    "providerDeadlineMs": 120000,
+    "dollarOrTokenCap": false
+  },
+  "inventory": [
+    {
+      "host": "main",
+      "commit": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+      "os": "linux",
+      "arch": "x64",
+      "nodeVersion": "v22.23.5",
+      "codexVersion": "codex-cli 0.172.0",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795770224130,
+        "requestedModel": null
+      },
+      "blocked": null
+    },
+    {
+      "host": "asus",
+      "commit": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+      "os": "linux",
+      "arch": "x64",
+      "nodeVersion": "v22.22.1",
+      "codexVersion": "codex-cli 0.172.0",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795770223367,
+        "requestedModel": null
+      },
+      "blocked": null
+    },
+    {
+      "host": "mac",
+      "commit": "59ad07e5e16d6d250086dd2016ea414f266361cd",
+      "os": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v26.13.0",
+      "codexVersion": "codex-cli 0.167.1",
+      "account": {
+        "profile": "codex-personal",
+        "authentication": "authenticated",
+        "quota": "unknown",
+        "checkedAt": 1795770220264,
+        "requestedModel": null
+      },
+      "blocked": null
+    }
+  ],
+  "nativeModelCallsConfirmed": 0,
+  "transcriptExported": false,
+  "fixturesPreserved": true,
+  "controlledFault": false,
+  "wallMs": 77863,
+  "interrupted": false,
+  "tasks": [
+    {
+      "id": "native-asus",
+      "state": "waiting_human",
+      "role": "evaluator",
+      "attempt": 3,
+      "reservationSpent": 0.15000000000000002
+    },
+    {
+      "id": "native-mac",
+      "state": "waiting_human",
+      "role": "evaluator",
+      "attempt": 3,
+      "reservationSpent": 0.15000000000000002
+    },
+    {
+      "id": "native-main",
+      "state": "waiting_human",
+      "role": "evaluator",
+      "attempt": 3,
+      "reservationSpent": 0.15000000000000002
+    }
+  ],
+  "resources": [
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-mac",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-asus",
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "task": "native-main",
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "parallel": {
+    "clock": "central-controller",
+    "windows": [
+      {
+        "task": "native-main",
+        "assignedAt": 1795770230972,
+        "firstReceiptAt": 1795770261670
+      },
+      {
+        "task": "native-asus",
+        "assignedAt": 1795770228988,
+        "firstReceiptAt": 1795770245326
+      },
+      {
+        "task": "native-mac",
+        "assignedAt": 1795770230441,
+        "firstReceiptAt": 1795770244023
+      }
+    ],
+    "overlap": true
+  },
+  "receiptCount": 9,
+  "workerErrorCount": 3,
+  "hosts": [],
+  "failure": {
+    "phase": "collect",
+    "code": "owned-run-incomplete-inspect-private-receipts"
+  }
+}

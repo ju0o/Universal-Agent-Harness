@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-27T09:30:45.043Z",
+  "kind": "ACTUAL_AUTHENTICATED_CHROME",
+  "status": "PASS",
+  "url": "https://github.com/ju0o/uah-integration-test-20261127/pull/4",
+  "images": [
+    {
+      "alt": "수정 전 실제 화면",
+      "complete": true,
+      "height": 640,
+      "rect": {
+        "height": 243.5859375,
+        "width": 365.3671875,
+        "x": 709.921875,
+        "y": 751.0546875
+      },
+      "sameRow": true,
+      "width": 960
+    },
+    {
+      "alt": "수정 후 실제 화면",
+      "complete": true,
+      "height": 640,
+      "rect": {
+        "height": 239.484375,
+        "width": 359.2265625,
+        "x": 1102.78125,
+        "y": 753.09375
+      },
+      "sameRow": true,
+      "width": 960
+    }
+  ],
+  "screenshot": "pr-browser-rendering.jpg",
+  "pageModified": false,
+  "credentialStorageRead": false
+}

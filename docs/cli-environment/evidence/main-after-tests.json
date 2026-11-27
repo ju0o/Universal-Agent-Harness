@@ -1,0 +1,150 @@
+{
+  "at": "2026-11-27T10:00:32.833Z",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": 10,
+  "ram": {
+    "total": 16772190208,
+    "free": 16099291136
+  },
+  "cpuBusyPercent": 0.1901140684410607,
+  "sampleMs": 1000,
+  "tools": [
+    {
+      "name": "bash",
+      "path": "/usr/bin/bash",
+      "version": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)",
+      "exit": 0
+    },
+    {
+      "name": "git",
+      "path": "/usr/bin/git",
+      "version": "git version 2.43.0",
+      "exit": 0
+    },
+    {
+      "name": "node",
+      "path": "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/node",
+      "version": "v22.23.5",
+      "exit": 0,
+      "file": "ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=ed3a3e558c6d23af900859fc3d0623b731228988, for GNU/Linux 3.2.0, with debug_info, not stripped, too many notes (256)"
+    },
+    {
+      "name": "npm",
+      "path": "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/npm",
+      "version": "10.9.9",
+      "exit": 0
+    },
+    {
+      "name": "pnpm",
+      "path": "/home/uah/.local/share/uah/toolchain/npm/bin/pnpm",
+      "version": "10.34.9",
+      "exit": 0
+    },
+    {
+      "name": "python3",
+      "path": "/usr/bin/python3",
+      "version": "Python 3.12.3",
+      "exit": 0
+    },
+    {
+      "name": "gh",
+      "path": "/home/uah/.local/share/uah/bin/gh",
+      "version": "gh version 2.103.3 (2026-10-26)",
+      "exit": 0
+    },
+    {
+      "name": "ssh",
+      "path": "/usr/bin/ssh",
+      "version": null,
+      "exit": 0
+    },
+    {
+      "name": "tmux",
+      "path": "/usr/bin/tmux",
+      "version": "tmux 3.4",
+      "exit": 0
+    },
+    {
+      "name": "sqlite3",
+      "path": "/usr/bin/sqlite3",
+      "version": "3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)",
+      "exit": 0
+    },
+    {
+      "name": "curl",
+      "path": "/usr/bin/curl",
+      "version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+      "exit": 0
+    },
+    {
+      "name": "jq",
+      "path": "/usr/bin/jq",
+      "version": "jq-1.7",
+      "exit": 0
+    },
+    {
+      "name": "rg",
+      "path": "/usr/bin/rg",
+      "version": "ripgrep 14.1.0",
+      "exit": 0
+    },
+    {
+      "name": "codex",
+      "path": "/home/uah/.local/share/uah/toolchain/npm/bin/codex",
+      "version": "codex-cli 0.172.0",
+      "exit": 0,
+      "file": "Node.js script executable, ASCII text"
+    },
+    {
+      "name": "claude",
+      "path": "/home/uah/.local/share/uah/toolchain/claude-home/.local/bin/claude",
+      "version": "2.1.331 (Claude Code)",
+      "exit": 0,
+      "file": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=1be9c4e75446f882a389676bc9e1e287744dc0d6, not stripped"
+    },
+    {
+      "name": "opencode",
+      "path": "/home/uah/.local/share/uah/toolchain/npm/bin/opencode",
+      "version": "1.19.6",
+      "exit": 0,
+      "file": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=588d7307f333293c728b74df19b7323c20736899, not stripped"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "codex-personal",
+      "provider": "codex",
+      "model": null,
+      "authentication": "authenticated",
+      "source": "local-cli",
+      "quota": "unknown"
+    },
+    {
+      "id": "claude-personal",
+      "provider": "claude",
+      "model": null,
+      "authentication": "authenticated",
+      "source": "local-cli",
+      "quota": "unknown"
+    },
+    {
+      "id": "opencode-personal",
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "authentication": "authenticated",
+      "source": "live-identity",
+      "quota": "available"
+    },
+    {
+      "id": "github-personal",
+      "provider": "github",
+      "model": null,
+      "authentication": "authenticated",
+      "source": "live-identity",
+      "quota": "unknown"
+    }
+  ],
+  "gitCommit": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "modelRunsThisProbe": 0
+}

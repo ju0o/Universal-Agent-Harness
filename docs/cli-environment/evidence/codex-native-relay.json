@@ -1,0 +1,184 @@
+{
+  "kind": "ACTUAL_NATIVE_PROFILE_RELAY",
+  "provider": "codex",
+  "profile": "codex-personal",
+  "at": "2026-11-27T08:40:42.004Z",
+  "status": "PASS",
+  "modelCalls": 10,
+  "reason": null,
+  "trace": [
+    {
+      "task": "profile-a",
+      "role": "planner",
+      "outcome": "pass",
+      "ms": 87850
+    },
+    {
+      "task": "profile-a",
+      "role": "builder",
+      "outcome": "pass",
+      "ms": 37051
+    },
+    {
+      "task": "profile-a",
+      "role": "evaluator",
+      "outcome": "fail",
+      "ms": 22791
+    },
+    {
+      "task": "profile-a",
+      "role": "builder",
+      "outcome": "pass",
+      "ms": 25034
+    },
+    {
+      "task": "profile-a",
+      "role": "evaluator",
+      "outcome": "pass",
+      "ms": 22508
+    },
+    {
+      "task": "profile-a",
+      "role": "finish",
+      "outcome": "pass",
+      "ms": 22561
+    },
+    {
+      "task": "profile-next",
+      "role": "planner",
+      "outcome": "pass",
+      "ms": 24489
+    },
+    {
+      "task": "profile-next",
+      "role": "builder",
+      "outcome": "pass",
+      "ms": 30302
+    },
+    {
+      "task": "profile-next",
+      "role": "evaluator",
+      "outcome": "pass",
+      "ms": 14914
+    },
+    {
+      "task": "profile-next",
+      "role": "finish",
+      "outcome": "pass",
+      "ms": 14740
+    }
+  ],
+  "tasks": [
+    {
+      "id": "profile-a",
+      "state": "done",
+      "role": "finish",
+      "attempt": 6
+    },
+    {
+      "id": "profile-next",
+      "state": "done",
+      "role": "finish",
+      "attempt": 4
+    }
+  ],
+  "resources": [
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    },
+    {
+      "kind": "process",
+      "status": "released"
+    }
+  ],
+  "controlledFault": true,
+  "measurement": {
+    "before": {
+      "freeRam": 16156639232,
+      "totalRam": 16772190208,
+      "controller": {
+        "rss": 63311872,
+        "heapTotal": 10592256,
+        "heapUsed": 5841304,
+        "external": 2097695,
+        "arrayBuffers": 24847
+      },
+      "cpu": {
+        "user": 77278,
+        "system": 27047
+      }
+    },
+    "after": {
+      "freeRam": 16083443712,
+      "controller": {
+        "rss": 40390656,
+        "heapTotal": 7970816,
+        "heapUsed": 6471528,
+        "external": 6341171,
+        "arrayBuffers": 73979
+      },
+      "cpu": {
+        "user": 403534,
+        "system": 228669
+      }
+    },
+    "wallMs": 318896,
+    "additionalInstructions": 0,
+    "orcaComparison": "NOT_MEASURED"
+  },
+  "uncommittedPreserved": true,
+  "errors": []
+}

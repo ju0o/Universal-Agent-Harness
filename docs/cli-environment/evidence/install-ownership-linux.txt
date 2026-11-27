@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: first prepare creates private ownership; check and repeat are idempotent without installs
+ok 1 - first prepare creates private ownership; check and repeat are idempotent without installs
+  ---
+  duration_ms: 738.8576
+  type: 'test'
+  ...
+# Subtest: unmarked empty roots are never adopted or chmodded
+ok 2 - unmarked empty roots are never adopted or chmodded
+  ---
+  duration_ms: 225.129125
+  type: 'test'
+  ...
+# Subtest: unmarked nonempty roots are never adopted or chmodded
+ok 3 - unmarked nonempty roots are never adopted or chmodded
+  ---
+  duration_ms: 212.953217
+  type: 'test'
+  ...
+# Subtest: wrong marker and unsafe owner-marker permissions reject before missing directories are created
+ok 4 - wrong marker and unsafe owner-marker permissions reject before missing directories are created
+  ---
+  duration_ms: 144.151908
+  type: 'test'
+  ...
+# Subtest: unknown env.sh is preserved before any layout change
+ok 5 - unknown env.sh is preserved before any layout change
+  ---
+  duration_ms: 216.660709
+  type: 'test'
+  ...
+# Subtest: only exact legacy generated env.sh can migrate atomically in an already owned root
+ok 6 - only exact legacy generated env.sh can migrate atomically in an already owned root
+  ---
+  duration_ms: 298.098667
+  type: 'test'
+  ...
+# Subtest: root and ancestor symlinks, including dangling links, cannot escape first-write checks
+ok 7 - root and ancestor symlinks, including dangling links, cannot escape first-write checks
+  ---
+  duration_ms: 203.658758
+  type: 'test'
+  ...
+# Subtest: relative, traversal and home-root destinations reject without modifications
+ok 8 - relative, traversal and home-root destinations reject without modifications
+  ---
+  duration_ms: 346.243841
+  type: 'test'
+  ...
+# Subtest: unsafe writable ancestors reject a missing root before creation
+ok 9 - unsafe writable ancestors reject a missing root before creation
+  ---
+  duration_ms: 67.992925
+  type: 'test'
+  ...
+# Subtest: .uah-environment-owner symbolic link is rejected with its target intact
+ok 10 - .uah-environment-owner symbolic link is rejected with its target intact
+  ---
+  duration_ms: 135.498025
+  type: 'test'
+  ...
+# Subtest: .uah-environment-owner hard link is rejected with its target intact
+ok 11 - .uah-environment-owner hard link is rejected with its target intact
+  ---
+  duration_ms: 143.30225
+  type: 'test'
+  ...
+# Subtest: env.sh symbolic link is rejected with its target intact
+ok 12 - env.sh symbolic link is rejected with its target intact
+  ---
+  duration_ms: 151.56505
+  type: 'test'
+  ...
+# Subtest: env.sh hard link is rejected with its target intact
+ok 13 - env.sh hard link is rejected with its target intact
+  ---
+  duration_ms: 141.02595
+  type: 'test'
+  ...
+# Subtest: every installer writable directory rejects linked destinations before first write
+ok 14 - every installer writable directory rejects linked destinations before first write
+  ---
+  duration_ms: 366.247267
+  type: 'test'
+  ...
+# Subtest: existing native executable aliases inside owned toolchain remain compatible
+ok 15 - existing native executable aliases inside owned toolchain remain compatible
+  ---
+  duration_ms: 237.601975
+  type: 'test'
+  ...
+# Subtest: nested external, dangling and directory aliases cannot redirect reused installer paths
+ok 16 - nested external, dangling and directory aliases cannot redirect reused installer paths
+  ---
+  duration_ms: 362.42895
+  type: 'test'
+  ...
+# Subtest: group/world-writable roots and reused files reject without repairing permissions
+ok 17 - group/world-writable roots and reused files reject without repairing permissions
+  ---
+  duration_ms: 305.157016
+  type: 'test'
+  ...
+# Subtest: install-user-tools.sh --check runs real Bash ownership preflight without installations or writes
+ok 18 - install-user-tools.sh --check runs real Bash ownership preflight without installations or writes
+  ---
+  duration_ms: 208.562142
+  type: 'test'
+  ...
+# Subtest: install-user-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+ok 19 - install-user-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+  ---
+  duration_ms: 356.888784
+  type: 'test'
+  ...
+# Subtest: install-remote-tools.sh --check runs real Bash ownership preflight without installations or writes
+ok 20 - install-remote-tools.sh --check runs real Bash ownership preflight without installations or writes
+  ---
+  duration_ms: 198.641083
+  type: 'test'
+  ...
+# Subtest: install-remote-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+ok 21 - install-remote-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+  ---
+  duration_ms: 382.103583
+  type: 'test'
+  ...
+# Subtest: retired source overlay fails explicitly and preserves dirty source and manifests
+ok 22 - retired source overlay fails explicitly and preserves dirty source and manifests
+  ---
+  duration_ms: 23.645484
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5582.875133

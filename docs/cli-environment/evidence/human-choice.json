@@ -1,0 +1,89 @@
+{
+  "kind": "ACTUAL_CLAUDE_AND_USER_DECISION_WITH_MOCK_COMPANION",
+  "status": "WAITING_USER",
+  "answer": null,
+  "actualUserAnswer": false,
+  "selectedCode": false,
+  "tasks": [
+    {
+      "id": "human-color",
+      "state": "waiting_human"
+    },
+    {
+      "id": "independent",
+      "state": "done"
+    },
+    {
+      "id": "independent-while-waiting",
+      "state": "done"
+    }
+  ],
+  "trace": [
+    {
+      "task": "independent",
+      "role": "planner",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 1462
+    },
+    {
+      "task": "independent",
+      "role": "builder",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 1061
+    },
+    {
+      "task": "independent",
+      "role": "evaluator",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 1140
+    },
+    {
+      "task": "independent",
+      "role": "finish",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 702
+    },
+    {
+      "task": "human-color",
+      "role": "planner",
+      "outcome": "human",
+      "provider": "claude",
+      "wallMs": 12088
+    },
+    {
+      "task": "independent-while-waiting",
+      "role": "planner",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 398
+    },
+    {
+      "task": "independent-while-waiting",
+      "role": "builder",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 437
+    },
+    {
+      "task": "independent-while-waiting",
+      "role": "evaluator",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 546
+    },
+    {
+      "task": "independent-while-waiting",
+      "role": "finish",
+      "outcome": "pass",
+      "provider": "mock",
+      "wallMs": 1379
+    }
+  ],
+  "ownedResources": 0,
+  "filesPreserved": true,
+  "sourceSha256": "46672e7dd036bc017078141f5694eb9af8fec0d6a3c256ce62baa9c83fbf373e"
+}

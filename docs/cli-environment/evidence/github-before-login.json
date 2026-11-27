@@ -1,0 +1,7 @@
+{
+  "kind": "ACTUAL_WSL_GITHUB_PROFILE",
+  "status": "BLOCKED",
+  "reason": "authentication-required",
+  "apiCalls": 0,
+  "writes": 0
+}

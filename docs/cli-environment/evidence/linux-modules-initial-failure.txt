@@ -1,0 +1,311 @@
+TAP version 13
+# Subtest: profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+ok 1 - profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+  ---
+  duration_ms: 1690.424804
+  type: 'test'
+  ...
+# Subtest: full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+ok 2 - full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+  ---
+  duration_ms: 3198.331717
+  type: 'test'
+  ...
+# Subtest: two accounts of the same provider use disjoint native homes without reading or copying credentials
+ok 3 - two accounts of the same provider use disjoint native homes without reading or copying credentials
+  ---
+  duration_ms: 1508.294814
+  type: 'test'
+  ...
+# Subtest: explicit selection, project-role, project, role and selected defaults have deterministic precedence
+ok 4 - explicit selection, project-role, project, role and selected defaults have deterministic precedence
+  ---
+  duration_ms: 7050.909495
+  type: 'test'
+  ...
+# Subtest: execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+ok 5 - execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+  ---
+  duration_ms: 3853.788046
+  type: 'test'
+  ...
+# Subtest: session resume keeps its account despite default changes and rejects cross-account reassignment
+ok 6 - session resume keeps its account despite default changes and rejects cross-account reassignment
+  ---
+  duration_ms: 4991.348745
+  type: 'test'
+  ...
+# Subtest: expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+ok 7 - expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+  ---
+  duration_ms: 3925.40695
+  type: 'test'
+  ...
+# Subtest: unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+ok 8 - unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+  ---
+  duration_ms: 2143.39287
+  type: 'test'
+  ...
+# Subtest: safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+ok 9 - safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+  ---
+  duration_ms: 1795.478638
+  type: 'test'
+  ...
+# Subtest: explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+ok 10 - explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+  ---
+  duration_ms: 4282.645063
+  type: 'test'
+  ...
+# Subtest: unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+ok 11 - unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+  ---
+  duration_ms: 6344.620869
+  type: 'test'
+  ...
+# Subtest: a delayed explicit check cannot overwrite a newer status observation
+ok 12 - a delayed explicit check cannot overwrite a newer status observation
+  ---
+  duration_ms: 2341.632665
+  type: 'test'
+  ...
+# Subtest: same-process parallel mutations preserve every profile and reject duplicate registration
+ok 13 - same-process parallel mutations preserve every profile and reject duplicate registration
+  ---
+  duration_ms: 5158.315572
+  type: 'test'
+  ...
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 14 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 9012.086178
+  type: 'test'
+  ...
+# Subtest: stale lock is bounded and preserved without PID-based recovery or unsafe writes
+ok 15 - stale lock is bounded and preserved without PID-based recovery or unsafe writes
+  ---
+  duration_ms: 369.857255
+  type: 'test'
+  ...
+# Subtest: unsafe identifiers, native traversal and repository-owned auth roots are rejected
+ok 16 - unsafe identifiers, native traversal and repository-owned auth roots are rejected
+  ---
+  duration_ms: 354.762346
+  type: 'test'
+  ...
+# Subtest: Windows and POSIX path construction has no host-dependent separators or traversal normalization
+ok 17 - Windows and POSIX path construction has no host-dependent separators or traversal normalization
+  ---
+  duration_ms: 1.050066
+  type: 'test'
+  ...
+# Subtest: symlink/junction escapes in auth roots and provider directories are rejected and preserved
+ok 18 - symlink/junction escapes in auth roots and provider directories are rejected and preserved
+  ---
+  duration_ms: 1864.988164
+  type: 'test'
+  ...
+# Subtest: credential hardlinks cannot point into another profile and metadata hardlinks are refused
+ok 19 - credential hardlinks cannot point into another profile and metadata hardlinks are refused
+  ---
+  duration_ms: 2170.682159
+  type: 'test'
+  ...
+# Subtest: native cache tool aliases are allowed while nested credential path escapes remain blocked
+ok 20 - native cache tool aliases are allowed while nested credential path escapes remain blocked
+  ---
+  duration_ms: 1612.919735
+  type: 'test'
+  ...
+# Subtest: unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+ok 21 - unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+  ---
+  duration_ms: 1819.957685
+  type: 'test'
+  ...
+# Subtest: profile and explicit run model choices are immutable and never affect earlier executions
+ok 22 - profile and explicit run model choices are immutable and never affect earlier executions
+  ---
+  duration_ms: 4020.312335
+  type: 'test'
+  ...
+# Subtest: POSIX supervisor reaps an owned child surviving a successful root
+ok 23 - POSIX supervisor reaps an owned child surviving a successful root
+  ---
+  duration_ms: 126.307982
+  type: 'test'
+  ...
+# Subtest: POSIX timeout and cancellation return durable cleanup proofs
+ok 24 - POSIX timeout and cancellation return durable cleanup proofs
+  ---
+  duration_ms: 414.30625
+  type: 'test'
+  ...
+# Subtest: POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+ok 25 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+  ---
+  duration_ms: 151.336789
+  type: 'test'
+  ...
+# Subtest: tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+ok 26 - tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+  ---
+  duration_ms: 224.961585
+  type: 'test'
+  ...
+# Subtest: tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+ok 27 - tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+  ---
+  duration_ms: 5.241488
+  type: 'test'
+  ...
+# Subtest: tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+ok 28 - tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+  ---
+  duration_ms: 3.590922
+  type: 'test'
+  ...
+# Subtest: tmux mock: strict IDs reject target matching, options and traversal before any process call
+ok 29 - tmux mock: strict IDs reject target matching, options and traversal before any process call
+  ---
+  duration_ms: 3.524947
+  type: 'test'
+  ...
+# Subtest: tmux mock: invalid mode/host/path/monitor command cannot start an agent
+ok 30 - tmux mock: invalid mode/host/path/monitor command cannot start an agent
+  ---
+  duration_ms: 2.117048
+  type: 'test'
+  ...
+# Subtest: tmux mock: close only the exact owned instance and preserve the second session
+ok 31 - tmux mock: close only the exact owned instance and preserve the second session
+  ---
+  duration_ms: 6.656645
+  type: 'test'
+  ...
+# Subtest: tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+ok 32 - tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+  ---
+  duration_ms: 5.981621
+  type: 'test'
+  ...
+# Subtest: tmux mock: ownership is rechecked at destructive command time
+ok 33 - tmux mock: ownership is rechecked at destructive command time
+  ---
+  duration_ms: 3.606847
+  type: 'test'
+  ...
+# Subtest: tmux mock: external session collision is not adopted, replaced or killed
+ok 34 - tmux mock: external session collision is not adopted, replaced or killed
+  ---
+  duration_ms: 3.722439
+  type: 'test'
+  ...
+# Subtest: tmux mock: unrelated foreign session prevents reusing the dedicated server
+ok 35 - tmux mock: unrelated foreign session prevents reusing the dedicated server
+  ---
+  duration_ms: 1.824007
+  type: 'test'
+  ...
+# Subtest: tmux mock: stale registry stays visible and explicit close does not claim process exit
+ok 36 - tmux mock: stale registry stays visible and explicit close does not claim process exit
+  ---
+  duration_ms: 6.045754
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed create persists creating record, lost reply can be safely reconciled
+ok 37 - tmux mock: failed create persists creating record, lost reply can be safely reconciled
+  ---
+  duration_ms: 6.051929
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed queries and malformed inventory never mean an empty server
+ok 38 - tmux mock: failed queries and malformed inventory never mean an empty server
+  ---
+  duration_ms: 4.239622
+  type: 'test'
+  ...
+# Subtest: tmux mock: socket path impostor is preserved with no tmux invocation
+ok 39 - tmux mock: socket path impostor is preserved with no tmux invocation
+  ---
+  duration_ms: 1.682415
+  type: 'test'
+  ...
+# Subtest: tmux registry: marker replacement and corrupted registry fail closed
+ok 40 - tmux registry: marker replacement and corrupted registry fail closed
+  ---
+  duration_ms: 3.540439
+  type: 'test'
+  ...
+# Subtest: tmux registry: lock never stolen on time or numeric PID assumptions
+ok 41 - tmux registry: lock never stolen on time or numeric PID assumptions
+  ---
+  duration_ms: 1.970257
+  type: 'test'
+  ...
+# Subtest: tmux registry: reopened manager retains ownership and rejects another host
+ok 42 - tmux registry: reopened manager retains ownership and rejects another host
+  ---
+  duration_ms: 3.702614
+  type: 'test'
+  ...
+# Subtest: tmux registry: concurrent managers cannot both mutate the registry
+ok 43 - tmux registry: concurrent managers cannot both mutate the registry
+  ---
+  duration_ms: 3.56373
+  type: 'test'
+  ...
+# Subtest: tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+ok 44 - tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+  ---
+  duration_ms: 6.562936
+  type: 'test'
+  ...
+# Subtest: tmux registry: preexisting unowned directory is not initialized or cleared
+ok 45 - tmux registry: preexisting unowned directory is not initialized or cleared
+  ---
+  duration_ms: 1.642983
+  type: 'test'
+  ...
+# Subtest: tmux registry: symlink directory is refused
+ok 46 - tmux registry: symlink directory is refused
+  ---
+  duration_ms: 1.187008
+  type: 'test'
+  ...
+# Subtest: tmux capability: unavailable executable is reported without starting a server
+ok 47 - tmux capability: unavailable executable is reported without starting a server
+  ---
+  duration_ms: 0.3718
+  type: 'test'
+  ...
+# Subtest: tmux LIVE Linux: dedicated socket, two sessions, literal argv, log monitor and exact close
+not ok 48 - tmux LIVE Linux: dedicated socket, two sessions, literal argv, log monitor and exact close
+  ---
+  duration_ms: 275.47879
+  type: 'test'
+  location: '/home/uah/src/Universal-Agent-Harness/dist/evals/tmux.test.js:297:1'
+  failureType: 'testCodeFailure'
+  error: 'invalid tmux session inventory'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/tmux.js:11:11)
+    TmuxSessionManager.snapshot (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/tmux.js:196:13)
+    async file:///home/uah/src/Universal-Agent-Harness/dist/runtime/tmux.js:247:27
+    async TmuxSessionManager.locked (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/tmux.js:164:20)
+    async TestContext.<anonymous> (file:///home/uah/src/Universal-Agent-Harness/dist/evals/tmux.test.js:320:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# {"kind":"LIVE_LINUX_TMUX","available":true,"version":"tmux 3.4","platform":"linux"}
+1..48
+# tests 48
+# suites 0
+# pass 47
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71238.831777

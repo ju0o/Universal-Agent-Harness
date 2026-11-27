@@ -1,0 +1,349 @@
+TAP version 13
+# Subtest: profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+ok 1 - profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+  ---
+  duration_ms: 1587.043804
+  type: 'test'
+  ...
+# Subtest: full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+ok 2 - full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+  ---
+  duration_ms: 4608.748002
+  type: 'test'
+  ...
+# Subtest: two accounts of the same provider use disjoint native homes without reading or copying credentials
+ok 3 - two accounts of the same provider use disjoint native homes without reading or copying credentials
+  ---
+  duration_ms: 2878.085711
+  type: 'test'
+  ...
+# Subtest: explicit selection, project-role, project, role and selected defaults have deterministic precedence
+ok 4 - explicit selection, project-role, project, role and selected defaults have deterministic precedence
+  ---
+  duration_ms: 8640.143099
+  type: 'test'
+  ...
+# Subtest: execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+ok 5 - execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+  ---
+  duration_ms: 6158.034279
+  type: 'test'
+  ...
+# Subtest: session resume keeps its account despite default changes and rejects cross-account reassignment
+ok 6 - session resume keeps its account despite default changes and rejects cross-account reassignment
+  ---
+  duration_ms: 7423.121467
+  type: 'test'
+  ...
+# Subtest: expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+ok 7 - expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+  ---
+  duration_ms: 6389.547721
+  type: 'test'
+  ...
+# Subtest: unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+ok 8 - unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+  ---
+  duration_ms: 2768.68117
+  type: 'test'
+  ...
+# Subtest: safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+ok 9 - safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+  ---
+  duration_ms: 3529.497019
+  type: 'test'
+  ...
+# Subtest: explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+ok 10 - explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+  ---
+  duration_ms: 6133.100167
+  type: 'test'
+  ...
+# Subtest: unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+ok 11 - unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+  ---
+  duration_ms: 9794.428244
+  type: 'test'
+  ...
+# Subtest: a delayed explicit check cannot overwrite a newer status observation
+ok 12 - a delayed explicit check cannot overwrite a newer status observation
+  ---
+  duration_ms: 2979.008916
+  type: 'test'
+  ...
+# Subtest: same-process parallel mutations preserve every profile and reject duplicate registration
+ok 13 - same-process parallel mutations preserve every profile and reject duplicate registration
+  ---
+  duration_ms: 9786.245072
+  type: 'test'
+  ...
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+not ok 14 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 5562.681574
+  type: 'test'
+  location: '/home/uah/src/Universal-Agent-Harness/dist/evals/accounts.test.js:273:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    synthetic writer failed: file:///home/uah/src/Universal-Agent-Harness/dist/runtime/types.js:3
+            throw new Error(message);
+                  ^
+    
+    Error: account registry locked; inspect owner, never steal a stale lock automatically
+        at invariant (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/types.js:3:15)
+        at AccountManager.locked (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/accounts.js:276:17)
+        at async AccountManager.open (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/accounts.js:243:9)
+        at async file:///home/uah/src/Universal-Agent-Harness/[eval1]:1:111
+    
+    Node.js v22.23.5
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    invariant (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/types.js:3:15)
+    AccountManager.locked (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/accounts.js:276:17)
+    async AccountManager.open (file:///home/uah/src/Universal-Agent-Harness/dist/runtime/accounts.js:243:9)
+    async file:///home/uah/src/Universal-Agent-Harness/[eval1]:1:111
+    ChildProcess.<anonymous> (file:///home/uah/src/Universal-Agent-Harness/dist/evals/accounts.test.js:282:77)
+    ChildProcess.emit (node:events:519:28)
+    maybeClose (node:internal/child_process:1101:16)
+    ChildProcess._handle.onexit (node:internal/child_process:304:5)
+  ...
+# Subtest: stale lock is bounded and preserved without PID-based recovery or unsafe writes
+ok 15 - stale lock is bounded and preserved without PID-based recovery or unsafe writes
+  ---
+  duration_ms: 575.478627
+  type: 'test'
+  ...
+# Subtest: unsafe identifiers, native traversal and repository-owned auth roots are rejected
+ok 16 - unsafe identifiers, native traversal and repository-owned auth roots are rejected
+  ---
+  duration_ms: 501.21298
+  type: 'test'
+  ...
+# Subtest: Windows and POSIX path construction has no host-dependent separators or traversal normalization
+ok 17 - Windows and POSIX path construction has no host-dependent separators or traversal normalization
+  ---
+  duration_ms: 0.827992
+  type: 'test'
+  ...
+# Subtest: symlink/junction escapes in auth roots and provider directories are rejected and preserved
+ok 18 - symlink/junction escapes in auth roots and provider directories are rejected and preserved
+  ---
+  duration_ms: 2248.539971
+  type: 'test'
+  ...
+# Subtest: credential hardlinks cannot point into another profile and metadata hardlinks are refused
+ok 19 - credential hardlinks cannot point into another profile and metadata hardlinks are refused
+  ---
+  duration_ms: 1988.888784
+  type: 'test'
+  ...
+# Subtest: native cache tool aliases are allowed while nested credential path escapes remain blocked
+ok 20 - native cache tool aliases are allowed while nested credential path escapes remain blocked
+  ---
+  duration_ms: 3579.106539
+  type: 'test'
+  ...
+# Subtest: unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+ok 21 - unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+  ---
+  duration_ms: 2262.674655
+  type: 'test'
+  ...
+# Subtest: profile and explicit run model choices are immutable and never affect earlier executions
+ok 22 - profile and explicit run model choices are immutable and never affect earlier executions
+  ---
+  duration_ms: 5788.573815
+  type: 'test'
+  ...
+# Subtest: POSIX supervisor reaps an owned child surviving a successful root
+ok 23 - POSIX supervisor reaps an owned child surviving a successful root
+  ---
+  duration_ms: 305.099948
+  type: 'test'
+  ...
+# Subtest: POSIX timeout and cancellation return durable cleanup proofs
+ok 24 - POSIX timeout and cancellation return durable cleanup proofs
+  ---
+  duration_ms: 396.224539
+  type: 'test'
+  ...
+# Subtest: POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+ok 25 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+  ---
+  duration_ms: 152.090695
+  type: 'test'
+  ...
+# Subtest: native profile Codex resume preserves selected account model and explicit sandbox argv
+ok 26 - native profile Codex resume preserves selected account model and explicit sandbox argv
+  ---
+  duration_ms: 1.2454
+  type: 'test'
+  ...
+# Subtest: native profile rejects provider/account mismatch and OpenCode unspecified model
+ok 27 - native profile rejects provider/account mismatch and OpenCode unspecified model
+  ---
+  duration_ms: 0.566475
+  type: 'test'
+  ...
+# Subtest: test workspace marker and credential/control separation are mandatory
+ok 28 - test workspace marker and credential/control separation are mandatory
+  ---
+  duration_ms: 4.2549
+  type: 'test'
+  ...
+# Subtest: same profile cannot login or execute twice concurrently; another profile proceeds
+ok 29 - same profile cannot login or execute twice concurrently; another profile proceeds
+  ---
+  duration_ms: 2.879283
+  type: 'test'
+  ...
+# Subtest: tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+ok 30 - tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+  ---
+  duration_ms: 17.114285
+  type: 'test'
+  ...
+# Subtest: tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+ok 31 - tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+  ---
+  duration_ms: 9.764626
+  type: 'test'
+  ...
+# Subtest: tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+ok 32 - tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+  ---
+  duration_ms: 4.378725
+  type: 'test'
+  ...
+# Subtest: tmux mock: strict IDs reject target matching, options and traversal before any process call
+ok 33 - tmux mock: strict IDs reject target matching, options and traversal before any process call
+  ---
+  duration_ms: 3.808459
+  type: 'test'
+  ...
+# Subtest: tmux mock: invalid mode/host/path/monitor command cannot start an agent
+ok 34 - tmux mock: invalid mode/host/path/monitor command cannot start an agent
+  ---
+  duration_ms: 2.993467
+  type: 'test'
+  ...
+# Subtest: tmux mock: close only the exact owned instance and preserve the second session
+ok 35 - tmux mock: close only the exact owned instance and preserve the second session
+  ---
+  duration_ms: 8.315667
+  type: 'test'
+  ...
+# Subtest: tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+ok 36 - tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+  ---
+  duration_ms: 6.922825
+  type: 'test'
+  ...
+# Subtest: tmux mock: ownership is rechecked at destructive command time
+ok 37 - tmux mock: ownership is rechecked at destructive command time
+  ---
+  duration_ms: 3.995767
+  type: 'test'
+  ...
+# Subtest: tmux mock: external session collision is not adopted, replaced or killed
+ok 38 - tmux mock: external session collision is not adopted, replaced or killed
+  ---
+  duration_ms: 4.7879
+  type: 'test'
+  ...
+# Subtest: tmux mock: unrelated foreign session prevents reusing the dedicated server
+ok 39 - tmux mock: unrelated foreign session prevents reusing the dedicated server
+  ---
+  duration_ms: 2.303816
+  type: 'test'
+  ...
+# Subtest: tmux mock: stale registry stays visible and explicit close does not claim process exit
+ok 40 - tmux mock: stale registry stays visible and explicit close does not claim process exit
+  ---
+  duration_ms: 6.969084
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed create persists creating record, lost reply can be safely reconciled
+ok 41 - tmux mock: failed create persists creating record, lost reply can be safely reconciled
+  ---
+  duration_ms: 5.891817
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed queries and malformed inventory never mean an empty server
+ok 42 - tmux mock: failed queries and malformed inventory never mean an empty server
+  ---
+  duration_ms: 5.549267
+  type: 'test'
+  ...
+# Subtest: tmux mock: socket path impostor is preserved with no tmux invocation
+ok 43 - tmux mock: socket path impostor is preserved with no tmux invocation
+  ---
+  duration_ms: 2.156592
+  type: 'test'
+  ...
+# Subtest: tmux registry: marker replacement and corrupted registry fail closed
+ok 44 - tmux registry: marker replacement and corrupted registry fail closed
+  ---
+  duration_ms: 2.751776
+  type: 'test'
+  ...
+# Subtest: tmux registry: lock never stolen on time or numeric PID assumptions
+ok 45 - tmux registry: lock never stolen on time or numeric PID assumptions
+  ---
+  duration_ms: 3.166908
+  type: 'test'
+  ...
+# Subtest: tmux registry: reopened manager retains ownership and rejects another host
+ok 46 - tmux registry: reopened manager retains ownership and rejects another host
+  ---
+  duration_ms: 4.870234
+  type: 'test'
+  ...
+# Subtest: tmux registry: concurrent managers cannot both mutate the registry
+ok 47 - tmux registry: concurrent managers cannot both mutate the registry
+  ---
+  duration_ms: 3.95395
+  type: 'test'
+  ...
+# Subtest: tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+ok 48 - tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+  ---
+  duration_ms: 6.777658
+  type: 'test'
+  ...
+# Subtest: tmux registry: preexisting unowned directory is not initialized or cleared
+ok 49 - tmux registry: preexisting unowned directory is not initialized or cleared
+  ---
+  duration_ms: 1.493484
+  type: 'test'
+  ...
+# Subtest: tmux registry: symlink directory is refused
+ok 50 - tmux registry: symlink directory is refused
+  ---
+  duration_ms: 1.117783
+  type: 'test'
+  ...
+# Subtest: tmux capability: unavailable executable is reported without starting a server
+ok 51 - tmux capability: unavailable executable is reported without starting a server
+  ---
+  duration_ms: 0.369092
+  type: 'test'
+  ...
+# Subtest: tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+ok 52 - tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+  ---
+  duration_ms: 1109.976268
+  type: 'test'
+  ...
+# {"kind":"LIVE_LINUX_TMUX","available":true,"version":"tmux 3.4","platform":"linux"}
+# live root /tmp/uah-tmux-jHI02g; foreground attach/TUI interaction not exercised; no model calls
+1..52
+# tests 52
+# suites 0
+# pass 51
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97595.324274

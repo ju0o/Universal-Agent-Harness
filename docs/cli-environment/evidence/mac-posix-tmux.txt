@@ -1,0 +1,199 @@
+TAP version 13
+# Subtest: POSIX pre-aborted request never launches child or writes sentinel
+ok 1 - POSIX pre-aborted request never launches child or writes sentinel
+  ---
+  duration_ms: 41.394625
+  type: 'test'
+  ...
+# Subtest: POSIX fast output overflow is failed after exit and read is bounded
+ok 2 - POSIX fast output overflow is failed after exit and read is bounded
+  ---
+  duration_ms: 103.834459
+  type: 'test'
+  ...
+# Subtest: POSIX monitor or started-record error still terminates the owned process group
+ok 3 - POSIX monitor or started-record error still terminates the owned process group
+  ---
+  duration_ms: 79.229416
+  type: 'test'
+  ...
+# Subtest: native auth timeout and descendant cleanup retain no raw auth output on disk
+ok 4 - native auth timeout and descendant cleanup retain no raw auth output on disk
+  ---
+  duration_ms: 495.920875
+  type: 'test'
+  ...
+# Subtest: POSIX supervisor reaps an owned child surviving a successful root
+ok 5 - POSIX supervisor reaps an owned child surviving a successful root
+  ---
+  duration_ms: 105.623083
+  type: 'test'
+  ...
+# Subtest: POSIX timeout and cancellation return durable cleanup proofs
+ok 6 - POSIX timeout and cancellation return durable cleanup proofs
+  ---
+  duration_ms: 407.051
+  type: 'test'
+  ...
+# Subtest: POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+ok 7 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+  ---
+  duration_ms: 152.732917
+  type: 'test'
+  ...
+# Subtest: tmux registry: overlong POSIX socket paths remain rejected
+ok 8 - tmux registry: overlong POSIX socket paths remain rejected
+  ---
+  duration_ms: 4.618458
+  type: 'test'
+  ...
+# Subtest: tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+ok 9 - tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+  ---
+  duration_ms: 5.715792
+  type: 'test'
+  ...
+# Subtest: tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+ok 10 - tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+  ---
+  duration_ms: 2.263291
+  type: 'test'
+  ...
+# Subtest: tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+ok 11 - tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+  ---
+  duration_ms: 2.243583
+  type: 'test'
+  ...
+# Subtest: tmux mock: strict IDs reject target matching, options and traversal before any process call
+ok 12 - tmux mock: strict IDs reject target matching, options and traversal before any process call
+  ---
+  duration_ms: 1.463333
+  type: 'test'
+  ...
+# Subtest: tmux mock: invalid mode/host/path/monitor command cannot start an agent
+ok 13 - tmux mock: invalid mode/host/path/monitor command cannot start an agent
+  ---
+  duration_ms: 0.9645
+  type: 'test'
+  ...
+# Subtest: tmux mock: close only the exact owned instance and preserve the second session
+ok 14 - tmux mock: close only the exact owned instance and preserve the second session
+  ---
+  duration_ms: 3.448417
+  type: 'test'
+  ...
+# Subtest: tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+ok 15 - tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+  ---
+  duration_ms: 3.461666
+  type: 'test'
+  ...
+# Subtest: tmux mock: ownership is rechecked at destructive command time
+ok 16 - tmux mock: ownership is rechecked at destructive command time
+  ---
+  duration_ms: 2.122417
+  type: 'test'
+  ...
+# Subtest: tmux mock: external session collision is not adopted, replaced or killed
+ok 17 - tmux mock: external session collision is not adopted, replaced or killed
+  ---
+  duration_ms: 1.608042
+  type: 'test'
+  ...
+# Subtest: tmux mock: unrelated foreign session prevents reusing the dedicated server
+ok 18 - tmux mock: unrelated foreign session prevents reusing the dedicated server
+  ---
+  duration_ms: 1.03375
+  type: 'test'
+  ...
+# Subtest: tmux mock: stale registry stays visible and explicit close does not claim process exit
+ok 19 - tmux mock: stale registry stays visible and explicit close does not claim process exit
+  ---
+  duration_ms: 4.301667
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed create persists creating record, lost reply can be safely reconciled
+ok 20 - tmux mock: failed create persists creating record, lost reply can be safely reconciled
+  ---
+  duration_ms: 4.920208
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed queries and malformed inventory never mean an empty server
+ok 21 - tmux mock: failed queries and malformed inventory never mean an empty server
+  ---
+  duration_ms: 3.448083
+  type: 'test'
+  ...
+# Subtest: tmux mock: socket path impostor is preserved with no tmux invocation
+ok 22 - tmux mock: socket path impostor is preserved with no tmux invocation
+  ---
+  duration_ms: 1.312417
+  type: 'test'
+  ...
+# Subtest: tmux registry: marker replacement and corrupted registry fail closed
+ok 23 - tmux registry: marker replacement and corrupted registry fail closed
+  ---
+  duration_ms: 0.927083
+  type: 'test'
+  ...
+# Subtest: tmux registry: lock never stolen on time or numeric PID assumptions
+ok 24 - tmux registry: lock never stolen on time or numeric PID assumptions
+  ---
+  duration_ms: 0.847416
+  type: 'test'
+  ...
+# Subtest: tmux registry: reopened manager retains ownership and rejects another host
+ok 25 - tmux registry: reopened manager retains ownership and rejects another host
+  ---
+  duration_ms: 2.183917
+  type: 'test'
+  ...
+# Subtest: tmux registry: concurrent managers cannot both mutate the registry
+ok 26 - tmux registry: concurrent managers cannot both mutate the registry
+  ---
+  duration_ms: 1.738416
+  type: 'test'
+  ...
+# Subtest: tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+ok 27 - tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+  ---
+  duration_ms: 3.270458
+  type: 'test'
+  ...
+# Subtest: tmux registry: preexisting unowned directory is not initialized or cleared
+ok 28 - tmux registry: preexisting unowned directory is not initialized or cleared
+  ---
+  duration_ms: 0.634
+  type: 'test'
+  ...
+# Subtest: tmux registry: symlink directory is refused
+ok 29 - tmux registry: symlink directory is refused
+  ---
+  duration_ms: 0.456333
+  type: 'test'
+  ...
+# Subtest: tmux capability: unavailable executable is reported without starting a server
+ok 30 - tmux capability: unavailable executable is reported without starting a server
+  ---
+  duration_ms: 0.112
+  type: 'test'
+  ...
+# Subtest: tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+ok 31 - tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+  ---
+  duration_ms: 737.149083
+  type: 'test'
+  ...
+# {"kind":"LIVE_LINUX_TMUX","available":true,"version":"tmux 3.8","platform":"darwin"}
+# live root /tmp/uah-tmux-cDGZwa; foreground attach/TUI interaction not exercised; no model calls
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2336.694833
+

@@ -1,0 +1,17 @@
+{
+  "hosts": [
+    {
+      "host": "asus",
+      "publicKeyPresent": true,
+      "directLinuxSsh": "Linux 7.0.0-44-generic x86_64"
+    },
+    {
+      "host": "mac",
+      "publicKeyPresent": true,
+      "directLinuxSsh": "Darwin 25.5.0 arm64"
+    }
+  ],
+  "privateKeyCopied": false,
+  "hostVerification": "existing trusted keys, StrictHostKeyChecking=yes",
+  "existingConfigOverwritten": false
+}

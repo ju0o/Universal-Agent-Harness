@@ -1,0 +1,291 @@
+{
+  "baseline": "093edc8875017ca1a8bba299b9dea9600a7d78a4",
+  "source": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "baselineCases": 70,
+  "currentCases": 177,
+  "retainedByName": 70,
+  "missing": [],
+  "baselineCaseNames": [
+    {
+      "file": "evals/core.test.ts",
+      "name": "canonical issue unique across projects"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "controller fencing and project slots"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "global slots and priorities"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "two SQLite connections cannot claim same issue"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "durable result acknowledgement, replay, conflicting replay"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "expired result fenced; expired work not reassigned automatically"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "heartbeat cannot revive expired lease"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "cleanup is mandatory before next stage and completion"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "budget charged when usage unknown; no execution over reservation"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "repeated QA failure escalates after builder success without infinite retry"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "user pause is not a verification pass, resume is not completion"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "cancel ready task and project pause"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "parallel independent tasks, QA repair relay, next dependency automatic"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "human waiting leaves other task progressing and decision audit retained"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "controller restart recovers persistent queue"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "real provider is gated without affecting mock work"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "evaluator cannot pass without evidence"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "context project/task isolation, budget, path traversal"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "unverified memory cannot become a common rule"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "owned temp cleanup bounded; foreign path and root refused"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "dirty/unpublished git worktree is preserved"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "provider arguments remain separate and permissions not bypassed"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "three provider event formats parse without invented cost"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "real child launch, argument literal, timeout and handle cleanup"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "process stdout bound enforced"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "GitHub write deny default and explicit test allowlist"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "GitHub offline reconnect and duplicate prevention"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "GitHub ambiguous response reconciles without blind recreate"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "GitHub PR and card mock contracts; mismatched board refused"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "visual evidence needs before/after conditions and remote URLs"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "real local worker process runs the structured protocol"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "SSH protocol pins host, rejects command injection, does not bypass host key checking"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "case variants cannot duplicate a GitHub issue"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "insufficient reservation becomes visible human decision"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "controller loads only selected task context and previous handoff"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "controller transitions enqueue only latest board status and repair drift"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "simultaneous outbox flush serializes creation"
+    },
+    {
+      "file": "evals/core.test.ts",
+      "name": "real transport also denies writes by default before invoking gh"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "all provider handoffs enforce assignment and use actual telemetry, not model cost"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "tool-only OpenCode output and malformed or failed completion cannot pass"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "OpenCode preceding commentary does not corrupt final message handoff"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "real worker classifies authentication, timeout, cleanup and protocol failures"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "setting provider opt-in alone never turns default mock into a real pass"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "two projects run in parallel, slots respected, contexts isolated, human wait local"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "old controller heartbeat cannot extend a replacement worker lease"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "actual Git clean reviewed worktree returns its slot and keeps branch commit"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "logical issue and PR identities prevent new-key duplicate creation"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "card lost response with no remote effect retries and repairs state"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "uncertain Issue creation never blindly retries without remote proof"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "late error cannot resurrect superseded card state"
+    },
+    {
+      "file": "evals/followup.test.ts",
+      "name": "sync lease stolen during network read prevents stale writer mutation"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "custom fields are independently superseded and reconciled alongside Status"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "custom field authorization never expands beyond approved repo and board"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "inspection shows task ownership, sequential predecessors, project scope and decisions"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "running provider session and log access use owned markers; foreign log rejected"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "CLI project/tree/worker/session/board entry points work on isolated state"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "isolated runner rejects production mode, expired credentials and workspace mismatch without launch"
+    },
+    {
+      "file": "evals/integration.test.ts",
+      "name": "isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "Windows suspended launch, literal argv, normal exit and descendants reclaimed"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "Windows timeout and cancellation terminate entire owned job"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "Windows job output limit is enforced"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "Windows already cancelled job never starts target; fast exit still enforces output cap"
+    },
+    {
+      "file": "evals/managed.test.ts",
+      "name": "actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "human answer reaches resumed role automatically in the same bounded Controller run"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "decision waiting has a finite deadline and never changes budgets"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "resumption is explicit and isolated; untrusted session arguments are rejected"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "Codex auth cache excludes refresh tokens, rejects expiry/overwrite, and is removed"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "implementation and latest verification do not imply merge or deployment"
+    },
+    {
+      "file": "evals/stabilization.test.ts",
+      "name": "actual Windows job metrics include owned child CPU and committed memory"
+    }
+  ],
+  "note": "Test names and existence verified; execution results remain in raw platform TAP. Not every platform can run every POSIX/Windows test."
+}

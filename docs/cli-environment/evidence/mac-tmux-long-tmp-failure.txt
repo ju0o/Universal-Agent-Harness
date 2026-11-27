@@ -1,0 +1,307 @@
+✔ POSIX pre-aborted request never launches child or writes sentinel (44.84275ms)
+✔ POSIX fast output overflow is failed after exit and read is bounded (105.593125ms)
+✔ POSIX monitor or started-record error still terminates the owned process group (80.980417ms)
+✔ native auth timeout and descendant cleanup retain no raw auth output on disk (504.802ms)
+✔ POSIX supervisor reaps an owned child surviving a successful root (110.219667ms)
+✔ POSIX timeout and cancellation return durable cleanup proofs (416.395709ms)
+✔ POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group (133.674541ms)
+✖ tmux mock: create/list preserve metadata and use only the explicit dedicated socket (2.712125ms)
+✖ tmux mock: log-monitor attach is read-only, guarded and never executed by the module (0.80375ms)
+✖ tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators (0.990833ms)
+✖ tmux mock: strict IDs reject target matching, options and traversal before any process call (2.05275ms)
+✖ tmux mock: invalid mode/host/path/monitor command cannot start an agent (1.365167ms)
+✖ tmux mock: close only the exact owned instance and preserve the second session (0.79375ms)
+✖ tmux mock: foreign nonce or recycled tmux ID refuses close and attach (0.704917ms)
+✖ tmux mock: ownership is rechecked at destructive command time (0.74175ms)
+✖ tmux mock: external session collision is not adopted, replaced or killed (1.0075ms)
+✖ tmux mock: unrelated foreign session prevents reusing the dedicated server (1.074917ms)
+✖ tmux mock: stale registry stays visible and explicit close does not claim process exit (0.737167ms)
+✖ tmux mock: failed create persists creating record, lost reply can be safely reconciled (0.811792ms)
+✖ tmux mock: failed queries and malformed inventory never mean an empty server (0.700375ms)
+✖ tmux mock: socket path impostor is preserved with no tmux invocation (0.7945ms)
+✖ tmux registry: marker replacement and corrupted registry fail closed (0.618833ms)
+✖ tmux registry: lock never stolen on time or numeric PID assumptions (0.632083ms)
+✖ tmux registry: reopened manager retains ownership and rejects another host (0.626542ms)
+✖ tmux registry: concurrent managers cannot both mutate the registry (0.683917ms)
+✖ tmux mock: closed history is not confused with a new server reusing numeric tmux IDs (0.59975ms)
+✔ tmux registry: preexisting unowned directory is not initialized or cleared (1.163125ms)
+✔ tmux registry: symlink directory is refused (0.870792ms)
+✔ tmux capability: unavailable executable is reported without starting a server (0.466333ms)
+✔ tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close (741.763417ms)
+ℹ {"kind":"LIVE_LINUX_TMUX","available":true,"version":"tmux 3.8","platform":"darwin"}
+ℹ live root /tmp/uah-tmux-KqlMUI; foreground attach/TUI interaction not exercised; no model calls
+ℹ tests 30
+ℹ suites 0
+ℹ pass 11
+ℹ fail 19
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2310.434542
+
+✖ failing tests:
+
+test at dist/evals/tmux.test.js:73:1
+✖ tmux mock: create/list preserve metadata and use only the explicit dedicated socket (2.712125ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:74:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at dist/evals/tmux.test.js:95:1
+✖ tmux mock: log-monitor attach is read-only, guarded and never executed by the module (0.80375ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:96:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at dist/evals/tmux.test.js:113:1
+✖ tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators (0.990833ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:114:46)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:125:1
+✖ tmux mock: strict IDs reject target matching, options and traversal before any process call (2.05275ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:126:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:134:1
+✖ tmux mock: invalid mode/host/path/monitor command cannot start an agent (1.365167ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:135:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:143:1
+✖ tmux mock: close only the exact owned instance and preserve the second session (0.79375ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:144:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:151:1
+✖ tmux mock: foreign nonce or recycled tmux ID refuses close and attach (0.704917ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:152:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:163:1
+✖ tmux mock: ownership is rechecked at destructive command time (0.74175ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:164:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:171:1
+✖ tmux mock: external session collision is not adopted, replaced or killed (1.0075ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:172:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:180:1
+✖ tmux mock: unrelated foreign session prevents reusing the dedicated server (1.074917ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:181:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:186:1
+✖ tmux mock: stale registry stays visible and explicit close does not claim process exit (0.737167ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:187:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:198:1
+✖ tmux mock: failed create persists creating record, lost reply can be safely reconciled (0.811792ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:199:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:210:1
+✖ tmux mock: failed queries and malformed inventory never mean an empty server (0.700375ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:211:50)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:221:1
+✖ tmux mock: socket path impostor is preserved with no tmux invocation (0.7945ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:222:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:228:1
+✖ tmux registry: marker replacement and corrupted registry fail closed (0.618833ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:229:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:236:1
+✖ tmux registry: lock never stolen on time or numeric PID assumptions (0.632083ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:237:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:244:1
+✖ tmux registry: reopened manager retains ownership and rejects another host (0.626542ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:245:46)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:252:1
+✖ tmux registry: concurrent managers cannot both mutate the registry (0.683917ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:253:56)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at dist/evals/tmux.test.js:260:1
+✖ tmux mock: closed history is not confused with a new server reusing numeric tmux IDs (0.59975ms)
+  Error: tmux socket path too long; use a shorter explicit stateRoot
+      at check (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:13:11)
+      at new TmuxSessionManager (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/runtime/tmux.js:110:13)
+      at fixture (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:66:46)
+      at TestContext.<anonymous> (file:///Users/codeit/.local/share/uah/releases/489828975d447b54bdb3c580207d4c8fd3aa38b8/dist/evals/tmux.test.js:261:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+

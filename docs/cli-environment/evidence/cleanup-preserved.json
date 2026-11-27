@@ -1,0 +1,11 @@
+{
+  "existingProtectedFiles": "protected-files.json: original three files retained unchanged",
+  "newPreserved": [{
+    "path": "scripts/__pycache__/package-cli-review.cpython-313.pyc",
+    "owner": "UAH-CLI-ENV-20261127",
+    "createdBy": "python -m py_compile scripts/package-cli-review.py",
+    "status": "BLOCKED_PRESERVED",
+    "reason": "Automatic command approval rejected the exact-path PowerShell cleanup command as blocked by policy. No deletion retry or alternate deletion method used.",
+    "includedInReviewZip": false
+  }]
+}

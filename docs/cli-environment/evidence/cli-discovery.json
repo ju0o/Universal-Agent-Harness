@@ -1,0 +1,114 @@
+{
+  "kind": "ACTUAL_CLI_EXISTING_CONTROLLER_DB",
+  "source": "9a51d2a9ba4d94833de6a8923603d6c117585d79",
+  "at": "2026-11-27T09:22:43.804Z",
+  "status": "PASS",
+  "projectCount": 3,
+  "executionCount": 12,
+  "sessionMatches": 1,
+  "treeTasks": 1,
+  "durableLogEvents": 25,
+  "remoteLogAccessHint": true,
+  "roles": [
+    "planner",
+    "builder",
+    "evaluator",
+    "finish"
+  ],
+  "providers": [
+    "codex"
+  ],
+  "accounts": [
+    "host-local"
+  ],
+  "hostCount": 3,
+  "states": [
+    "done",
+    "done",
+    "done"
+  ],
+  "delivery": [
+    {
+      "task": "native-asus",
+      "implementation": "complete",
+      "verification": "complete",
+      "cleanup": "complete",
+      "merge": "unknown",
+      "deployment": "unknown",
+      "externalEvidence": null
+    },
+    {
+      "task": "native-mac",
+      "implementation": "complete",
+      "verification": "complete",
+      "cleanup": "complete",
+      "merge": "unknown",
+      "deployment": "unknown",
+      "externalEvidence": null
+    },
+    {
+      "task": "native-main",
+      "implementation": "complete",
+      "verification": "complete",
+      "cleanup": "complete",
+      "merge": "unknown",
+      "deployment": "unknown",
+      "externalEvidence": null
+    }
+  ],
+  "runs": [
+    {
+      "command": "projects",
+      "wallMs": 435.281571,
+      "exit": 0,
+      "rows": 3
+    },
+    {
+      "command": "agents",
+      "wallMs": 66.52424600000006,
+      "exit": 0,
+      "rows": 12
+    },
+    {
+      "command": "status",
+      "wallMs": 63.34975399999996,
+      "exit": 0
+    },
+    {
+      "command": "inbox",
+      "wallMs": 66.37951199999998,
+      "exit": 0,
+      "rows": 0
+    },
+    {
+      "command": "delivery",
+      "wallMs": 64.05554600000005,
+      "exit": 0,
+      "rows": 3
+    },
+    {
+      "command": "tree",
+      "wallMs": 67.16850399999998,
+      "exit": 0
+    },
+    {
+      "command": "session",
+      "wallMs": 67.58764500000007,
+      "exit": 0,
+      "rows": 1
+    },
+    {
+      "command": "logs",
+      "wallMs": 63.52059499999996,
+      "exit": 0,
+      "rows": 25
+    },
+    {
+      "command": "worker-logs",
+      "wallMs": 63.08488000000011,
+      "exit": 0,
+      "rows": 1
+    }
+  ],
+  "observation": "Command discovery latency only, not a user usability study. No model calls. No private transcripts exported."
+}

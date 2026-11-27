@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-27T09:22:45.248639+00:00",
+  "status": "PARTIAL_CAUSE_IDENTIFIED",
+  "backupToCurrent": [
+    {
+      "category": "codex_config",
+      "backupMatchesTaskInitialHash": false,
+      "changes": [
+        {
+          "key": [
+            "projects",
+            "<project:25b89322a726>",
+            "trust_level"
+          ],
+          "ownedHarnessWorkspace": false,
+          "classification": "project trust setting, not a usage counter"
+        }
+      ]
+    },
+    {
+      "category": "runtime_codex_config",
+      "backupMatchesTaskInitialHash": false,
+      "changes": [
+        {
+          "key": [
+            "projects",
+            "<project:25b89322a726>",
+            "trust_level"
+          ],
+          "ownedHarnessWorkspace": false,
+          "classification": "project trust setting, not a usage counter"
+        }
+      ]
+    }
+  ],
+  "writer": "Not established; no process-level file write audit available",
+  "baselineLimit": "Only hashes were captured initially. Current .bak does not necessarily represent that baseline; full turn delta cannot be reconstructed.",
+  "impact": "Added trusted workspace can run without a new trust prompt. No claim that this is merely normal CLI usage-state bookkeeping.",
+  "priorDisplayModeChange": "Previous evidence remains in docs/stabilization; current backup diff does not re-prove that earlier event.",
+  "restored": false,
+  "harnessDirectGlobalConfigWrite": false
+}

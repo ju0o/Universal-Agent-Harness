@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-27T08:03:35.5845902Z",
+  "kind": "ACTUAL_WINDOWS_SYSTEM_SAMPLE",
+  "ramTotalBytes": 34270134272,
+  "ramAvailableBytes": 9583976448,
+  "cpu": [
+    {
+      "Name": "Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz",
+      "NumberOfCores": 6,
+      "NumberOfLogicalProcessors": 12,
+      "LoadPercentage": 73
+    }
+  ],
+  "wslWorkingSetBytes": [
+    1189216256
+  ],
+  "orcaComparison": "NOT_MEASURED",
+  "scope": "System snapshot includes unrelated user activity; no individual model attribution"
+}

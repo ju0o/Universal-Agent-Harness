@@ -1,0 +1,108 @@
+{
+  "at": "2026-11-27T09:58:17.577Z",
+  "source": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+  "hosts": [
+    {
+      "host": "final-main-cd8b1cbe",
+      "commit": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "reachable": true,
+      "auth": [
+        {
+          "id": "codex-personal",
+          "provider": "codex",
+          "model": null,
+          "authentication": "authenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "claude-personal",
+          "provider": "claude",
+          "model": null,
+          "authentication": "authenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "opencode-personal",
+          "provider": "opencode",
+          "model": "opencode-go/glm-5.3-flash",
+          "authentication": "authenticated",
+          "source": "live-identity",
+          "quota": "available"
+        },
+        {
+          "id": "github-personal",
+          "provider": "github",
+          "model": null,
+          "authentication": "authenticated",
+          "source": "live-identity",
+          "quota": "unknown"
+        }
+      ]
+    },
+    {
+      "host": "final-asus-cd8b1cbe",
+      "commit": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "reachable": true,
+      "auth": [
+        {
+          "id": "codex-personal",
+          "provider": "codex",
+          "model": null,
+          "authentication": "authenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "claude-personal",
+          "provider": "claude",
+          "model": null,
+          "authentication": "unauthenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "opencode-personal",
+          "provider": "opencode",
+          "model": null,
+          "authentication": "unknown",
+          "source": "none",
+          "quota": "unknown"
+        }
+      ]
+    },
+    {
+      "host": "final-mac-cd8b1cbe",
+      "commit": "cd8b1cbe56d9ea2908eaa7ad3149c8dd12ecebd8",
+      "reachable": true,
+      "auth": [
+        {
+          "id": "codex-personal",
+          "provider": "codex",
+          "model": null,
+          "authentication": "authenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "claude-personal",
+          "provider": "claude",
+          "model": null,
+          "authentication": "unauthenticated",
+          "source": "local-cli",
+          "quota": "unknown"
+        },
+        {
+          "id": "opencode-personal",
+          "provider": "opencode",
+          "model": null,
+          "authentication": "unknown",
+          "source": "none",
+          "quota": "unknown"
+        }
+      ]
+    }
+  ],
+  "macTests": "Not repeated; unchanged POSIX/tmux modules tested at 9a51d2a in mac-posix-tmux.txt"
+}

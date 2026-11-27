@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: remote actual local child: heartbeat transport completes while stdin stays open, persists receipt before return
+ok 1 - remote actual local child: heartbeat transport completes while stdin stays open, persists receipt before return
+  ---
+  duration_ms: 1874.012815
+  type: 'test'
+  ...
+# Subtest: remote actual local child: same execution replay returns identical persisted receipt without running callback
+ok 2 - remote actual local child: same execution replay returns identical persisted receipt without running callback
+  ---
+  duration_ms: 928.032996
+  type: 'test'
+  ...
+# Subtest: remote actual local child: changed task payload or task/lease/workspace binding cannot replay
+ok 3 - remote actual local child: changed task payload or task/lease/workspace binding cannot replay
+  ---
+  duration_ms: 1269.611981
+  type: 'test'
+  ...
+# Subtest: remote actual local child: a new execution ID cannot rerun an already bound task lease
+ok 4 - remote actual local child: a new execution ID cannot rerun an already bound task lease
+  ---
+  duration_ms: 2225.967967
+  type: 'test'
+  ...
+# Subtest: remote actual local child: EOF aborts callback, records cleanup and allows receipt-only replay
+ok 5 - remote actual local child: EOF aborts callback, records cleanup and allows receipt-only replay
+  ---
+  duration_ms: 918.881972
+  type: 'test'
+  ...
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+ok 6 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 1355.453033
+  type: 'test'
+  ...
+# Subtest: remote actual local child: execution deadline is independent of continuing heartbeats
+ok 7 - remote actual local child: execution deadline is independent of continuing heartbeats
+  ---
+  duration_ms: 1967.639134
+  type: 'test'
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+ok 8 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 1087.768318
+  type: 'test'
+  ...
+# Subtest: remote actual local child: exception or missing cleanup proof cannot free workspace resources
+ok 9 - remote actual local child: exception or missing cleanup proof cannot free workspace resources
+  ---
+  duration_ms: 1718.612234
+  type: 'test'
+  ...
+# Subtest: remote actual local child: invalid handoff is rejected even with verified process cleanup
+ok 10 - remote actual local child: invalid handoff is rejected even with verified process cleanup
+  ---
+  duration_ms: 1154.046864
+  type: 'test'
+  ...
+# Subtest: remote actual local child: concurrent owner roots cannot acquire the same workspace
+ok 11 - remote actual local child: concurrent owner roots cannot acquire the same workspace
+  ---
+  duration_ms: 2017.130239
+  type: 'test'
+  ...
+# Subtest: remote actual local child: abrupt worker death leaves durable incomplete execution, never a numeric PID takeover
+ok 12 - remote actual local child: abrupt worker death leaves durable incomplete execution, never a numeric PID takeover
+  ---
+  duration_ms: 728.054009
+  type: 'test'
+  ...
+# Subtest: remote actual local child: new lease runs after cleanup; old receipt replay cannot release the new lock
+ok 13 - remote actual local child: new lease runs after cleanup; old receipt replay cannot release the new lock
+  ---
+  duration_ms: 2994.037273
+  type: 'test'
+  ...
+# Subtest: remote actual local child: cleanup refuses to unlink a workspace lock whose proof changed
+ok 14 - remote actual local child: cleanup refuses to unlink a workspace lock whose proof changed
+  ---
+  duration_ms: 1381.77814
+  type: 'test'
+  ...
+# Subtest: remote actual local child: mismatched heartbeat fences execution immediately
+ok 15 - remote actual local child: mismatched heartbeat fences execution immediately
+  ---
+  duration_ms: 1172.329629
+  type: 'test'
+  ...
+# Subtest: remote actual local child: foreign workspace lock is preserved and cannot be adopted
+ok 16 - remote actual local child: foreign workspace lock is preserved and cannot be adopted
+  ---
+  duration_ms: 1007.598082
+  type: 'test'
+  ...
+# Subtest: remote actual local child: unowned nonempty state root is never initialized
+ok 17 - remote actual local child: unowned nonempty state root is never initialized
+  ---
+  duration_ms: 67.202521
+  type: 'test'
+  ...
+# Subtest: remote POSIX state permissions: a public owner root is rejected before adoption
+ok 18 - remote POSIX state permissions: a public owner root is rejected before adoption
+  ---
+  duration_ms: 73.075162
+  type: 'test'
+  ...
+# Subtest: remote actual local child: oversized or invalid initial frame never reaches callback
+ok 19 - remote actual local child: oversized or invalid initial frame never reaches callback
+  ---
+  duration_ms: 51.110363
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: returns handoff only after receipt hook and verified cleanup
+ok 20 - remote controller Executor: returns handoff only after receipt hook and verified cleanup
+  ---
+  duration_ms: 909.223731
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: unverified cleanup is recorded but cannot become a successful handoff
+ok 21 - remote controller Executor: unverified cleanup is recorded but cannot become a successful handoff
+  ---
+  duration_ms: 901.808531
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: cancellation asks for cleanup and records an aborted receipt
+ok 22 - remote controller Executor: cancellation asks for cleanup and records an aborted receipt
+  ---
+  duration_ms: 1036.144239
+  type: 'test'
+  ...
+# Subtest: remote receipt validation: mismatched binding or invented cleanup cannot pass centrally
+ok 23 - remote receipt validation: mismatched binding or invented cleanup cannot pass centrally
+  ---
+  duration_ms: 1699.574602
+  type: 'test'
+  ...
+# Subtest: remote actual local transport: an unresponsive peer hits a finite deadline without inventing cleanup
+ok 24 - remote actual local transport: an unresponsive peer hits a finite deadline without inventing cleanup
+  ---
+  duration_ms: 215.073394
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: valid final receipt survives input closing before stdout flush
+ok 25 - remote stdin-close race: valid final receipt survives input closing before stdout flush
+  ---
+  duration_ms: 1078.335952
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: missing final receipt fails within grace without a central release
+ok 26 - remote stdin-close race: missing final receipt fails within grace without a central release
+  ---
+  duration_ms: 1376.957308
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: genuine early disconnect without assignment receipt still fails closed
+ok 27 - remote stdin-close race: genuine early disconnect without assignment receipt still fails closed
+  ---
+  duration_ms: 64.994363
+  type: 'test'
+  ...
+# Subtest: remote startup: real fsync plus injected latency cannot consume the heartbeat window before acceptance
+ok 28 - remote startup: real fsync plus injected latency cannot consume the heartbeat window before acceptance
+  ---
+  duration_ms: 4221.362857
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35597.475644
