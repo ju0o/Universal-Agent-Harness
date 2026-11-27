@@ -1,0 +1,248 @@
+
+> universal-agent-harness@0.1.0 test
+> npm run build && node --test --test-concurrency=1 dist/evals/*.test.js
+
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json
+
+TAP version 13
+# (node:35756) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: canonical issue unique across projects
+ok 1 - canonical issue unique across projects
+  ---
+  duration_ms: 23.0086
+  type: 'test'
+  ...
+# Subtest: controller fencing and project slots
+ok 2 - controller fencing and project slots
+  ---
+  duration_ms: 19.7414
+  type: 'test'
+  ...
+# Subtest: global slots and priorities
+ok 3 - global slots and priorities
+  ---
+  duration_ms: 21.4884
+  type: 'test'
+  ...
+# Subtest: two SQLite connections cannot claim same issue
+ok 4 - two SQLite connections cannot claim same issue
+  ---
+  duration_ms: 32.7826
+  type: 'test'
+  ...
+# Subtest: durable result acknowledgement, replay, conflicting replay
+ok 5 - durable result acknowledgement, replay, conflicting replay
+  ---
+  duration_ms: 20.4183
+  type: 'test'
+  ...
+# Subtest: expired result fenced; expired work not reassigned automatically
+ok 6 - expired result fenced; expired work not reassigned automatically
+  ---
+  duration_ms: 23.993
+  type: 'test'
+  ...
+# Subtest: heartbeat cannot revive expired lease
+ok 7 - heartbeat cannot revive expired lease
+  ---
+  duration_ms: 18.6644
+  type: 'test'
+  ...
+# Subtest: cleanup is mandatory before next stage and completion
+ok 8 - cleanup is mandatory before next stage and completion
+  ---
+  duration_ms: 21.2173
+  type: 'test'
+  ...
+# Subtest: budget charged when usage unknown; no execution over reservation
+ok 9 - budget charged when usage unknown; no execution over reservation
+  ---
+  duration_ms: 21.8605
+  type: 'test'
+  ...
+# Subtest: repeated QA failure escalates after builder success without infinite retry
+ok 10 - repeated QA failure escalates after builder success without infinite retry
+  ---
+  duration_ms: 39.5666
+  type: 'test'
+  ...
+# Subtest: user pause is not a verification pass, resume is not completion
+ok 11 - user pause is not a verification pass, resume is not completion
+  ---
+  duration_ms: 19.8957
+  type: 'test'
+  ...
+# Subtest: cancel ready task and project pause
+ok 12 - cancel ready task and project pause
+  ---
+  duration_ms: 17.9128
+  type: 'test'
+  ...
+# Subtest: parallel independent tasks, QA repair relay, next dependency automatic
+ok 13 - parallel independent tasks, QA repair relay, next dependency automatic
+  ---
+  duration_ms: 208.483
+  type: 'test'
+  ...
+# Subtest: human waiting leaves other task progressing and decision audit retained
+ok 14 - human waiting leaves other task progressing and decision audit retained
+  ---
+  duration_ms: 137.0572
+  type: 'test'
+  ...
+# Subtest: controller restart recovers persistent queue
+ok 15 - controller restart recovers persistent queue
+  ---
+  duration_ms: 93.6997
+  type: 'test'
+  ...
+# Subtest: real provider is gated without affecting mock work
+ok 16 - real provider is gated without affecting mock work
+  ---
+  duration_ms: 93.1241
+  type: 'test'
+  ...
+# Subtest: evaluator cannot pass without evidence
+ok 17 - evaluator cannot pass without evidence
+  ---
+  duration_ms: 26.1468
+  type: 'test'
+  ...
+# Subtest: context project/task isolation, budget, path traversal
+ok 18 - context project/task isolation, budget, path traversal
+  ---
+  duration_ms: 21.3668
+  type: 'test'
+  ...
+# Subtest: unverified memory cannot become a common rule
+ok 19 - unverified memory cannot become a common rule
+  ---
+  duration_ms: 0.3695
+  type: 'test'
+  ...
+# Subtest: owned temp cleanup bounded; foreign path and root refused
+ok 20 - owned temp cleanup bounded; foreign path and root refused
+  ---
+  duration_ms: 36.5605
+  type: 'test'
+  ...
+# Subtest: dirty/unpublished git worktree is preserved
+ok 21 - dirty/unpublished git worktree is preserved
+  ---
+  duration_ms: 865.5008
+  type: 'test'
+  ...
+# Subtest: provider arguments remain separate and permissions not bypassed
+ok 22 - provider arguments remain separate and permissions not bypassed
+  ---
+  duration_ms: 0.5027
+  type: 'test'
+  ...
+# Subtest: three provider event formats parse without invented cost
+ok 23 - three provider event formats parse without invented cost
+  ---
+  duration_ms: 1.1532
+  type: 'test'
+  ...
+# Subtest: real child launch, argument literal, timeout and handle cleanup
+ok 24 - real child launch, argument literal, timeout and handle cleanup
+  ---
+  duration_ms: 259.5214
+  type: 'test'
+  ...
+# Subtest: process stdout bound enforced
+ok 25 - process stdout bound enforced
+  ---
+  duration_ms: 102.6316
+  type: 'test'
+  ...
+# Subtest: GitHub write deny default and explicit test allowlist
+ok 26 - GitHub write deny default and explicit test allowlist
+  ---
+  duration_ms: 17.9512
+  type: 'test'
+  ...
+# Subtest: GitHub offline reconnect and duplicate prevention
+ok 27 - GitHub offline reconnect and duplicate prevention
+  ---
+  duration_ms: 22.1214
+  type: 'test'
+  ...
+# Subtest: GitHub ambiguous response reconciles without blind recreate
+ok 28 - GitHub ambiguous response reconciles without blind recreate
+  ---
+  duration_ms: 20.0087
+  type: 'test'
+  ...
+# Subtest: GitHub PR and card mock contracts; mismatched board refused
+ok 29 - GitHub PR and card mock contracts; mismatched board refused
+  ---
+  duration_ms: 20.6388
+  type: 'test'
+  ...
+# Subtest: visual evidence needs before/after conditions and remote URLs
+ok 30 - visual evidence needs before/after conditions and remote URLs
+  ---
+  duration_ms: 0.5351
+  type: 'test'
+  ...
+# Subtest: real local worker process runs the structured protocol
+ok 31 - real local worker process runs the structured protocol
+  ---
+  duration_ms: 544.1137
+  type: 'test'
+  ...
+# Subtest: SSH protocol pins host, rejects command injection, does not bypass host key checking
+ok 32 - SSH protocol pins host, rejects command injection, does not bypass host key checking
+  ---
+  duration_ms: 0.4617
+  type: 'test'
+  ...
+# Subtest: case variants cannot duplicate a GitHub issue
+ok 33 - case variants cannot duplicate a GitHub issue
+  ---
+  duration_ms: 17.8951
+  type: 'test'
+  ...
+# Subtest: insufficient reservation becomes visible human decision
+ok 34 - insufficient reservation becomes visible human decision
+  ---
+  duration_ms: 19.72
+  type: 'test'
+  ...
+# Subtest: controller loads only selected task context and previous handoff
+ok 35 - controller loads only selected task context and previous handoff
+  ---
+  duration_ms: 90.8341
+  type: 'test'
+  ...
+# Subtest: controller transitions enqueue only latest board status and repair drift
+ok 36 - controller transitions enqueue only latest board status and repair drift
+  ---
+  duration_ms: 94.969
+  type: 'test'
+  ...
+# Subtest: simultaneous outbox flush serializes creation
+ok 37 - simultaneous outbox flush serializes creation
+  ---
+  duration_ms: 16.883
+  type: 'test'
+  ...
+# Subtest: real transport also denies writes by default before invoking gh
+ok 38 - real transport also denies writes by default before invoking gh
+  ---
+  duration_ms: 0.5471
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3110.1717

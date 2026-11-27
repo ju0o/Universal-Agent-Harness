@@ -1,0 +1,69 @@
+import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, mkdtempSync } from 'node:fs';
+import { Store } from './store.js';
+import { Controller, mockExecutor } from './controller.js';
+import { invariant } from './types.js';
+import { ProcessRunner } from './process.js';
+import { GitHubOutbox, GhTransport, statusSync, type GitHubPolicy, type CardBinding } from './github.js';
+import { processExecutor, sshCommand } from './transport.js';
+import { fileURLToPath } from 'node:url';
+import { resolveExecutable } from './providers.js';
+
+const args=process.argv.slice(2), command=args.shift()??'help';
+const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
+const need=(n:number)=>invariant(args.length>=n,'missing arguments; run help');
+async function main() {
+  if(command==='help') {console.log(`Universal Agent Harness (isolated review build)
+Usage: node dist/runtime/cli.js <command> [...arguments]
+Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLite over a network.
+  project-add <id> <root> [slots] [priority] [board-url]
+  task-add <JSON-file>             structured task + dependencies + budget
+  run [github-config.json]         drain ready mock tasks; optional allowed board synchronization
+  run-ssh <worker-config.json>     mock worker protocol over explicitly configured SSH endpoint
+  github-sync <config.json>        reconcile durable outbox for allowlisted test targets
+  status [project]                states plus pending human decisions
+  sessions [project]              task/provider/session/role
+  logs [task]                     durable event log
+  board <project>                 print configured GitHub Projects URL
+  pause|resume|cancel <task>       user control separate from verification
+  project-pause|project-resume <project>
+  decisions                      pending Korean decision requests
+  decide <id> <choice> <actor>    record a human choice; never raises budgets
+  recover                        quarantine expired leases; never blind retry
+  cleanup <task>                 finish only when owned resources are reconciled
+  doctor                         read-only installed CLI versions
+  demo                           NEW isolated mock project, QA failure + automatic relay
+Ctrl+C drains current workers and stops assigning new work. No global installation/service.
+Live development provider execution is NOT enabled; SSH mock transport is implemented but unverified on remote PCs.`);return;}
+  if(command==='doctor') {
+    const runner=new ProcessRunner();
+    print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
+  }
+  const state=resolve(process.env.UAH_STATE??'.harness');mkdirSync(state,{recursive:true});
+  const store=new Store(resolve(state,'state.db'));
+  try {
+    if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
+    else if(command==='task-add') {need(1);store.add(JSON.parse(readFileSync(args[0],'utf8')));print({added:true});}
+    else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
+    else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
+    else if(command==='logs')print(store.logs(args[0]));
+    else if(command==='board') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
+    else if(['pause','resume','cancel'].includes(command)) {need(1);store.control(args[0],command as 'pause'|'resume'|'cancel');print(store.task(args[0]));}
+    else if(command==='project-pause'||command==='project-resume') {need(1);store.pauseProject(args[0],command==='project-pause');print(store.projects());}
+    else if(command==='decisions')print(store.decisions());
+    else if(command==='decide') {need(3);store.decide(args[0],args[1],args[2]);print({recorded:true});}
+    else if(command==='recover')print({quarantined:store.recover(),resources:store.resources()});
+    else if(command==='cleanup') {need(1);store.finishCleanup(args[0]);print(store.task(args[0]));}
+    else if(command==='github-sync') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy};const box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));await box.flush();print(store.db.prepare('SELECT id,state,error FROM outbox').all());}
+    else if(command==='run'||command==='demo'||command==='run-ssh') {
+      if(command==='demo') {const id='demo-'+Date.now();const root=mkdtempSync(resolve(state,'demo-'));store.project(id,root,2);for(let i=1;i<=3;i++)store.add({id:id+'-'+i,project:id,issue:'mock:'+id+'/'+i,prompt:'isolated mock relay',dependencies:i===3?[id+'-1']:[]});}
+      let box:GitHubOutbox|undefined, sync:((task:import('./types.js').Task)=>void)|undefined;
+      if(command==='run'&&args[0]) {const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy;bindings:Record<string,CardBinding>};box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));sync=statusSync(box,config.bindings);}
+      let execute=mockExecutor({failOnce:command==='demo'});
+      if(command==='run-ssh') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8'));const remote=sshCommand(config.endpoint,config.allowlist);execute=processExecutor(new ProcessRunner(),remote.command,remote.args,process.cwd(),state);}
+      const c=new Controller(store,execute,4,{contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`})),{scope:'role',role:'evaluator',path:'skills/verify/SKILL.md'}],onState:sync});const stop=()=>c.stop();process.once('SIGINT',stop);process.once('SIGTERM',stop);
+      try {print(await c.run());if(box)await box.flush();}finally {process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
+    } else throw new Error('unknown command; run help');
+  } finally {store.close();}
+}
+main().catch(e=>{process.stderr.write(String(e)+'\n');process.exitCode=1;});

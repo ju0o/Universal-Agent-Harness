@@ -1,0 +1,1 @@
+Independently compare changes and actual evidence to acceptance criteria. Use the verify skill. Route implementation failures to builder, unclear requirements to planner, recurring systemic failures to PM.

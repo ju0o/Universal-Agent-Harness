@@ -1,0 +1,44 @@
+
+> universal-agent-harness@0.1.0 start
+> node dist/runtime/cli.js doctor
+
+(node:34616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[
+  {
+    "provider": "node",
+    "code": 0,
+    "version": "v22.22.2",
+    "timedOut": false
+  },
+  {
+    "provider": "git",
+    "code": 0,
+    "version": "git version 2.55.0.windows.3",
+    "timedOut": false
+  },
+  {
+    "provider": "gh",
+    "code": 0,
+    "version": "gh version 2.92.0 (2026-04-28)\nhttps://github.com/cli/cli/releases/tag/v2.92.0",
+    "timedOut": false
+  },
+  {
+    "provider": "codex",
+    "code": 0,
+    "version": "codex-cli 0.172.0",
+    "timedOut": false
+  },
+  {
+    "provider": "claude",
+    "code": 0,
+    "version": "2.1.331 (Claude Code)",
+    "timedOut": false
+  },
+  {
+    "provider": "opencode",
+    "code": 0,
+    "version": "1.19.6",
+    "timedOut": false
+  }
+]

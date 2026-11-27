@@ -1,0 +1,55 @@
+{
+  "capturedAt": "2026-11-27T02:05:48.1391249Z",
+  "scope": "Selected configuration files and skills/hooks/agents/rules trees; content not exported; baseline after read-only discovery",
+  "comparison": [
+    {
+      "category": "user_policy",
+      "unchanged": true
+    },
+    {
+      "category": "claude_policy",
+      "unchanged": true
+    },
+    {
+      "category": "codex_config",
+      "unchanged": true
+    },
+    {
+      "category": "claude_settings",
+      "unchanged": true
+    },
+    {
+      "category": "claude_local_settings",
+      "unchanged": true
+    },
+    {
+      "category": "opencode_config",
+      "unchanged": true
+    },
+    {
+      "category": "opencode_policy",
+      "unchanged": true
+    },
+    {
+      "category": "runtime_codex_config",
+      "unchanged": true
+    },
+    {
+      "category": "common_skills",
+      "unchanged": true
+    },
+    {
+      "category": "claude_hooks",
+      "unchanged": true
+    },
+    {
+      "category": "claude_agents",
+      "unchanged": true
+    },
+    {
+      "category": "codex_rules",
+      "unchanged": true
+    }
+  ],
+  "allUnchanged": true
+}

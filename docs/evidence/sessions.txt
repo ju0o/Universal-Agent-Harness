@@ -1,0 +1,29 @@
+
+> universal-agent-harness@0.1.0 start
+> node dist/runtime/cli.js sessions
+
+[
+  {
+    "id": "demo-1795745147655-1",
+    "provider": "mock",
+    "session": "mock-demo-1795745147655-1",
+    "role": "finish",
+    "state": "done"
+  },
+  {
+    "id": "demo-1795745147655-2",
+    "provider": "mock",
+    "session": "mock-demo-1795745147655-2",
+    "role": "finish",
+    "state": "done"
+  },
+  {
+    "id": "demo-1795745147655-3",
+    "provider": "mock",
+    "session": "mock-demo-1795745147655-3",
+    "role": "finish",
+    "state": "done"
+  }
+]
+(node:35032) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

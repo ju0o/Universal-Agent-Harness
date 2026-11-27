@@ -1,0 +1,10 @@
+{
+  "id": "demo-task-1",
+  "project": "demo",
+  "issue": "mock:demo/1",
+  "prompt": "완료 기준을 확인하고 계획, 구현, 검증, 정리 결과를 전달합니다.",
+  "provider": "mock",
+  "dependencies": [],
+  "budget": 1,
+  "maxAttempts": 12
+}

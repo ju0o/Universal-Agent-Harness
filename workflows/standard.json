@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "stages": ["planner", "builder", "evaluator", "finish"],
+  "failureRoutes": ["builder", "planner", "pm"],
+  "sameFailureLimit": 3,
+  "note": "Runtime owns transitions. This file describes the fixed v0.1 workflow; it is not an executable custom graph loader. Large tasks use dependent task DAGs."
+}

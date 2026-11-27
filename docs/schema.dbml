@@ -1,0 +1,58 @@
+Table projects {
+  id text [pk]
+  root text [unique]
+  priority integer
+  slots integer
+  paused integer
+  board text
+}
+Table tasks {
+  id text [pk]
+  project text [ref: > projects.id]
+  issue text [unique]
+  role text
+  state text
+  control text
+  lease text
+  owner text
+  expires integer
+  attempt integer
+  budget real
+  spent real
+  reserve real
+}
+Table dependencies {
+  task text [ref: > tasks.id]
+  dependency text [ref: > tasks.id]
+}
+Table results {
+  lease text [pk]
+  task text [ref: > tasks.id]
+  payload text
+  acknowledged integer
+}
+Table resources {
+  id text [pk]
+  task text [ref: > tasks.id]
+  lease text
+  kind text
+  path text
+  identity text
+  status text
+}
+Table decisions {
+  id text [pk]
+  task text [ref: > tasks.id]
+  payload text
+  answer text
+  actor text
+  at integer
+}
+Table outbox {
+  id text [pk]
+  payload text
+  state text
+  attempts integer
+  next_at integer
+  error text
+}

@@ -1,0 +1,12 @@
+{
+  "environment": "MainPC Windows, 2026-11-27",
+  "actualCommands": [
+    {"command":"gh api repos/ju0o/Universal-Agent-Harness --jq '{name: .full_name, empty: (.size == 0), defaultBranch: .default_branch, pushPermission: .permissions.push}'","exitCode":0,"result":{"name":"ju0o/Universal-Agent-Harness","empty":true,"defaultBranch":"main","pushPermission":true}},
+    {"command":"gh api graphql -f 'query=query { viewer { projectsV2(first: 1) { totalCount } } }'","exitCode":0,"result":{"data":{"viewer":{"projectsV2":{"totalCount":5}}}}}
+  ],
+  "permissionsObserved": ["repo", "project", "read:org", "gist", "workflow"],
+  "credentialValuesExported": false,
+  "remoteWritesExecuted": false,
+  "issuePrProjectWriteVerification": "NOT_TESTED: no explicitly authorized test repository and board pair",
+  "mediaUploadVerification": "NOT_TESTED: installed CLI help did not expose --attach"
+}

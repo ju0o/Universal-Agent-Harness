@@ -1,0 +1,84 @@
+
+> universal-agent-harness@0.1.0 start
+> node dist/runtime/cli.js status
+
+{
+  "projects": [
+    {
+      "id": "demo-1795745147655",
+      "root": "F:\\Universal-Agent-Harness\\.harness\\demo-UrBHS2",
+      "priority": 0,
+      "slots": 2,
+      "paused": 0,
+      "board": null
+    }
+  ],
+  "tasks": [
+    {
+      "id": "demo-1795745147655-1",
+      "project": "demo-1795745147655",
+      "issue": "mock:demo-1795745147655/1",
+      "prompt": "isolated mock relay",
+      "role": "finish",
+      "state": "done",
+      "provider": "mock",
+      "attempt": 6,
+      "max_attempts": 12,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 1,
+      "spent": 0.006,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run",
+      "session": "mock-demo-1795745147655-1"
+    },
+    {
+      "id": "demo-1795745147655-2",
+      "project": "demo-1795745147655",
+      "issue": "mock:demo-1795745147655/2",
+      "prompt": "isolated mock relay",
+      "role": "finish",
+      "state": "done",
+      "provider": "mock",
+      "attempt": 6,
+      "max_attempts": 12,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 1,
+      "spent": 0.006,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run",
+      "session": "mock-demo-1795745147655-2"
+    },
+    {
+      "id": "demo-1795745147655-3",
+      "project": "demo-1795745147655",
+      "issue": "mock:demo-1795745147655/3",
+      "prompt": "isolated mock relay",
+      "role": "finish",
+      "state": "done",
+      "provider": "mock",
+      "attempt": 6,
+      "max_attempts": 12,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 1,
+      "spent": 0.006,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run",
+      "session": "mock-demo-1795745147655-3"
+    }
+  ],
+  "needsHuman": []
+}
+(node:32488) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,5 @@
+{
+  "policy": { "write": false, "testRepositories": [], "testProjects": [] },
+  "bindings": {},
+  "note": "명시적으로 허용된 테스트 대상만 입력합니다. 권한 보유, 기존 보드 존재만으로 활성화하지 않습니다."
+}
