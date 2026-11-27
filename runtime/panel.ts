@@ -88,8 +88,8 @@ export async function runPanel(file:string,stateRoot:string){
     extra=['f: one explicit probe of newest registered local/SSH hosts',...latest.map(h=>`${h.id} (${h.kind})`),...hostLines,'Network unknown is never interpreted as process exit.'];
    }
    if(state.view==='access'){
-    const run=selected.run;extra=run?[`Run ${run.id}`,`Native session ${run.session??'not observed'}`,'Noninteractive execution: l shows scoped logs.','Provider resume requires original profile + explicit resumeSessions.','Task resume changes scheduling; no model launch from this panel.']:['Select an execution for access.'];
-    if(run){if(explicit||!accessCache||accessCache.run!==run.id||Date.now()-accessCache.at>=5000){const ui=new TmuxSessionManager({stateRoot});const tmux=(await ui.list()).sessions.filter(x=>x.executionId==='run-'+run.id||x.executionId===run.id);accessCache={at:Date.now(),run:run.id,lines:tmux.map(x=>`tmux ${x.mode} ${x.id}: harness attach ${x.id} (${x.status})`)};}extra.push(...accessCache.lines);}
+    const run=selected.run;extra=run?[`Run ${run.id}`,`Native session ${run.session??'not observed'}`,'Noninteractive execution: l shows scoped logs.','Provider resume needs the original profile and','explicit resumeSessions in the start config.','Task resume changes scheduling only.','This panel does not start a model.']:['Select an execution for access.'];
+    if(run){if(explicit||!accessCache||accessCache.run!==run.id||Date.now()-accessCache.at>=5000){const ui=new TmuxSessionManager({stateRoot});const tmux=(await ui.list()).sessions.filter(x=>x.executionId==='run-'+run.id||x.executionId===run.id);accessCache={at:Date.now(),run:run.id,lines:tmux.flatMap(x=>[`tmux ${x.mode}: ${x.id} [${x.status}]`,`harness attach ${x.id}`])};}extra.push(...accessCache.lines);}
    }
    if(!closed)process.stdout.write('\x1b[H\x1b[2J'+renderPanel(snapshot,state,process.stdout.columns||80,process.stdout.rows||30,extra));
   }catch(e){state.note='Observation failed: '+safeText(e);if(!closed)process.stdout.write('\x1b[H\x1b[2J'+state.note);}finally{busy=false;}};

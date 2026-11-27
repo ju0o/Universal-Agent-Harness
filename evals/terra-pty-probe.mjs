@@ -17,7 +17,7 @@ const stat=pid=>{try{const s=readFileSync(`/proc/${pid}/stat`,'utf8'),f=s.slice(
 const gone=async(pid,start)=>{for(let i=0;i<40;i++){const x=stat(pid);if(!x||x.start!==start)return true;await delay(100);}return false;};
 const cap=async(name,keys=[])=>{for(const k of keys)tmux('send-keys','-t',pane,k);await delay(400);const s=tmux('capture-pane','-p','-t',pane);writeFileSync(join(out,name+'.txt'),s);frames.push([(Date.now()-captureStart)/1000,'o','\x1b[H\x1b[2J'+s.replaceAll('\n','\r\n')]);return s;};
 const attach=async target=>{const p=await ui.attachCommand(target),observed=JSON.parse(execFileSync('python3',[resolve('evals/terra-pty.py'),JSON.stringify({...p,marker:target===id?'TERRA_PTY_SHELL':'Harness log-monitor'})],{encoding:'utf8',timeout:16000}));return {...observed,mode:p.mode,readOnly:p.readOnly};};
-let pane,created=false,monitorCreated=false,closed=false,panelProof=null,monitorProof=null;
+let pane,created=false,monitorCreated=false,closed=false,panelProof=null,monitorProof=null,shellProof=null,serverProof=null;
 const result={kind:'OWNED_PTY_AND_SYNTHETIC_MOCK',modelCalls:0};
 try{
  store.project('terra',root,1);store.acquireController('terra-controller');
@@ -29,13 +29,14 @@ try{
  const snap=inspectDatabase(db);result.expected=snap.runs.map(r=>({task:r.task,id:r.id,state:r.state}));result.unknownExecution=unknown.lease;
  await ui.create({id,project:'terra',executionId:'ui-shell',role:'panel-shell',provider:'shell',account:'none',host:ui.host,cwd:root,mode:'interactive',command:'/bin/bash',args:['--noprofile','--norc']});created=true;
  await ui.create({id:monitor,project:'terra',executionId:'run-'+unknown.lease,role:'log-monitor',provider:'mock',account:'none',host:ui.host,cwd:root,mode:'log-monitor',logPath:join(job,'stdout.txt')});monitorCreated=true;
+ const serverPid=Number(tmux('display-message','-p','-t',id,'#{pid}').trim());serverProof={pid:serverPid,start:stat(serverPid)?.start};
  const monitorPid=Number(tmux('display-message','-p','-t',monitor+':0.0','#{pane_pid}').trim());monitorProof={pid:monitorPid,start:stat(monitorPid)?.start};
  tmux('resize-window','-t',id+':','-x','80','-y','24');const shellPane=tmux('display-message','-p','-t',id+':0.0','#{pane_id}').trim();
  tmux('send-keys','-t',shellPane,"printf 'TERRA_PTY_SHELL\\n'",'Enter');
  pane=(await ui.sidebar(id,db,join(release,'dist/runtime/cli.js'))).pane;if(!pane)throw Error('no panel');
  let ready=false;for(let i=0;i<80;i++){await delay(250);if(tmux('capture-pane','-p','-t',pane).includes('UAH /')){ready=true;break;}}if(!ready)throw Error('panel not ready');
  const firstPid=Number(tmux('display-message','-p','-t',pane,'#{pane_pid}').trim()),firstStart=stat(firstPid)?.start;
- const shellPid=Number(tmux('display-message','-p','-t',shellPane,'#{pane_pid}').trim()),shellStart=stat(shellPid)?.start;
+ const shellPid=Number(tmux('display-message','-p','-t',shellPane,'#{pane_pid}').trim()),shellStart=stat(shellPid)?.start;shellProof={pid:shellPid,start:shellStart};
  await cap('overview');await cap('unknown-tree',['j','j','Enter','j']);await cap('logs',['l']);await cap('access',['o']);await cap('inbox',['i']);
  await cap('done-run',['P','Enter','Enter','j']);await cap('waiting-run',['k','Enter','j','Enter','j']);await cap('agents',['a']);
  result.firstAttach=await attach(id);result.secondAttach=await attach(id);result.shellUnchanged=stat(shellPid)?.start===shellStart;result.ownedSessions=(await ui.list()).sessions.map(s=>({id:s.id,executionId:s.executionId,mode:s.mode,status:s.status}));result.monitorAttach=await attach(monitor);
@@ -53,8 +54,10 @@ try{
 }finally{
  if(monitorCreated)await ui.close(monitor);if(created){await ui.close(id);closed=true;}
  if(monitorProof)monitorProof.exited=await gone(monitorProof.pid,monitorProof.start);
+ if(shellProof)shellProof.exited=await gone(shellProof.pid,shellProof.start);
+ if(serverProof)serverProof.exited=await gone(serverProof.pid,serverProof.start);
  store.releaseController('terra-controller');store.close();
- result.cleanup={ownedSessionClosed:closed,server:(await ui.list()).server,monitor:monitorProof,lockExists:existsSync(join(root,'s','tmux','lock'))};
+ result.cleanup={ownedSessionClosed:closed,server:(await ui.list()).server,monitor:monitorProof,shell:shellProof,serverProcess:serverProof,lockExists:existsSync(join(root,'s','tmux','mutation.lock'))};
  writeFileSync(join(out,'terminal.cast'),[JSON.stringify({version:2,width:54,height:24,timestamp:Math.floor(captureStart/1000),title:'Actual tmux captures; synthetic Mock'}),...frames.map(x=>JSON.stringify(x))].join('\n')+'\n');
  writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
 }
