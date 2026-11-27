@@ -1,0 +1,147 @@
+{
+  "sha": "4ba222cc58094eb2cf0f38fa516894e4662f8eb5",
+  "fixtureRoot": "C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127\\.qa\\astra-terra-review-84bc420aa3e3\\fixed-4ba222c\\tmp",
+  "rows": [
+    {
+      "case": "running-core",
+      "taskState": "running",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": null,
+      "error": "worktree task is not inactive for this lease",
+      "treeExists": true,
+      "resourceStatus": "owned"
+    },
+    {
+      "case": "cleanup-owned-process-core",
+      "taskState": "cleanup",
+      "processOwned": 1,
+      "integration": "integrated",
+      "result": null,
+      "error": "owned task processes remain",
+      "treeExists": true,
+      "resourceStatus": "owned"
+    },
+    {
+      "case": "running-wrapper",
+      "taskState": "running",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "owned"
+    },
+    {
+      "case": "cleanup-owned-process-wrapper",
+      "taskState": "cleanup",
+      "processOwned": 1,
+      "integration": "integrated",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "owned"
+    },
+    {
+      "case": "dirty",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "untracked",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "ignored",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "unmerged",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "unmerged",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "different-common",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "unknown",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "unknown",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "unknown",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "feature-default",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "unknown",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "local-main",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "unknown",
+      "result": "preserved",
+      "error": null,
+      "treeExists": true,
+      "resourceStatus": "preserved"
+    },
+    {
+      "case": "changed-lease",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": null,
+      "error": "resource lease no longer current",
+      "treeExists": true,
+      "resourceStatus": "owned"
+    },
+    {
+      "case": "lease-recheck",
+      "taskState": "cleanup",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": null,
+      "error": "resource lease no longer current",
+      "treeExists": true,
+      "resourceStatus": "owned"
+    }
+  ],
+  "cleanup": "All SQLite connections closed; synthetic fixtures preserved; no agent processes spawned"
+}

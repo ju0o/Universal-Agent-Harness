@@ -1,0 +1,27 @@
+{
+  "sha": "859fc1b62a114ce1474f8cff2eafac99fa0f6045",
+  "fixtureRoot": "C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127\\.qa\\astra-terra-review-84bc420aa3e3\\tmp",
+  "rows": [
+    {
+      "case": "running-core",
+      "taskState": "running",
+      "processOwned": 0,
+      "integration": "integrated",
+      "result": "released",
+      "error": null,
+      "treeExists": false,
+      "resourceStatus": "released"
+    },
+    {
+      "case": "cleanup-owned-process-core",
+      "taskState": "cleanup",
+      "processOwned": 1,
+      "integration": "integrated",
+      "result": "released",
+      "error": null,
+      "treeExists": false,
+      "resourceStatus": "released"
+    }
+  ],
+  "cleanup": "All SQLite connections closed; synthetic fixtures preserved; no agent processes spawned"
+}

@@ -1,0 +1,102 @@
+TAP version 13
+# (node:46468) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:8684) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30076) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:22884) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:42296) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: worktree review flag never removes a running task workspace
+ok 1 - worktree review flag never removes a running task workspace
+  ---
+  duration_ms: 4233.1299
+  type: 'test'
+  ...
+# Subtest: direct cleanup refuses an active task despite valid integration
+ok 2 - direct cleanup refuses an active task despite valid integration
+  ---
+  duration_ms: 1367.5265
+  type: 'test'
+  ...
+# Subtest: direct cleanup refuses a task with an owned process
+ok 3 - direct cleanup refuses a task with an owned process
+  ---
+  duration_ms: 896.8994
+  type: 'test'
+  ...
+# Subtest: direct cleanup rechecks task state and lease immediately before removal
+ok 4 - direct cleanup rechecks task state and lease immediately before removal
+  ---
+  duration_ms: 5898.3592
+  type: 'test'
+  ...
+# Subtest: direct cleanup rechecks owned processes immediately before removal
+ok 5 - direct cleanup rechecks owned processes immediately before removal
+  ---
+  duration_ms: 2503.6241
+  type: 'test'
+  ...
+# Subtest: dirty completed worktree stays recoverable and returns resource slot
+ok 6 - dirty completed worktree stays recoverable and returns resource slot
+  ---
+  duration_ms: 1503.6622
+  type: 'test'
+  ...
+# Subtest: remote feature publication alone never proves integration
+ok 7 - remote feature publication alone never proves integration
+  ---
+  duration_ms: 4018.1834
+  type: 'test'
+  ...
+# Subtest: review alone preserves when integration evidence is absent
+ok 8 - review alone preserves when integration evidence is absent
+  ---
+  duration_ms: 1753.2721
+  type: 'test'
+  ...
+# Subtest: HEAD and a feature masquerading as origin default cannot prove integration
+ok 9 - HEAD and a feature masquerading as origin default cannot prove integration
+  ---
+  duration_ms: 3015.5348
+  type: 'test'
+  ...
+# Subtest: reviewed clean integrated synthetic worktree is removed and rechecked
+ok 10 - reviewed clean integrated synthetic worktree is removed and rechecked
+  ---
+  duration_ms: 3833.7827
+  type: 'test'
+  ...
+# Subtest: worktree CLI inspects read-only, preserves without a ref and accepts verified integration explicitly
+ok 11 - worktree CLI inspects read-only, preserves without a ref and accepts verified integration explicitly
+  ---
+  duration_ms: 7185.6269
+  type: 'test'
+  ...
+# (node:30988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dirty/unpublished git worktree is preserved
+ok 12 - dirty/unpublished git worktree is preserved
+  ---
+  duration_ms: 962.9896
+  type: 'test'
+  ...
+# (node:27096) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual Git clean reviewed worktree returns its slot and keeps branch commit
+ok 13 - actual Git clean reviewed worktree returns its slot and keeps branch commit
+  ---
+  duration_ms: 2858.8953
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40791.9704

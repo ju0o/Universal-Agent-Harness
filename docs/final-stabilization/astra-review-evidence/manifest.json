@@ -1,0 +1,50 @@
+{
+  "kind": "RAW_INDEPENDENT_REVIEW_EVIDENCE_COPY",
+  "beforeSource": "859fc1b62a114ce1474f8cff2eafac99fa0f6045",
+  "afterSource": "4ba222cc58094eb2cf0f38fa516894e4662f8eb5",
+  "reviewReportCommit": "c5dd027ffc6f259457fed0fe8feb49f2779c4e10",
+  "files": [
+    {
+      "path": "before-reproduction.json",
+      "sha256": "78c8fcaa7e811365681b1c5e8540a4ebd2d938133a4cfedc3e497367bb9b7490",
+      "sourceRelativePath": "reproduction.json",
+      "bytes": 3784
+    },
+    {
+      "path": "after-reproduction.json",
+      "sha256": "04d58bc8291879d9d96c29130004c9c1f286e819356c1710c0ad492bb48154b3",
+      "sourceRelativePath": "fixed-4ba222c/reproduction.json",
+      "bytes": 3846
+    },
+    {
+      "path": "after-tests.txt",
+      "sha256": "3d8a782660421f4664ac49f7bb1a6ab7fbeadc28033f2e866831b765bbf82609",
+      "sourceRelativePath": "fixed-4ba222c/existing-tests.txt",
+      "bytes": 4080
+    },
+    {
+      "path": "before-public-api.json",
+      "sha256": "c6b5cf2cfa2f3797806e71ee8f736d14d8e4b1edae9b6a2197172a022e366c5b",
+      "sourceRelativePath": "public-api-reproduction.json",
+      "bytes": 825
+    },
+    {
+      "path": "after-source.json",
+      "sha256": "ff9e78e892c9e17dfa1e613524be5622953b169d6a1e8bf09f81d7770d283799",
+      "sourceRelativePath": "fixed-4ba222c/source.json",
+      "bytes": 1463
+    },
+    {
+      "path": "before-source.json",
+      "sha256": "69294eb64338a0e9742cce1d985eb5cd05c2442232025cde10a18e996a9a6ce6",
+      "sourceRelativePath": "source.json",
+      "bytes": 1463
+    },
+    {
+      "path": "before-tests.txt",
+      "sha256": "46a5ff7a588193d025a25857b1f853cbeef5fd5d766495a7b9672568f9d8ce4b",
+      "sourceRelativePath": "existing-tests.txt",
+      "bytes": 3259
+    }
+  ]
+}
