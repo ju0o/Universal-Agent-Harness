@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-27T06:06:43.291Z",
+  "provider": "codex",
+  "kind": "ACTUAL_PROVIDER_SESSION_RESUME",
+  "status": "PASS",
+  "runs": [
+    {
+      "resumed": false,
+      "exitCode": 0,
+      "reason": "exit",
+      "allExited": true,
+      "durationMs": 27887,
+      "session": "01a21b9c-95fc-74e3-9d4f-a0c504cff713",
+      "completed": true,
+      "failed": false,
+      "memoryMatched": null,
+      "stderr": "WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"F:\\\\Universal-Agent-Harness\\\\.qa\\\\stabilization\\\\sessions\\\\codex-kyfFAV\\\\home\\\\\" (codex_home: AbsolutePathBuf(\"F:\\\\Universal-Agent-Harness\\\\.qa\\\\stabilization\\\\sessions\\\\codex-kyfFAV\\\\home\"))\n"
+    },
+    {
+      "resumed": true,
+      "exitCode": 0,
+      "reason": "exit",
+      "allExited": true,
+      "durationMs": 9791,
+      "session": "01a21b9c-95fc-74e3-9d4f-a0c504cff713",
+      "completed": true,
+      "failed": false,
+      "memoryMatched": true,
+      "stderr": "WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"F:\\\\Universal-Agent-Harness\\\\.qa\\\\stabilization\\\\sessions\\\\codex-kyfFAV\\\\home\\\\\" (codex_home: AbsolutePathBuf(\"F:\\\\Universal-Agent-Harness\\\\.qa\\\\stabilization\\\\sessions\\\\codex-kyfFAV\\\\home\"))\n"
+    }
+  ],
+  "cleanup": {
+    "ownedAuthRemoved": true,
+    "originalUnchanged": true
+  },
+  "scope": "only newly created synthetic session in isolated home; no private sessions accessed"
+}

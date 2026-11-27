@@ -1,0 +1,388 @@
+{
+  "at": "2026-11-27T06:19:19.458Z",
+  "rows": [
+    {
+      "provider": "codex",
+      "status": "PASS",
+      "before": {
+        "freePhysicalRamBytes": 12432723968,
+        "totalPhysicalRamBytes": 34270134272,
+        "cpuTimes": [
+          {
+            "user": 8096375,
+            "nice": 0,
+            "sys": 8215015,
+            "idle": 51526125,
+            "irq": 1149375
+          },
+          {
+            "user": 6079421,
+            "nice": 0,
+            "sys": 4559265,
+            "idle": 57198750,
+            "irq": 173578
+          },
+          {
+            "user": 11218078,
+            "nice": 0,
+            "sys": 7266796,
+            "idle": 49352562,
+            "irq": 295015
+          },
+          {
+            "user": 5966156,
+            "nice": 0,
+            "sys": 4194484,
+            "idle": 57676796,
+            "irq": 143062
+          },
+          {
+            "user": 8644796,
+            "nice": 0,
+            "sys": 6507750,
+            "idle": 52684890,
+            "irq": 273218
+          },
+          {
+            "user": 5825203,
+            "nice": 0,
+            "sys": 4638171,
+            "idle": 57374062,
+            "irq": 141890
+          },
+          {
+            "user": 9185046,
+            "nice": 0,
+            "sys": 6932671,
+            "idle": 51719718,
+            "irq": 289375
+          },
+          {
+            "user": 6753640,
+            "nice": 0,
+            "sys": 5125765,
+            "idle": 55958031,
+            "irq": 155750
+          },
+          {
+            "user": 8125671,
+            "nice": 0,
+            "sys": 6471546,
+            "idle": 53240218,
+            "irq": 275984
+          },
+          {
+            "user": 5758593,
+            "nice": 0,
+            "sys": 4742578,
+            "idle": 57336265,
+            "irq": 145312
+          },
+          {
+            "user": 10344468,
+            "nice": 0,
+            "sys": 7227546,
+            "idle": 50265421,
+            "irq": 245296
+          },
+          {
+            "user": 6948781,
+            "nice": 0,
+            "sys": 5816890,
+            "idle": 55071765,
+            "irq": 149890
+          }
+        ]
+      },
+      "after": {
+        "freePhysicalRamBytes": 12369928192,
+        "totalPhysicalRamBytes": 34270134272,
+        "cpuTimes": [
+          {
+            "user": 8098156,
+            "nice": 0,
+            "sys": 8217250,
+            "idle": 51533984,
+            "irq": 1149671
+          },
+          {
+            "user": 6081156,
+            "nice": 0,
+            "sys": 4560296,
+            "idle": 57207859,
+            "irq": 173625
+          },
+          {
+            "user": 11220625,
+            "nice": 0,
+            "sys": 7268656,
+            "idle": 49360046,
+            "irq": 295062
+          },
+          {
+            "user": 5967515,
+            "nice": 0,
+            "sys": 4195656,
+            "idle": 57686140,
+            "irq": 143078
+          },
+          {
+            "user": 8646812,
+            "nice": 0,
+            "sys": 6509234,
+            "idle": 52693265,
+            "irq": 273250
+          },
+          {
+            "user": 5827031,
+            "nice": 0,
+            "sys": 4639375,
+            "idle": 57382906,
+            "irq": 141921
+          },
+          {
+            "user": 9187328,
+            "nice": 0,
+            "sys": 6934250,
+            "idle": 51727750,
+            "irq": 289406
+          },
+          {
+            "user": 6755781,
+            "nice": 0,
+            "sys": 5127093,
+            "idle": 55966437,
+            "irq": 155765
+          },
+          {
+            "user": 8127843,
+            "nice": 0,
+            "sys": 6473000,
+            "idle": 53248484,
+            "irq": 276000
+          },
+          {
+            "user": 5760390,
+            "nice": 0,
+            "sys": 4743703,
+            "idle": 57345218,
+            "irq": 145375
+          },
+          {
+            "user": 10347046,
+            "nice": 0,
+            "sys": 7229250,
+            "idle": 50273015,
+            "irq": 245359
+          },
+          {
+            "user": 6950656,
+            "nice": 0,
+            "sys": 5817968,
+            "idle": 55080703,
+            "irq": 149890
+          }
+        ]
+      },
+      "wallMs": 11884,
+      "cpuMs": 1953.125,
+      "peakJobCommittedBytes": 111906816,
+      "totalProcesses": 14,
+      "allExited": true,
+      "remaining": 0
+    },
+    {
+      "provider": "claude",
+      "status": "PASS",
+      "before": {
+        "freePhysicalRamBytes": 12370284544,
+        "totalPhysicalRamBytes": 34270134272,
+        "cpuTimes": [
+          {
+            "user": 8098156,
+            "nice": 0,
+            "sys": 8217250,
+            "idle": 51534000,
+            "irq": 1149671
+          },
+          {
+            "user": 6081156,
+            "nice": 0,
+            "sys": 4560296,
+            "idle": 57207875,
+            "irq": 173625
+          },
+          {
+            "user": 11220625,
+            "nice": 0,
+            "sys": 7268656,
+            "idle": 49360046,
+            "irq": 295062
+          },
+          {
+            "user": 5967515,
+            "nice": 0,
+            "sys": 4195656,
+            "idle": 57686156,
+            "irq": 143078
+          },
+          {
+            "user": 8646812,
+            "nice": 0,
+            "sys": 6509234,
+            "idle": 52693281,
+            "irq": 273250
+          },
+          {
+            "user": 5827031,
+            "nice": 0,
+            "sys": 4639375,
+            "idle": 57382921,
+            "irq": 141921
+          },
+          {
+            "user": 9187328,
+            "nice": 0,
+            "sys": 6934250,
+            "idle": 51727750,
+            "irq": 289406
+          },
+          {
+            "user": 6755781,
+            "nice": 0,
+            "sys": 5127093,
+            "idle": 55966453,
+            "irq": 155765
+          },
+          {
+            "user": 8127843,
+            "nice": 0,
+            "sys": 6473000,
+            "idle": 53248484,
+            "irq": 276000
+          },
+          {
+            "user": 5760390,
+            "nice": 0,
+            "sys": 4743703,
+            "idle": 57345234,
+            "irq": 145375
+          },
+          {
+            "user": 10347046,
+            "nice": 0,
+            "sys": 7229250,
+            "idle": 50273031,
+            "irq": 245359
+          },
+          {
+            "user": 6950656,
+            "nice": 0,
+            "sys": 5817968,
+            "idle": 55080703,
+            "irq": 149890
+          }
+        ]
+      },
+      "after": {
+        "freePhysicalRamBytes": 12403036160,
+        "totalPhysicalRamBytes": 34270134272,
+        "cpuTimes": [
+          {
+            "user": 8098796,
+            "nice": 0,
+            "sys": 8218031,
+            "idle": 51536171,
+            "irq": 1149906
+          },
+          {
+            "user": 6081625,
+            "nice": 0,
+            "sys": 4560593,
+            "idle": 57210703,
+            "irq": 173656
+          },
+          {
+            "user": 11221421,
+            "nice": 0,
+            "sys": 7269015,
+            "idle": 49362484,
+            "irq": 295062
+          },
+          {
+            "user": 5968125,
+            "nice": 0,
+            "sys": 4195921,
+            "idle": 57688875,
+            "irq": 143093
+          },
+          {
+            "user": 8647375,
+            "nice": 0,
+            "sys": 6509593,
+            "idle": 52695953,
+            "irq": 273265
+          },
+          {
+            "user": 5827531,
+            "nice": 0,
+            "sys": 4639687,
+            "idle": 57385703,
+            "irq": 141921
+          },
+          {
+            "user": 9187859,
+            "nice": 0,
+            "sys": 6934734,
+            "idle": 51730328,
+            "irq": 289421
+          },
+          {
+            "user": 6756343,
+            "nice": 0,
+            "sys": 5127406,
+            "idle": 55969171,
+            "irq": 155765
+          },
+          {
+            "user": 8128281,
+            "nice": 0,
+            "sys": 6473375,
+            "idle": 53251265,
+            "irq": 276015
+          },
+          {
+            "user": 5760859,
+            "nice": 0,
+            "sys": 4743921,
+            "idle": 57348140,
+            "irq": 145375
+          },
+          {
+            "user": 10347593,
+            "nice": 0,
+            "sys": 7229656,
+            "idle": 50275671,
+            "irq": 245375
+          },
+          {
+            "user": 6951109,
+            "nice": 0,
+            "sys": 5818406,
+            "idle": 55083406,
+            "irq": 149890
+          }
+        ]
+      },
+      "wallMs": 3586,
+      "cpuMs": 1671.875,
+      "peakJobCommittedBytes": 403156992,
+      "totalProcesses": 31,
+      "allExited": true,
+      "remaining": 0
+    }
+  ],
+  "scope": "one actual no-tool model response per provider, sequential; Job CPU and committed memory include descendants but exclude native supervisor; physical RAM/CPU snapshots include unrelated machine activity",
+  "orcaComparison": "NOT_MEASURED: no matched Orca scenario",
+  "additionalUserInstructions": 0
+}

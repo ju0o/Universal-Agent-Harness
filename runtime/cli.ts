@@ -11,6 +11,7 @@ import { resolveExecutable } from './providers.js';
 import { reconcileJobs } from './managed-process.js';
 import {workers,projectOverview,projectTree,workerLogs} from './inspection.js';
 import {runIsolated} from './isolated-run.js';
+import {deliveryStatus} from './delivery.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -27,6 +28,7 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   github-sync <config.json>        reconcile durable outbox for allowlisted test targets
   status [project]                states plus pending human decisions
   projects                        overview with active/waiting counts
+  delivery [task]                 implementation/verification distinct from merge/deployment
   workers [project] [query]        executions, roles, sessions and owned processes
   tree <project>                  Controller/task/execution relationships
   session <query>                 search sessions and print safe log access
@@ -44,7 +46,9 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   doctor                         read-only installed CLI versions
   demo                           NEW isolated mock project, QA failure + automatic relay
 Ctrl+C drains current workers and stops assigning new work. No global installation/service.
-Default run remains mock. run-isolated requires an explicit test profile; SSH is unverified on remote PCs.`);return;}
+Default run remains mock. run-isolated requires an explicit test profile.
+SSH transport/cleanup was tested on ASUS/Linux and Mac with mock workers; remote AI execution remains unverified.
+Provider session resume probes are separate from task pause/resume and ordinary ephemeral role runs.`);return;}
   if(command==='doctor') {
     const runner=new ProcessRunner();
     print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
@@ -56,6 +60,7 @@ Default run remains mock. run-isolated requires an explicit test profile; SSH is
     else if(command==='task-add') {need(1);store.add(JSON.parse(readFileSync(args[0],'utf8')));print({added:true});}
     else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
     else if(command==='projects')print(projectOverview(store));
+    else if(command==='delivery')print(args[0]?deliveryStatus(store,args[0]):store.tasks().map(t=>deliveryStatus(store,t.id)));
     else if(command==='workers')print(workers(store,args[0],args[1]));
     else if(command==='tree'){need(1);print(projectTree(store,args[0]));}
     else if(command==='session'){need(1);print(workers(store,undefined,args[0]));}

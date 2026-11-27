@@ -19,6 +19,7 @@ public static class UahJob {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr CreateJobObject(IntPtr sa,string name);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job,int type,ref Extended data,int length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job,int type,out Accounting data,int length,IntPtr returned);
+  [DllImport("kernel32.dll", SetLastError=true, EntryPoint="QueryInformationJobObject")] static extern bool QueryExtendedJob(IntPtr job,int type,out Extended data,int length,IntPtr returned);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool TerminateJobObject(IntPtr job,uint code);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool TerminateProcess(IntPtr process,uint code);
@@ -28,7 +29,7 @@ public static class UahJob {
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr CreateFile(string name,uint access,uint share,ref Security sa,uint create,uint flags,IntPtr template);
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool CreateProcess(string app,StringBuilder command,IntPtr processSecurity,IntPtr threadSecurity,bool inherit,uint flags,IntPtr env,string cwd,ref Startup startup,out Info info);
-  public sealed class Result { public string token {get;set;} public uint pid {get;set;} public int exitCode {get;set;} public string reason {get;set;} public bool allExited {get;set;} public uint remaining {get;set;} public string error {get;set;} }
+  public sealed class Result { public string token {get;set;} public uint pid {get;set;} public int exitCode {get;set;} public string reason {get;set;} public bool allExited {get;set;} public uint remaining {get;set;} public string error {get;set;} public double? cpuMs {get;set;} public ulong? peakJobCommittedBytes {get;set;} public long? wallMs {get;set;} public uint? totalProcesses {get;set;} }
   static string Quote(string value) {
     var s=new StringBuilder("\""); int slashes=0;
     foreach(char c in value) { if(c=='\\'){slashes++;continue;} if(c=='\"'){s.Append('\\',slashes*2+1);s.Append(c);}else{s.Append('\\',slashes);s.Append(c);}slashes=0; }
@@ -73,6 +74,9 @@ public static class UahJob {
       if(result.reason=="exit"&&new FileInfo(Path.Combine(dir,"stdout.txt")).Length+new FileInfo(Path.Combine(dir,"stderr.txt")).Length>limit)result.reason="output_limit";
       Check(TerminateJobObject(job,1)); // includes descendants surviving a normal root exit
       for(int i=0;i<200;i++){Accounting accounting;Check(QueryInformationJobObject(job,1,out accounting,Marshal.SizeOf<Accounting>(),IntPtr.Zero));result.remaining=accounting.active;if(accounting.active==0){result.allExited=true;break;}Thread.Sleep(25);}
+      result.wallMs=watch.ElapsedMilliseconds;
+      Accounting totals;if(QueryInformationJobObject(job,1,out totals,Marshal.SizeOf<Accounting>(),IntPtr.Zero)){result.cpuMs=(totals.a+totals.b)/10000.0;result.totalProcesses=totals.total;}
+      Extended peak;if(QueryExtendedJob(job,9,out peak,Marshal.SizeOf<Extended>(),IntPtr.Zero))result.peakJobCommittedBytes=peak.peakJob.ToUInt64();
     } catch(Exception ex){result.error=ex.GetType().Name+": "+ex.Message;if(child.process==IntPtr.Zero)result.allExited=true;}
     finally {
       if(child.process!=IntPtr.Zero&&!result.allExited)TerminateProcess(child.process,1); // suspended/failed assignment also cannot escape

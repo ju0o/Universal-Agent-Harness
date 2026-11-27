@@ -1,0 +1,58 @@
+{
+  "at": "2026-11-27T06:34:46.827Z",
+  "legacy": [
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.idx",
+      "status": "PRESERVED_BY_USER",
+      "unchanged": true,
+      "retryAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.pack",
+      "status": "PRESERVED_BY_USER",
+      "unchanged": true,
+      "retryAttempted": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.rev",
+      "status": "PRESERVED_BY_USER",
+      "unchanged": true,
+      "retryAttempted": false
+    }
+  ],
+  "jobProofs": 21,
+  "allJobProofsReleased": true,
+  "ownedJobHostCount": 0,
+  "authFileCount": 0,
+  "regressionFiles": [
+    {
+      "path": "evals/core.test.ts",
+      "unchanged": true
+    },
+    {
+      "path": "evals/followup.test.ts",
+      "unchanged": true
+    },
+    {
+      "path": "evals/managed.test.ts",
+      "unchanged": true
+    },
+    {
+      "path": "evals/integration.test.ts",
+      "unchanged": true
+    }
+  ],
+  "secretLikePaths": [],
+  "secretScanScope": "specific credential formats in review source/evidence; heuristic, not a security approval",
+  "worktrees": "worktree F:/Universal-Agent-Harness\nHEAD 1a20b7180889b1348471e35ee1cf1deb5e521f88\nbranch refs/heads/followup/stabilization-20261127",
+  "fixtureUncommittedChangesPreserved": "?? AGENTS.md\n?? app.js\n?? package.json\n",
+  "fixtureLinkedWorktreesCreated": 0,
+  "remoteCleanup": "See remote-workers.json; both isolated directories removed",
+  "browserCleanup": {
+    "status": "BLOCKED",
+    "ownedTabId": "771507219",
+    "url": "https://github.com/ju0o/uah-integration-test-20261127/pull/4",
+    "reason": "supported Chrome close returned Debugger unattached; two later owned tabs closed; no browser process killed"
+  },
+  "dataRetention": "synthetic session/probe files and uncommitted fixture retained under ignored .qa/stabilization for review; no global or unrelated sessions exported"
+}

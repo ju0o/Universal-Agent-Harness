@@ -1,0 +1,9 @@
+
+> universal-agent-harness@0.1.0 test
+> npm run build && node --test --test-concurrency=1 dist/evals/*.test.js
+
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+evals/stabilization.test.ts(3,66): error TS6133: 'mkdirSync' is declared but its value is never read.

@@ -1,0 +1,449 @@
+
+> universal-agent-harness@0.1.0 test
+> npm run build && node --test --test-concurrency=1 dist/evals/*.test.js
+
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Windows containment host built locally (offline package sources).
+TAP version 13
+# (node:46328) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: canonical issue unique across projects
+ok 1 - canonical issue unique across projects
+  ---
+  duration_ms: 23.8574
+  type: 'test'
+  ...
+# Subtest: controller fencing and project slots
+ok 2 - controller fencing and project slots
+  ---
+  duration_ms: 18.5089
+  type: 'test'
+  ...
+# Subtest: global slots and priorities
+ok 3 - global slots and priorities
+  ---
+  duration_ms: 20.0253
+  type: 'test'
+  ...
+# Subtest: two SQLite connections cannot claim same issue
+ok 4 - two SQLite connections cannot claim same issue
+  ---
+  duration_ms: 31.2429
+  type: 'test'
+  ...
+# Subtest: durable result acknowledgement, replay, conflicting replay
+ok 5 - durable result acknowledgement, replay, conflicting replay
+  ---
+  duration_ms: 24.846
+  type: 'test'
+  ...
+# Subtest: expired result fenced; expired work not reassigned automatically
+ok 6 - expired result fenced; expired work not reassigned automatically
+  ---
+  duration_ms: 20.993
+  type: 'test'
+  ...
+# Subtest: heartbeat cannot revive expired lease
+ok 7 - heartbeat cannot revive expired lease
+  ---
+  duration_ms: 15.949
+  type: 'test'
+  ...
+# Subtest: cleanup is mandatory before next stage and completion
+ok 8 - cleanup is mandatory before next stage and completion
+  ---
+  duration_ms: 20.5235
+  type: 'test'
+  ...
+# Subtest: budget charged when usage unknown; no execution over reservation
+ok 9 - budget charged when usage unknown; no execution over reservation
+  ---
+  duration_ms: 18.5055
+  type: 'test'
+  ...
+# Subtest: repeated QA failure escalates after builder success without infinite retry
+ok 10 - repeated QA failure escalates after builder success without infinite retry
+  ---
+  duration_ms: 34.9803
+  type: 'test'
+  ...
+# Subtest: user pause is not a verification pass, resume is not completion
+ok 11 - user pause is not a verification pass, resume is not completion
+  ---
+  duration_ms: 19.006
+  type: 'test'
+  ...
+# Subtest: cancel ready task and project pause
+ok 12 - cancel ready task and project pause
+  ---
+  duration_ms: 17.8533
+  type: 'test'
+  ...
+# Subtest: parallel independent tasks, QA repair relay, next dependency automatic
+ok 13 - parallel independent tasks, QA repair relay, next dependency automatic
+  ---
+  duration_ms: 214.7738
+  type: 'test'
+  ...
+# Subtest: human waiting leaves other task progressing and decision audit retained
+ok 14 - human waiting leaves other task progressing and decision audit retained
+  ---
+  duration_ms: 141.5433
+  type: 'test'
+  ...
+# Subtest: controller restart recovers persistent queue
+ok 15 - controller restart recovers persistent queue
+  ---
+  duration_ms: 83.0307
+  type: 'test'
+  ...
+# Subtest: real provider is gated without affecting mock work
+ok 16 - real provider is gated without affecting mock work
+  ---
+  duration_ms: 84.3282
+  type: 'test'
+  ...
+# Subtest: evaluator cannot pass without evidence
+ok 17 - evaluator cannot pass without evidence
+  ---
+  duration_ms: 24.4845
+  type: 'test'
+  ...
+# Subtest: context project/task isolation, budget, path traversal
+ok 18 - context project/task isolation, budget, path traversal
+  ---
+  duration_ms: 23.3346
+  type: 'test'
+  ...
+# Subtest: unverified memory cannot become a common rule
+ok 19 - unverified memory cannot become a common rule
+  ---
+  duration_ms: 0.262
+  type: 'test'
+  ...
+# Subtest: owned temp cleanup bounded; foreign path and root refused
+ok 20 - owned temp cleanup bounded; foreign path and root refused
+  ---
+  duration_ms: 27.4964
+  type: 'test'
+  ...
+# Subtest: dirty/unpublished git worktree is preserved
+ok 21 - dirty/unpublished git worktree is preserved
+  ---
+  duration_ms: 829.4507
+  type: 'test'
+  ...
+# Subtest: provider arguments remain separate and permissions not bypassed
+ok 22 - provider arguments remain separate and permissions not bypassed
+  ---
+  duration_ms: 0.8027
+  type: 'test'
+  ...
+# Subtest: three provider event formats parse without invented cost
+ok 23 - three provider event formats parse without invented cost
+  ---
+  duration_ms: 1.7879
+  type: 'test'
+  ...
+# Subtest: real child launch, argument literal, timeout and handle cleanup
+ok 24 - real child launch, argument literal, timeout and handle cleanup
+  ---
+  duration_ms: 240.9008
+  type: 'test'
+  ...
+# Subtest: process stdout bound enforced
+ok 25 - process stdout bound enforced
+  ---
+  duration_ms: 110.1829
+  type: 'test'
+  ...
+# Subtest: GitHub write deny default and explicit test allowlist
+ok 26 - GitHub write deny default and explicit test allowlist
+  ---
+  duration_ms: 15.9956
+  type: 'test'
+  ...
+# Subtest: GitHub offline reconnect and duplicate prevention
+ok 27 - GitHub offline reconnect and duplicate prevention
+  ---
+  duration_ms: 22.2277
+  type: 'test'
+  ...
+# Subtest: GitHub ambiguous response reconciles without blind recreate
+ok 28 - GitHub ambiguous response reconciles without blind recreate
+  ---
+  duration_ms: 23.3625
+  type: 'test'
+  ...
+# Subtest: GitHub PR and card mock contracts; mismatched board refused
+ok 29 - GitHub PR and card mock contracts; mismatched board refused
+  ---
+  duration_ms: 24.7951
+  type: 'test'
+  ...
+# Subtest: visual evidence needs before/after conditions and remote URLs
+ok 30 - visual evidence needs before/after conditions and remote URLs
+  ---
+  duration_ms: 0.3538
+  type: 'test'
+  ...
+# Subtest: real local worker process runs the structured protocol
+ok 31 - real local worker process runs the structured protocol
+  ---
+  duration_ms: 503.3814
+  type: 'test'
+  ...
+# Subtest: SSH protocol pins host, rejects command injection, does not bypass host key checking
+ok 32 - SSH protocol pins host, rejects command injection, does not bypass host key checking
+  ---
+  duration_ms: 0.4923
+  type: 'test'
+  ...
+# Subtest: case variants cannot duplicate a GitHub issue
+ok 33 - case variants cannot duplicate a GitHub issue
+  ---
+  duration_ms: 19.3414
+  type: 'test'
+  ...
+# Subtest: insufficient reservation becomes visible human decision
+ok 34 - insufficient reservation becomes visible human decision
+  ---
+  duration_ms: 19.6379
+  type: 'test'
+  ...
+# Subtest: controller loads only selected task context and previous handoff
+ok 35 - controller loads only selected task context and previous handoff
+  ---
+  duration_ms: 92.2911
+  type: 'test'
+  ...
+# Subtest: controller transitions enqueue only latest board status and repair drift
+ok 36 - controller transitions enqueue only latest board status and repair drift
+  ---
+  duration_ms: 96.0754
+  type: 'test'
+  ...
+# Subtest: simultaneous outbox flush serializes creation
+ok 37 - simultaneous outbox flush serializes creation
+  ---
+  duration_ms: 17.8609
+  type: 'test'
+  ...
+# Subtest: real transport also denies writes by default before invoking gh
+ok 38 - real transport also denies writes by default before invoking gh
+  ---
+  duration_ms: 0.4477
+  type: 'test'
+  ...
+# (node:45668) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all provider handoffs enforce assignment and use actual telemetry, not model cost
+ok 39 - all provider handoffs enforce assignment and use actual telemetry, not model cost
+  ---
+  duration_ms: 25.7592
+  type: 'test'
+  ...
+# Subtest: tool-only OpenCode output and malformed or failed completion cannot pass
+ok 40 - tool-only OpenCode output and malformed or failed completion cannot pass
+  ---
+  duration_ms: 18.8075
+  type: 'test'
+  ...
+# Subtest: OpenCode preceding commentary does not corrupt final message handoff
+ok 41 - OpenCode preceding commentary does not corrupt final message handoff
+  ---
+  duration_ms: 16.4695
+  type: 'test'
+  ...
+# Subtest: real worker classifies authentication, timeout, cleanup and protocol failures
+ok 42 - real worker classifies authentication, timeout, cleanup and protocol failures
+  ---
+  duration_ms: 43.7897
+  type: 'test'
+  ...
+# Subtest: setting provider opt-in alone never turns default mock into a real pass
+ok 43 - setting provider opt-in alone never turns default mock into a real pass
+  ---
+  duration_ms: 22.38
+  type: 'test'
+  ...
+# Subtest: two projects run in parallel, slots respected, contexts isolated, human wait local
+ok 44 - two projects run in parallel, slots respected, contexts isolated, human wait local
+  ---
+  duration_ms: 388.8822
+  type: 'test'
+  ...
+# Subtest: old controller heartbeat cannot extend a replacement worker lease
+ok 45 - old controller heartbeat cannot extend a replacement worker lease
+  ---
+  duration_ms: 1128.5979
+  type: 'test'
+  ...
+# Subtest: actual Git clean reviewed worktree returns its slot and keeps branch commit
+ok 46 - actual Git clean reviewed worktree returns its slot and keeps branch commit
+  ---
+  duration_ms: 1035.4009
+  type: 'test'
+  ...
+# Subtest: logical issue and PR identities prevent new-key duplicate creation
+ok 47 - logical issue and PR identities prevent new-key duplicate creation
+  ---
+  duration_ms: 21.2743
+  type: 'test'
+  ...
+# Subtest: card lost response with no remote effect retries and repairs state
+ok 48 - card lost response with no remote effect retries and repairs state
+  ---
+  duration_ms: 25.2555
+  type: 'test'
+  ...
+# Subtest: uncertain Issue creation never blindly retries without remote proof
+ok 49 - uncertain Issue creation never blindly retries without remote proof
+  ---
+  duration_ms: 18.4981
+  type: 'test'
+  ...
+# Subtest: late error cannot resurrect superseded card state
+ok 50 - late error cannot resurrect superseded card state
+  ---
+  duration_ms: 17.152
+  type: 'test'
+  ...
+# Subtest: sync lease stolen during network read prevents stale writer mutation
+ok 51 - sync lease stolen during network read prevents stale writer mutation
+  ---
+  duration_ms: 16.836
+  type: 'test'
+  ...
+# (node:40584) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: custom fields are independently superseded and reconciled alongside Status
+ok 52 - custom fields are independently superseded and reconciled alongside Status
+  ---
+  duration_ms: 30.859
+  type: 'test'
+  ...
+# Subtest: custom field authorization never expands beyond approved repo and board
+ok 53 - custom field authorization never expands beyond approved repo and board
+  ---
+  duration_ms: 0.4029
+  type: 'test'
+  ...
+# Subtest: inspection shows task ownership, sequential predecessors, project scope and decisions
+ok 54 - inspection shows task ownership, sequential predecessors, project scope and decisions
+  ---
+  duration_ms: 79.0786
+  type: 'test'
+  ...
+# Subtest: running provider session and log access use owned markers; foreign log rejected
+ok 55 - running provider session and log access use owned markers; foreign log rejected
+  ---
+  duration_ms: 29.9697
+  type: 'test'
+  ...
+# Subtest: CLI project/tree/worker/session/board entry points work on isolated state
+ok 56 - CLI project/tree/worker/session/board entry points work on isolated state
+  ---
+  duration_ms: 846.6582
+  type: 'test'
+  ...
+# Subtest: isolated runner rejects production mode, expired credentials and workspace mismatch without launch
+ok 57 - isolated runner rejects production mode, expired credentials and workspace mismatch without launch
+  ---
+  duration_ms: 32.932
+  type: 'test'
+  ...
+# Subtest: isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers
+ok 58 - isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers
+  ---
+  duration_ms: 41.5151
+  type: 'test'
+  ...
+# (node:39560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Windows suspended launch, literal argv, normal exit and descendants reclaimed
+ok 59 - Windows suspended launch, literal argv, normal exit and descendants reclaimed
+  ---
+  duration_ms: 328.2146
+  type: 'test'
+  ...
+# Subtest: Windows timeout and cancellation terminate entire owned job
+ok 60 - Windows timeout and cancellation terminate entire owned job
+  ---
+  duration_ms: 626.6413
+  type: 'test'
+  ...
+# Subtest: Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced
+ok 61 - Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced
+  ---
+  duration_ms: 421.9944
+  type: 'test'
+  ...
+# Subtest: Windows job output limit is enforced
+ok 62 - Windows job output limit is enforced
+  ---
+  duration_ms: 253.0811
+  type: 'test'
+  ...
+# Subtest: Windows already cancelled job never starts target; fast exit still enforces output cap
+ok 63 - Windows already cancelled job never starts target; fast exit still enforces output cap
+  ---
+  duration_ms: 390.2032
+  type: 'test'
+  ...
+# Subtest: actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup
+ok 64 - actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup
+  ---
+  duration_ms: 1738.8578
+  type: 'test'
+  ...
+# (node:42064) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: human answer reaches resumed role automatically in the same bounded Controller run
+ok 65 - human answer reaches resumed role automatically in the same bounded Controller run
+  ---
+  duration_ms: 237.8259
+  type: 'test'
+  ...
+# Subtest: decision waiting has a finite deadline and never changes budgets
+ok 66 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 50.9258
+  type: 'test'
+  ...
+# Subtest: resumption is explicit and isolated; untrusted session arguments are rejected
+ok 67 - resumption is explicit and isolated; untrusted session arguments are rejected
+  ---
+  duration_ms: 0.7799
+  type: 'test'
+  ...
+# Subtest: Codex auth cache excludes refresh tokens, rejects expiry/overwrite, and is removed
+ok 68 - Codex auth cache excludes refresh tokens, rejects expiry/overwrite, and is removed
+  ---
+  duration_ms: 34.1763
+  type: 'test'
+  ...
+# Subtest: implementation and latest verification do not imply merge or deployment
+ok 69 - implementation and latest verification do not imply merge or deployment
+  ---
+  duration_ms: 92.2945
+  type: 'test'
+  ...
+# Subtest: actual Windows job metrics include owned child CPU and committed memory
+ok 70 - actual Windows job metrics include owned child CPU and committed memory
+  ---
+  duration_ms: 481.9734
+  type: 'test'
+  ...
+1..70
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11904.9232

@@ -1,0 +1,50 @@
+{
+  "status": "PARTIAL_CAUSE_IDENTIFIED",
+  "files": [
+    "C:/Users/user/.codex/config.toml",
+    "C:/Users/user/AppData/Roaming/orca/codex-runtime-home/home/config.toml"
+  ],
+  "confirmedBackupToCurrentChanges": [
+    {
+      "key": "projects.<tarpon-workspace>.trust_level",
+      "before": "trusted",
+      "after": null,
+      "firstObservedWriteUtc": "2026-11-27T04:40:52Z",
+      "classification": "real project trust setting, not usage counter"
+    },
+    {
+      "key": "desktop.conversationDetailMode",
+      "before": "STEPS_PROSE",
+      "after": "STEPS_COMMANDS",
+      "userFileWriteUtc": "2026-11-27T06:16:37Z",
+      "runtimeFileWriteUtc": "2026-11-27T06:17:32Z",
+      "classification": "real desktop configuration, not usage counter",
+      "writer": "not established"
+    }
+  ],
+  "trustCause": {
+    "inference": "Orca tarpon workspace closure correlates with trust removal; no process-level file-write audit",
+    "daemonLog": "C:/Users/user/AppData/Roaming/orca/logs/daemon.log",
+    "observedExitUtc": "2026-11-27T04:40:52.028Z",
+    "observedCause": "operator_close",
+    "sourceFile": "C:\\Users\\user\\AppData\\Local\\Programs\\orca\\resources\\app.asar.unpacked\\out\\main\\chunks\\hook-trust-promotion-BYJHVEI6.js",
+    "sourceSha256": "8eb7ef8ef78d6cb29eae93e2b0b31d1d23d7ed65e47c57ddb9fa0fed4f16d555",
+    "sourceObservation": "installed bundle has project trust add/remove functions and config write with .bak; observed removal path matches closed workspace"
+  },
+  "scopeLimits": [
+    "earliest baseline-to-04:25 difference cannot be reconstructed from available backup",
+    "backup-to-current diff has no model, approval or sandbox differences",
+    "desktop UI value changed during this turn; writer and full impact not proved",
+    "no config restore attempted; harness scripts do not write original configs"
+  ],
+  "possibleImpact": [
+    "reopening the removed workspace may require trust confirmation",
+    "desktop conversation detail presentation differs; no claim this is only cosmetic"
+  ],
+  "relatedPrimaryUserReports": [
+    {
+      "url": "https://github.com/openai/codex/issues/40236",
+      "use": "first-hand report of desktop rewriting this enum; not proof of cause on this computer"
+    }
+  ]
+}

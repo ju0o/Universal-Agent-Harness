@@ -36,7 +36,15 @@ $snapshot | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $priva
 if ($Phase -eq 'after') {
   $beforePath = if ($BaselineFile) { $BaselineFile } else { Join-Path $privateRoot 'environment-before.json' }
   $before = Get-Content -LiteralPath $beforePath -Raw | ConvertFrom-Json -AsHashtable
-  $comparison = foreach ($key in $snapshot.Keys) { [pscustomobject]@{ category=$key; unchanged=(($snapshot[$key]|ConvertTo-Json -Compress) -eq ($before[$key]|ConvertTo-Json -Compress)) } }
+  # Hashtable property order is not content. Compare both directory count and digest.
+  $comparison = foreach ($key in $snapshot.Keys) {
+    $currentValue = $snapshot[$key]
+    $beforeValue = $before[$key]
+    $unchanged = if ($currentValue -is [System.Collections.IDictionary]) {
+      ($beforeValue -is [System.Collections.IDictionary]) -and ($currentValue.count -eq $beforeValue.count) -and ($currentValue.sha256 -eq $beforeValue.sha256)
+    } else { $currentValue -eq $beforeValue }
+    [pscustomobject]@{ category=$key; unchanged=$unchanged }
+  }
   [pscustomobject]@{ capturedAt=(Get-Date).ToUniversalTime().ToString('o'); scope='Selected configuration files and skills/hooks/agents/rules trees; content not exported; baseline after read-only discovery'; comparison=@($comparison); allUnchanged=(@($comparison|Where-Object {-not $_.unchanged}).Count -eq 0) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $evidenceRoot 'environment-comparison.json')
   $comparison | Format-Table
 } else { Write-Output "Baseline captured: $($snapshot.Count) categories; no config contents exported." }

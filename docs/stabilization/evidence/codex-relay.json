@@ -1,0 +1,1000 @@
+{
+  "at": "2026-11-27T06:10:57.685Z",
+  "kind": "ACTUAL_CODEX_SUBSCRIPTION_RELAY",
+  "status": "PASS",
+  "trace": [
+    {
+      "task": "codex-a",
+      "role": "planner",
+      "outcome": "pass",
+      "durationMs": 24113,
+      "checks": []
+    },
+    {
+      "task": "codex-a",
+      "role": "builder",
+      "outcome": "pass",
+      "durationMs": 59978,
+      "checks": [
+        {
+          "command": "Get-Content -LiteralPath app.js",
+          "result": "PASS",
+          "artifact": "Saved source contains `exports.sum = (a, b) => a + b;`."
+        },
+        {
+          "command": "Controller-supplied external verifier",
+          "result": "NOT_TESTED",
+          "artifact": "No verifier command was supplied to the Builder."
+        }
+      ]
+    },
+    {
+      "task": "codex-a",
+      "role": "evaluator",
+      "outcome": "fail",
+      "durationMs": 32212,
+      "checks": [
+        {
+          "command": "node immutable-sum-verifier",
+          "result": "FAIL",
+          "artifact": "fixture://sum"
+        }
+      ]
+    },
+    {
+      "task": "codex-a",
+      "role": "builder",
+      "outcome": "pass",
+      "durationMs": 56234,
+      "checks": [
+        {
+          "command": "Get-Content -LiteralPath app.js",
+          "result": "PASS",
+          "artifact": "Confirmed the exported sum returns a+b."
+        }
+      ]
+    },
+    {
+      "task": "codex-a",
+      "role": "evaluator",
+      "outcome": "pass",
+      "durationMs": 16935,
+      "checks": [
+        {
+          "command": "node immutable-sum-verifier",
+          "result": "PASS",
+          "artifact": "fixture://sum"
+        }
+      ]
+    },
+    {
+      "task": "codex-a",
+      "role": "finish",
+      "outcome": "pass",
+      "durationMs": 16986,
+      "checks": [
+        {
+          "command": "node immutable-sum-verifier",
+          "result": "PASS",
+          "artifact": "fixture://sum"
+        }
+      ]
+    },
+    {
+      "task": "codex-next",
+      "role": "planner",
+      "outcome": "pass",
+      "durationMs": 14694,
+      "checks": []
+    },
+    {
+      "task": "codex-next",
+      "role": "builder",
+      "outcome": "pass",
+      "durationMs": 31527,
+      "checks": [
+        {
+          "command": "Get-Content -LiteralPath app.js",
+          "result": "PASS",
+          "artifact": "Source inspection confirmed that app.js already exports sum(a, b) as a + b."
+        }
+      ]
+    },
+    {
+      "task": "codex-next",
+      "role": "evaluator",
+      "outcome": "pass",
+      "durationMs": 18613,
+      "checks": [
+        {
+          "command": "node immutable-sum-verifier",
+          "result": "PASS",
+          "artifact": "fixture://sum"
+        }
+      ]
+    },
+    {
+      "task": "codex-next",
+      "role": "finish",
+      "outcome": "pass",
+      "durationMs": 14611,
+      "checks": [
+        {
+          "command": "node immutable-sum-verifier",
+          "result": "PASS",
+          "artifact": "fixture://sum"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "codex-a",
+      "project": "codex-fixture",
+      "issue": "mock:codex-relay-a",
+      "role": "finish",
+      "state": "done",
+      "provider": "codex",
+      "attempt": 6,
+      "max_attempts": 8,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 1,
+      "spent": 0.3,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run"
+    },
+    {
+      "id": "codex-next",
+      "project": "codex-fixture",
+      "issue": "mock:codex-relay-next",
+      "role": "finish",
+      "state": "done",
+      "provider": "codex",
+      "attempt": 4,
+      "max_attempts": 4,
+      "failures": 0,
+      "last_failure": null,
+      "budget": 1,
+      "spent": 0.2,
+      "reserve": 0,
+      "lease": null,
+      "owner": null,
+      "expires": null,
+      "control": "run"
+    }
+  ],
+  "resources": [
+    {
+      "id": "0da2f2c8-343a-441e-a116-826dea2feca5",
+      "task": "codex-a",
+      "lease": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+      "kind": "temp",
+      "identity": "436f37a3-3d9f-420b-b748-e687ea4a176e",
+      "status": "preserved"
+    },
+    {
+      "id": "09524ff5-b9a2-4360-9e60-3e944942b731",
+      "task": "codex-a",
+      "lease": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+      "kind": "process",
+      "identity": "09524ff5-b9a2-4360-9e60-3e944942b731",
+      "status": "released"
+    },
+    {
+      "id": "d64c1bc6-b845-445e-9096-56b046b249a2",
+      "task": "codex-a",
+      "lease": "38a6e355-56ca-4924-aac1-cbac29790288",
+      "kind": "temp",
+      "identity": "8a333db1-0bf5-4e27-a74c-2a336b5a5787",
+      "status": "preserved"
+    },
+    {
+      "id": "28faeeda-24d7-40c9-a621-0f689de30d12",
+      "task": "codex-a",
+      "lease": "38a6e355-56ca-4924-aac1-cbac29790288",
+      "kind": "process",
+      "identity": "28faeeda-24d7-40c9-a621-0f689de30d12",
+      "status": "released"
+    },
+    {
+      "id": "fa6b0f6e-cec4-498c-bd81-9ee90e59ed9e",
+      "task": "codex-a",
+      "lease": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+      "kind": "process",
+      "identity": "fa6b0f6e-cec4-498c-bd81-9ee90e59ed9e",
+      "status": "released"
+    },
+    {
+      "id": "6ef3422e-8d02-4a32-9ea7-9f7eabc7da01",
+      "task": "codex-a",
+      "lease": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+      "kind": "temp",
+      "identity": "318a48bf-b9e0-44f0-96fe-92ac52c7d54a",
+      "status": "preserved"
+    },
+    {
+      "id": "ec8064f0-3f75-4e5b-84f3-faa732354f47",
+      "task": "codex-a",
+      "lease": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+      "kind": "process",
+      "identity": "ec8064f0-3f75-4e5b-84f3-faa732354f47",
+      "status": "released"
+    },
+    {
+      "id": "6deabce1-6c1a-4523-b5eb-c4696e3696c1",
+      "task": "codex-a",
+      "lease": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+      "kind": "temp",
+      "identity": "a1f4aa84-7531-4ce8-b852-90fd6c8c4ab2",
+      "status": "preserved"
+    },
+    {
+      "id": "90359854-91d8-4955-be1d-4428096f450b",
+      "task": "codex-a",
+      "lease": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+      "kind": "process",
+      "identity": "90359854-91d8-4955-be1d-4428096f450b",
+      "status": "released"
+    },
+    {
+      "id": "2536975e-27fa-44b9-b6ab-2fce2e216b72",
+      "task": "codex-a",
+      "lease": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+      "kind": "process",
+      "identity": "2536975e-27fa-44b9-b6ab-2fce2e216b72",
+      "status": "released"
+    },
+    {
+      "id": "bed4fb7c-3380-4e62-a883-7c814bb3e6c8",
+      "task": "codex-a",
+      "lease": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+      "kind": "temp",
+      "identity": "a61b0cf6-9b19-409e-afd0-4d261f0b4065",
+      "status": "preserved"
+    },
+    {
+      "id": "5163eb75-7d06-46ac-8d0d-3f0e7e24ec9b",
+      "task": "codex-a",
+      "lease": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+      "kind": "process",
+      "identity": "5163eb75-7d06-46ac-8d0d-3f0e7e24ec9b",
+      "status": "released"
+    },
+    {
+      "id": "ab24fc86-2550-4559-b955-73f47142dbab",
+      "task": "codex-a",
+      "lease": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+      "kind": "process",
+      "identity": "ab24fc86-2550-4559-b955-73f47142dbab",
+      "status": "released"
+    },
+    {
+      "id": "3860d170-0391-4243-adcb-250abce2437c",
+      "task": "codex-a",
+      "lease": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+      "kind": "temp",
+      "identity": "3d6516fb-89c1-4894-95d1-5f459f80da57",
+      "status": "preserved"
+    },
+    {
+      "id": "48e9c18b-0bab-4c5c-91c7-e624bab098f7",
+      "task": "codex-a",
+      "lease": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+      "kind": "process",
+      "identity": "48e9c18b-0bab-4c5c-91c7-e624bab098f7",
+      "status": "released"
+    },
+    {
+      "id": "ddfbfbb5-fd33-4bab-bba0-be6963600d3b",
+      "task": "codex-next",
+      "lease": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+      "kind": "temp",
+      "identity": "5e45f1a4-43da-45f2-8321-10c9fcb067f6",
+      "status": "preserved"
+    },
+    {
+      "id": "4be0cb5d-3d06-45e2-bc19-cd5ac782b353",
+      "task": "codex-next",
+      "lease": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+      "kind": "process",
+      "identity": "4be0cb5d-3d06-45e2-bc19-cd5ac782b353",
+      "status": "released"
+    },
+    {
+      "id": "fe08500d-0a21-4cb1-991c-3a0b9779769d",
+      "task": "codex-next",
+      "lease": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+      "kind": "temp",
+      "identity": "deabc6a3-f842-4a13-bc5c-47ce51fc31eb",
+      "status": "preserved"
+    },
+    {
+      "id": "a3448d2f-c71d-4c4b-939f-39694b4f9cc7",
+      "task": "codex-next",
+      "lease": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+      "kind": "process",
+      "identity": "a3448d2f-c71d-4c4b-939f-39694b4f9cc7",
+      "status": "released"
+    },
+    {
+      "id": "50d4c32f-0cb4-4b04-bde7-acf40aaca7a8",
+      "task": "codex-next",
+      "lease": "da014436-5507-45cb-a724-a9c9b4afd620",
+      "kind": "process",
+      "identity": "50d4c32f-0cb4-4b04-bde7-acf40aaca7a8",
+      "status": "released"
+    },
+    {
+      "id": "7293179e-77f0-4210-950b-44e17f932eac",
+      "task": "codex-next",
+      "lease": "da014436-5507-45cb-a724-a9c9b4afd620",
+      "kind": "temp",
+      "identity": "c124d8ed-2a57-4bd1-baf2-fec7c01a72e5",
+      "status": "preserved"
+    },
+    {
+      "id": "e324b3cf-e1a1-4534-8d84-8afe40dfa327",
+      "task": "codex-next",
+      "lease": "da014436-5507-45cb-a724-a9c9b4afd620",
+      "kind": "process",
+      "identity": "e324b3cf-e1a1-4534-8d84-8afe40dfa327",
+      "status": "released"
+    },
+    {
+      "id": "45d8b512-93de-4d0d-822d-c20aaadd5dc6",
+      "task": "codex-next",
+      "lease": "2b2d754b-1650-429e-ad76-fe0bc03c3b00",
+      "kind": "process",
+      "identity": "45d8b512-93de-4d0d-822d-c20aaadd5dc6",
+      "status": "released"
+    },
+    {
+      "id": "22105a32-e388-4c6a-8ed1-fd04d25ac309",
+      "task": "codex-next",
+      "lease": "2b2d754b-1650-429e-ad76-fe0bc03c3b00",
+      "kind": "temp",
+      "identity": "299d9cfb-8eb5-4c81-9c02-89f00b86bc46",
+      "status": "preserved"
+    },
+    {
+      "id": "40b98b54-c5d8-46be-8e8f-e8805395bc1e",
+      "task": "codex-next",
+      "lease": "2b2d754b-1650-429e-ad76-fe0bc03c3b00",
+      "kind": "process",
+      "identity": "40b98b54-c5d8-46be-8e8f-e8805395bc1e",
+      "status": "released"
+    }
+  ],
+  "cleanup": [
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    },
+    {
+      "ownedAuthRemoved": true,
+      "originalUnchanged": true
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "task": "codex-a",
+      "type": "created",
+      "data": "{\"id\":\"codex-a\",\"project\":\"codex-fixture\",\"issue\":\"mock:codex-relay-a\",\"prompt\":\"Test fixture: app.js must export sum(a,b) as addition. Planner plans without editing. Only Builder edits app.js. Evaluator and Finish report the actual external verifier supplied by Controller. Do not install packages or use network. Return the handoff JSON.\",\"provider\":\"codex\",\"maxAttempts\":8,\"budget\":1}",
+      "at": 1795759568561
+    },
+    {
+      "id": 2,
+      "task": "codex-next",
+      "type": "created",
+      "data": "{\"id\":\"codex-next\",\"project\":\"codex-fixture\",\"issue\":\"mock:codex-relay-next\",\"prompt\":\"Test fixture: app.js must export sum(a,b) as addition. Planner plans without editing. Only Builder edits app.js. Evaluator and Finish report the actual external verifier supplied by Controller. Do not install packages or use network. Return the handoff JSON.\",\"provider\":\"codex\",\"dependencies\":[\"codex-a\"],\"maxAttempts\":4,\"budget\":1}",
+      "at": 1795759568651
+    },
+    {
+      "id": 3,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"1f7a050e-4164-43c4-9ec9-c16946efb89c\",\"role\":\"planner\"}",
+      "at": 1795759568805
+    },
+    {
+      "id": 5,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759592988
+    },
+    {
+      "id": 6,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"0da2f2c8-343a-441e-a116-826dea2feca5\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759593064
+    },
+    {
+      "id": 7,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"1f7a050e-4164-43c4-9ec9-c16946efb89c\",\"outcome\":\"pass\"}",
+      "at": 1795759593103
+    },
+    {
+      "id": 8,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+      "at": 1795759593144
+    },
+    {
+      "id": 9,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"38a6e355-56ca-4924-aac1-cbac29790288\",\"role\":\"builder\"}",
+      "at": 1795759593182
+    },
+    {
+      "id": 11,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759652244
+    },
+    {
+      "id": 12,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"d64c1bc6-b845-445e-9096-56b046b249a2\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759652807
+    },
+    {
+      "id": 13,
+      "task": "codex-a",
+      "type": "controlled_fault",
+      "data": "{\"purpose\":\"force actual evaluator fail and builder repair\"}",
+      "at": 1795759653250
+    },
+    {
+      "id": 14,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"38a6e355-56ca-4924-aac1-cbac29790288\",\"outcome\":\"pass\"}",
+      "at": 1795759653278
+    },
+    {
+      "id": 15,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+      "at": 1795759653318
+    },
+    {
+      "id": 16,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"a8c08b42-ba03-454a-9b17-87417d9456d0\",\"role\":\"evaluator\"}",
+      "at": 1795759653358
+    },
+    {
+      "id": 18,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759685543
+    },
+    {
+      "id": 19,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"6ef3422e-8d02-4a32-9ea7-9f7eabc7da01\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759685620
+    },
+    {
+      "id": 20,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"a8c08b42-ba03-454a-9b17-87417d9456d0\",\"outcome\":\"fail\"}",
+      "at": 1795759685648
+    },
+    {
+      "id": 21,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+      "at": 1795759685688
+    },
+    {
+      "id": 22,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"c8ba365f-a25b-4e53-a189-ae71c101186b\",\"role\":\"builder\"}",
+      "at": 1795759685716
+    },
+    {
+      "id": 24,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759741912
+    },
+    {
+      "id": 25,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"6deabce1-6c1a-4523-b5eb-c4696e3696c1\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759741989
+    },
+    {
+      "id": 26,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"c8ba365f-a25b-4e53-a189-ae71c101186b\",\"outcome\":\"pass\"}",
+      "at": 1795759742018
+    },
+    {
+      "id": 27,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+      "at": 1795759742057
+    },
+    {
+      "id": 28,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"fb53d258-b6dd-4b07-affc-466b962e77b5\",\"role\":\"evaluator\"}",
+      "at": 1795759742097
+    },
+    {
+      "id": 30,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759758077
+    },
+    {
+      "id": 31,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"bed4fb7c-3380-4e62-a883-7c814bb3e6c8\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759759039
+    },
+    {
+      "id": 32,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"fb53d258-b6dd-4b07-affc-466b962e77b5\",\"outcome\":\"pass\"}",
+      "at": 1795759759101
+    },
+    {
+      "id": 33,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"finish\"}",
+      "at": 1795759759141
+    },
+    {
+      "id": 34,
+      "task": "codex-a",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"a952cef9-1c64-4093-a7e0-23a4b8edf81f\",\"role\":\"finish\"}",
+      "at": 1795759759180
+    },
+    {
+      "id": 36,
+      "task": "codex-a",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759776127
+    },
+    {
+      "id": 37,
+      "task": "codex-a",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"3860d170-0391-4243-adcb-250abce2437c\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759776205
+    },
+    {
+      "id": 38,
+      "task": "codex-a",
+      "type": "result_stored",
+      "data": "{\"lease\":\"a952cef9-1c64-4093-a7e0-23a4b8edf81f\",\"outcome\":\"pass\"}",
+      "at": 1795759776245
+    },
+    {
+      "id": 39,
+      "task": "codex-a",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"done\",\"role\":\"finish\"}",
+      "at": 1795759776284
+    },
+    {
+      "id": 40,
+      "task": "codex-next",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"ad6e1c3f-083d-48e4-a18d-37b7abb334ca\",\"role\":\"planner\"}",
+      "at": 1795759776335
+    },
+    {
+      "id": 42,
+      "task": "codex-next",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759790942
+    },
+    {
+      "id": 43,
+      "task": "codex-next",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"ddfbfbb5-fd33-4bab-bba0-be6963600d3b\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759791044
+    },
+    {
+      "id": 44,
+      "task": "codex-next",
+      "type": "result_stored",
+      "data": "{\"lease\":\"ad6e1c3f-083d-48e4-a18d-37b7abb334ca\",\"outcome\":\"pass\"}",
+      "at": 1795759791097
+    },
+    {
+      "id": 45,
+      "task": "codex-next",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+      "at": 1795759791139
+    },
+    {
+      "id": 46,
+      "task": "codex-next",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"b4a2b68a-fe50-46e1-bfd5-d7237a934c92\",\"role\":\"builder\"}",
+      "at": 1795759791190
+    },
+    {
+      "id": 48,
+      "task": "codex-next",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759822443
+    },
+    {
+      "id": 49,
+      "task": "codex-next",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"fe08500d-0a21-4cb1-991c-3a0b9779769d\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759822697
+    },
+    {
+      "id": 50,
+      "task": "codex-next",
+      "type": "result_stored",
+      "data": "{\"lease\":\"b4a2b68a-fe50-46e1-bfd5-d7237a934c92\",\"outcome\":\"pass\"}",
+      "at": 1795759822821
+    },
+    {
+      "id": 51,
+      "task": "codex-next",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+      "at": 1795759823048
+    },
+    {
+      "id": 52,
+      "task": "codex-next",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"da014436-5507-45cb-a724-a9c9b4afd620\",\"role\":\"evaluator\"}",
+      "at": 1795759823349
+    },
+    {
+      "id": 54,
+      "task": "codex-next",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759842704
+    },
+    {
+      "id": 55,
+      "task": "codex-next",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"7293179e-77f0-4210-950b-44e17f932eac\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759842781
+    },
+    {
+      "id": 56,
+      "task": "codex-next",
+      "type": "result_stored",
+      "data": "{\"lease\":\"da014436-5507-45cb-a724-a9c9b4afd620\",\"outcome\":\"pass\"}",
+      "at": 1795759842811
+    },
+    {
+      "id": 57,
+      "task": "codex-next",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"ready\",\"role\":\"finish\"}",
+      "at": 1795759842850
+    },
+    {
+      "id": 58,
+      "task": "codex-next",
+      "type": "assigned",
+      "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"2b2d754b-1650-429e-ad76-fe0bc03c3b00\",\"role\":\"finish\"}",
+      "at": 1795759842879
+    },
+    {
+      "id": 60,
+      "task": "codex-next",
+      "type": "agent_process",
+      "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+      "at": 1795759857438
+    },
+    {
+      "id": 61,
+      "task": "codex-next",
+      "type": "isolated_home_preserved",
+      "data": "{\"resource\":\"22105a32-e388-4c6a-8ed1-fd04d25ac309\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+      "at": 1795759857523
+    },
+    {
+      "id": 62,
+      "task": "codex-next",
+      "type": "result_stored",
+      "data": "{\"lease\":\"2b2d754b-1650-429e-ad76-fe0bc03c3b00\",\"outcome\":\"pass\"}",
+      "at": 1795759857569
+    },
+    {
+      "id": 63,
+      "task": "codex-next",
+      "type": "cleanup_complete",
+      "data": "{\"state\":\"done\",\"role\":\"finish\"}",
+      "at": 1795759857603
+    }
+  ],
+  "measurement": {
+    "before": {
+      "at": "2026-11-27T06:06:08.719Z",
+      "freeRamBytes": 12381368320,
+      "totalRamBytes": 34270134272,
+      "controller": {
+        "rss": 57864192,
+        "heapTotal": 7438336,
+        "heapUsed": 5950592,
+        "external": 2173398,
+        "arrayBuffers": 34146
+      },
+      "controllerCpuMicroseconds": {
+        "user": 31000,
+        "system": 78000
+      },
+      "systemCpu": [
+        {
+          "user": 7970484,
+          "nice": 0,
+          "sys": 8070218,
+          "idle": 51021546,
+          "irq": 1132656
+        },
+        {
+          "user": 5988296,
+          "nice": 0,
+          "sys": 4481093,
+          "idle": 56592781,
+          "irq": 170578
+        },
+        {
+          "user": 11056984,
+          "nice": 0,
+          "sys": 7132218,
+          "idle": 48872968,
+          "irq": 290437
+        },
+        {
+          "user": 5864703,
+          "nice": 0,
+          "sys": 4111234,
+          "idle": 57086234,
+          "irq": 140656
+        },
+        {
+          "user": 8511125,
+          "nice": 0,
+          "sys": 6392375,
+          "idle": 52158671,
+          "irq": 269140
+        },
+        {
+          "user": 5719953,
+          "nice": 0,
+          "sys": 4550640,
+          "idle": 56791578,
+          "irq": 139296
+        },
+        {
+          "user": 9039859,
+          "nice": 0,
+          "sys": 6809093,
+          "idle": 51213218,
+          "irq": 285687
+        },
+        {
+          "user": 6638265,
+          "nice": 0,
+          "sys": 5028437,
+          "idle": 55395468,
+          "irq": 153109
+        },
+        {
+          "user": 7997265,
+          "nice": 0,
+          "sys": 6358531,
+          "idle": 52706375,
+          "irq": 271890
+        },
+        {
+          "user": 5666421,
+          "nice": 0,
+          "sys": 4662968,
+          "idle": 56732781,
+          "irq": 143078
+        },
+        {
+          "user": 10201562,
+          "nice": 0,
+          "sys": 7114421,
+          "idle": 49746187,
+          "irq": 241234
+        },
+        {
+          "user": 6844765,
+          "nice": 0,
+          "sys": 5722750,
+          "idle": 54494656,
+          "irq": 147640
+        }
+      ]
+    },
+    "after": {
+      "at": "2026-11-27T06:10:57.684Z",
+      "freeRamBytes": 12795232256,
+      "totalRamBytes": 34270134272,
+      "controller": {
+        "rss": 60547072,
+        "heapTotal": 7962624,
+        "heapUsed": 6178984,
+        "external": 2239292,
+        "arrayBuffers": 95576
+      },
+      "controllerCpuMicroseconds": {
+        "user": 281000,
+        "system": 500000
+      },
+      "systemCpu": [
+        {
+          "user": 8018843,
+          "nice": 0,
+          "sys": 8127421,
+          "idle": 51204953,
+          "irq": 1138093
+        },
+        {
+          "user": 6023609,
+          "nice": 0,
+          "sys": 4513609,
+          "idle": 56813921,
+          "irq": 171906
+        },
+        {
+          "user": 11116546,
+          "nice": 0,
+          "sys": 7183625,
+          "idle": 49050968,
+          "irq": 291875
+        },
+        {
+          "user": 5903187,
+          "nice": 0,
+          "sys": 4144375,
+          "idle": 57303578,
+          "irq": 141531
+        },
+        {
+          "user": 8563500,
+          "nice": 0,
+          "sys": 6439593,
+          "idle": 52348046,
+          "irq": 270562
+        },
+        {
+          "user": 5765250,
+          "nice": 0,
+          "sys": 4589546,
+          "idle": 56996343,
+          "irq": 140265
+        },
+        {
+          "user": 9098796,
+          "nice": 0,
+          "sys": 6859906,
+          "idle": 51392437,
+          "irq": 287031
+        },
+        {
+          "user": 6685453,
+          "nice": 0,
+          "sys": 5069796,
+          "idle": 55595890,
+          "irq": 154171
+        },
+        {
+          "user": 8048546,
+          "nice": 0,
+          "sys": 6403046,
+          "idle": 52899546,
+          "irq": 273265
+        },
+        {
+          "user": 5701515,
+          "nice": 0,
+          "sys": 4694093,
+          "idle": 56955531,
+          "irq": 143890
+        },
+        {
+          "user": 10255734,
+          "nice": 0,
+          "sys": 7157718,
+          "idle": 49937687,
+          "irq": 242781
+        },
+        {
+          "user": 6883500,
+          "nice": 0,
+          "sys": 5757593,
+          "idle": 54710046,
+          "irq": 148390
+        }
+      ]
+    },
+    "wallMs": 288964,
+    "additionalUserInstructions": 0,
+    "scope": "system RAM/CPU includes unrelated activity; controller CPU/RSS only, not whole agent tree; no Orca comparison"
+  },
+  "globalCredentialUnchanged": true,
+  "source": "exports.sum=(a,b)=>a+b;\n",
+  "gitStatus": "?? AGENTS.md\n?? app.js\n?? package.json\n",
+  "worktrees": "worktree F:/Universal-Agent-Harness/.qa/stabilization/codex-relay/run-0jUo7f/workspace\nHEAD 0000000000000000000000000000000000000000\nbranch refs/heads/master\n\n"
+}

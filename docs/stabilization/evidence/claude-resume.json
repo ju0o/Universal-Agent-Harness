@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-27T06:06:16.369Z",
+  "provider": "claude",
+  "kind": "ACTUAL_PROVIDER_SESSION_RESUME",
+  "status": "PASS",
+  "runs": [
+    {
+      "resumed": false,
+      "exitCode": 0,
+      "reason": "exit",
+      "allExited": true,
+      "durationMs": 6969,
+      "session": "e1c9a363-5e8a-48de-9c17-a3ff7424241a",
+      "completed": true,
+      "failed": false,
+      "memoryMatched": null,
+      "stderr": ""
+    },
+    {
+      "resumed": true,
+      "exitCode": 0,
+      "reason": "exit",
+      "allExited": true,
+      "durationMs": 3718,
+      "session": "e1c9a363-5e8a-48de-9c17-a3ff7424241a",
+      "completed": true,
+      "failed": false,
+      "memoryMatched": true,
+      "stderr": ""
+    }
+  ],
+  "cleanup": {
+    "credentialPersisted": false,
+    "originalUnchanged": true
+  },
+  "scope": "only newly created synthetic session in isolated home; no private sessions accessed"
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "category": "codex_config",
+    "baselineMatchedByRemovingProjectTrustBlocks": false,
+    "addedSinceBaseline": [],
+    "removedAfterPriorReport": [
+      "C:\\Users\\user\\orca\\workspaces\\Agent-Orchestration-Skill-Generator\\tarpon"
+    ],
+    "normalCliCounterUpdate": false,
+    "nonProjectSettingsBetweenBakAndCurrentUnchanged": true
+  },
+  {
+    "category": "runtime_codex_config",
+    "baselineMatchedByRemovingProjectTrustBlocks": false,
+    "addedSinceBaseline": [],
+    "removedAfterPriorReport": [
+      "C:\\Users\\user\\orca\\workspaces\\Agent-Orchestration-Skill-Generator\\tarpon"
+    ],
+    "normalCliCounterUpdate": false,
+    "nonProjectSettingsBetweenBakAndCurrentUnchanged": true
+  }
+]

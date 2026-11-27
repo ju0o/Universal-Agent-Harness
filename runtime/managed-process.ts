@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { invariant } from './types.js';
 import type { Store } from './store.js';
 
-export interface ManagedResult {token:string;pid:number;exitCode:number;reason:string;allExited:boolean;remaining:number;error?:string;stdout:string;stderr:string;directory:string}
+export interface ManagedResult {token:string;pid:number;exitCode:number;reason:string;allExited:boolean;remaining:number;error?:string;stdout:string;stderr:string;directory:string;cpuMs?:number|null;peakJobCommittedBytes?:number|null;wallMs?:number|null;totalProcesses?:number|null}
 export interface ManagedOptions {cwd:string;controlRoot:string;env?:NodeJS.ProcessEnv;stdin?:string;timeoutMs?:number;maxBytes?:number;signal?:AbortSignal;store?:Store;taskId?:string}
 export function executablePath(name:string) {
   if(isAbsolute(name))return realpathSync(name);

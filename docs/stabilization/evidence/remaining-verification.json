@@ -1,0 +1,22 @@
+{
+  "status": "PARTIAL_FOR_REVIEW",
+  "humanSelection": {
+    "status": "PENDING_USER_RESPONSE",
+    "requested": "Issue #2 color: 파랑 / 초록",
+    "submittedAnswer": null,
+    "automaticChoice": false,
+    "mockAutomaticResume": "PASS in stabilization.test.ts; not a real user reply",
+    "originalTaskBudget": "left unchanged; prior maxAttempts=2 remains exhausted"
+  },
+  "opencodeResume": {
+    "status": "NOT_TESTED_QUOTA",
+    "newCalls": 0,
+    "source": "docs/followup/evidence/opencode-relay-blocker.json"
+  },
+  "remoteAi": {
+    "status": "NOT_TESTED",
+    "transportAndOs": "PASS on both hosts with Mock provider"
+  },
+  "fullSourceIndependentApproval": "PENDING",
+  "operationalApplication": "NOT_PERFORMED"
+}

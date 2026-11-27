@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-27T06:20:17.456Z",
+  "kind": "ACTUAL_AUTHENTICATED_CHROME",
+  "url": "https://github.com/ju0o/uah-integration-test-20261127/pull/4",
+  "status": "PASS",
+  "images": [
+    {
+      "alt": "수정 전 실제 화면",
+      "complete": true,
+      "height": 640,
+      "rect": {
+        "height": 243.5859375,
+        "width": 365.3671875,
+        "x": 709.921875,
+        "y": 751.0546875
+      },
+      "width": 960
+    },
+    {
+      "alt": "수정 후 실제 화면",
+      "complete": true,
+      "height": 640,
+      "rect": {
+        "height": 239.484375,
+        "width": 359.2265625,
+        "x": 1102.78125,
+        "y": 753.09375
+      },
+      "width": 960
+    }
+  ],
+  "comparison": "two distinct table cells on same row, both actual image resources loaded",
+  "screenshot": "pr-comparison-page.jpg",
+  "visualInspection": "Confirmed both real images rendered side-by-side in authenticated private PR; Draft and separate delivery stages visible",
+  "initialCapture": "pr-initial-crop.jpg missed table; retained as failed capture, superseded by full page"
+}

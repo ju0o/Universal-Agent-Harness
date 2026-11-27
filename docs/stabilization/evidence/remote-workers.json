@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-27T06:11:32.116Z",
+  "results": [
+    {
+      "host": "asus",
+      "kind": "ACTUAL_SSH_AND_OS_WITH_MOCK_PROVIDER",
+      "status": "PASS",
+      "token": "f6bb9c2f-dde5-4518-b202-ce8b5c4441d5",
+      "root": "/tmp/uah-stabilization-6c75w3qe",
+      "nodeVersion": "v22.22.1",
+      "normalWorker": true,
+      "disconnect": {
+        "token": "f6bb9c2f-dde5-4518-b202-ce8b5c4441d5",
+        "reason": "transport_eof",
+        "allExited": true,
+        "ownedGroup": 249956,
+        "at": "2026-11-27T06:11:27.156Z"
+      },
+      "reconnectedWorker": true,
+      "temporaryFilesRemoved": true,
+      "worktreesCreated": 0
+    },
+    {
+      "host": "mac",
+      "kind": "ACTUAL_SSH_AND_OS_WITH_MOCK_PROVIDER",
+      "status": "PASS",
+      "token": "dabc339b-3936-4947-8345-d78725b99d53",
+      "root": "/var/folders/sl/gxc7hcx931s9z9tmmxh6h98h0000gn/T/uah-stabilization-h9asw9gw",
+      "nodeVersion": "v26.13.0",
+      "normalWorker": true,
+      "disconnect": {
+        "token": "dabc339b-3936-4947-8345-d78725b99d53",
+        "reason": "transport_eof",
+        "allExited": true,
+        "ownedGroup": 49424,
+        "at": "2026-11-27T06:11:27.174Z"
+      },
+      "reconnectedWorker": true,
+      "temporaryFilesRemoved": true,
+      "worktreesCreated": 0
+    }
+  ],
+  "limitations": [
+    "Transport uses existing SSH aliases without configuration changes",
+    "Actual protocol/process lifecycle; provider response is MOCK",
+    "No network interface disruption; the task-owned SSH client was terminated",
+    "POSIX process-group probe does not claim containment of malicious detached descendants"
+  ]
+}

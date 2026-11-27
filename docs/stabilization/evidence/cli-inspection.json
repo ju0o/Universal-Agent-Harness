@@ -1,0 +1,1363 @@
+{
+  "at": "2026-11-27T06:26:47.732Z",
+  "kind": "ACTUAL_CLI_OVER_COMPLETED_CODEX_RUN",
+  "status": "PASS",
+  "commands": [
+    {
+      "command": "projects",
+      "durationMs": 140,
+      "exitCode": 0,
+      "result": [
+        {
+          "id": "codex-fixture",
+          "root": "F:\\Universal-Agent-Harness\\.qa\\stabilization\\codex-relay\\run-0jUo7f\\workspace",
+          "priority": 1,
+          "slots": 1,
+          "paused": 0,
+          "board": null,
+          "counts": {
+            "ready": 0,
+            "running": 0,
+            "waiting_human": 0,
+            "recovering": 0,
+            "cleanup": 0,
+            "done": 2,
+            "cancelled": 0
+          },
+          "workers": 10
+        }
+      ]
+    },
+    {
+      "command": "workers codex-fixture",
+      "durationMs": 140,
+      "exitCode": 0,
+      "result": [
+        {
+          "id": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+          "parentId": "codex-a",
+          "previousId": null,
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "planner",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+          "startedAt": 1795759568805,
+          "processes": [
+            {
+              "resource": "09524ff5-b9a2-4360-9e60-3e944942b731",
+              "pid": 46332,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "1f7a050e-4164-43c4-9ec9-c16946efb89c"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "38a6e355-56ca-4924-aac1-cbac29790288",
+          "parentId": "codex-a",
+          "previousId": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "builder",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+          "startedAt": 1795759593182,
+          "processes": [
+            {
+              "resource": "28faeeda-24d7-40c9-a621-0f689de30d12",
+              "pid": 25152,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "38a6e355-56ca-4924-aac1-cbac29790288"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+          "parentId": "codex-a",
+          "previousId": "38a6e355-56ca-4924-aac1-cbac29790288",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "evaluator",
+          "state": "finished",
+          "outcome": "fail",
+          "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+          "startedAt": 1795759653358,
+          "processes": [
+            {
+              "resource": "fa6b0f6e-cec4-498c-bd81-9ee90e59ed9e",
+              "pid": 46728,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "ec8064f0-3f75-4e5b-84f3-faa732354f47",
+              "pid": 46632,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "a8c08b42-ba03-454a-9b17-87417d9456d0"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+          "parentId": "codex-a",
+          "previousId": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "builder",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+          "startedAt": 1795759685716,
+          "processes": [
+            {
+              "resource": "90359854-91d8-4955-be1d-4428096f450b",
+              "pid": 44432,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "c8ba365f-a25b-4e53-a189-ae71c101186b"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+          "parentId": "codex-a",
+          "previousId": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "evaluator",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+          "startedAt": 1795759742097,
+          "processes": [
+            {
+              "resource": "2536975e-27fa-44b9-b6ab-2fce2e216b72",
+              "pid": 45520,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "5163eb75-7d06-46ac-8d0d-3f0e7e24ec9b",
+              "pid": 46196,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "fb53d258-b6dd-4b07-affc-466b962e77b5"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+          "parentId": "codex-a",
+          "previousId": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "finish",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+          "startedAt": 1795759759180,
+          "processes": [
+            {
+              "resource": "ab24fc86-2550-4559-b955-73f47142dbab",
+              "pid": 35680,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "48e9c18b-0bab-4c5c-91c7-e624bab098f7",
+              "pid": 44192,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "a952cef9-1c64-4093-a7e0-23a4b8edf81f"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+          "parentId": "codex-next",
+          "previousId": null,
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-next",
+          "provider": "codex",
+          "role": "planner",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-b3b9-7332-b96f-247ed71ef859",
+          "startedAt": 1795759776335,
+          "processes": [
+            {
+              "resource": "4be0cb5d-3d06-45e2-bc19-cd5ac782b353",
+              "pid": 37316,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-b3b9-7332-b96f-247ed71ef859",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "ad6e1c3f-083d-48e4-a18d-37b7abb334ca"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+          "parentId": "codex-next",
+          "previousId": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-next",
+          "provider": "codex",
+          "role": "builder",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-ee32-7783-8d61-f10a723dbcfc",
+          "startedAt": 1795759791190,
+          "processes": [
+            {
+              "resource": "a3448d2f-c71d-4c4b-939f-39694b4f9cc7",
+              "pid": 45860,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-ee32-7783-8d61-f10a723dbcfc",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "b4a2b68a-fe50-46e1-bfd5-d7237a934c92"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "da014436-5507-45cb-a724-a9c9b4afd620",
+          "parentId": "codex-next",
+          "previousId": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-next",
+          "provider": "codex",
+          "role": "evaluator",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21ba0-726e-77a2-88c5-f4de561bc3ee",
+          "startedAt": 1795759823349,
+          "processes": [
+            {
+              "resource": "50d4c32f-0cb4-4b04-bde7-acf40aaca7a8",
+              "pid": 28500,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "e324b3cf-e1a1-4534-8d84-8afe40dfa327",
+              "pid": 42316,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21ba0-726e-77a2-88c5-f4de561bc3ee",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "da014436-5507-45cb-a724-a9c9b4afd620"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "2b2d754b-1650-429e-ad76-fe0bc03c3b00",
+          "parentId": "codex-next",
+          "previousId": "da014436-5507-45cb-a724-a9c9b4afd620",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-next",
+          "provider": "codex",
+          "role": "finish",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21ba0-b441-7b43-84d1-b99a5963b78a",
+          "startedAt": 1795759842879,
+          "processes": [
+            {
+              "resource": "45d8b512-93de-4d0d-822d-c20aaadd5dc6",
+              "pid": 45412,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "40b98b54-c5d8-46be-8e8f-e8805395bc1e",
+              "pid": 46300,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21ba0-b441-7b43-84d1-b99a5963b78a",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "2b2d754b-1650-429e-ad76-fe0bc03c3b00"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        }
+      ]
+    },
+    {
+      "command": "tree codex-fixture",
+      "durationMs": 140,
+      "exitCode": 0,
+      "result": {
+        "project": "codex-fixture",
+        "relationship": "Controller -> task -> execution; previousId is a relay predecessor, not a provider-spawned subagent",
+        "tasks": [
+          {
+            "id": "codex-a",
+            "role": "finish",
+            "state": "done",
+            "control": "run",
+            "issue": "mock:codex-relay-a",
+            "dependencies": [],
+            "workers": [
+              {
+                "id": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+                "parentId": "codex-a",
+                "previousId": null,
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "planner",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+                "startedAt": 1795759568805,
+                "processes": [
+                  {
+                    "resource": "09524ff5-b9a2-4360-9e60-3e944942b731",
+                    "pid": 46332,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "1f7a050e-4164-43c4-9ec9-c16946efb89c"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "38a6e355-56ca-4924-aac1-cbac29790288",
+                "parentId": "codex-a",
+                "previousId": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "builder",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+                "startedAt": 1795759593182,
+                "processes": [
+                  {
+                    "resource": "28faeeda-24d7-40c9-a621-0f689de30d12",
+                    "pid": 25152,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "38a6e355-56ca-4924-aac1-cbac29790288"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+                "parentId": "codex-a",
+                "previousId": "38a6e355-56ca-4924-aac1-cbac29790288",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "evaluator",
+                "state": "finished",
+                "outcome": "fail",
+                "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+                "startedAt": 1795759653358,
+                "processes": [
+                  {
+                    "resource": "fa6b0f6e-cec4-498c-bd81-9ee90e59ed9e",
+                    "pid": 46728,
+                    "state": "released",
+                    "command": "node.exe",
+                    "session": null,
+                    "sessionPersistent": true
+                  },
+                  {
+                    "resource": "ec8064f0-3f75-4e5b-84f3-faa732354f47",
+                    "pid": 46632,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "a8c08b42-ba03-454a-9b17-87417d9456d0"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+                "parentId": "codex-a",
+                "previousId": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "builder",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+                "startedAt": 1795759685716,
+                "processes": [
+                  {
+                    "resource": "90359854-91d8-4955-be1d-4428096f450b",
+                    "pid": 44432,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "c8ba365f-a25b-4e53-a189-ae71c101186b"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+                "parentId": "codex-a",
+                "previousId": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "evaluator",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+                "startedAt": 1795759742097,
+                "processes": [
+                  {
+                    "resource": "2536975e-27fa-44b9-b6ab-2fce2e216b72",
+                    "pid": 45520,
+                    "state": "released",
+                    "command": "node.exe",
+                    "session": null,
+                    "sessionPersistent": true
+                  },
+                  {
+                    "resource": "5163eb75-7d06-46ac-8d0d-3f0e7e24ec9b",
+                    "pid": 46196,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "fb53d258-b6dd-4b07-affc-466b962e77b5"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+                "parentId": "codex-a",
+                "previousId": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-a",
+                "provider": "codex",
+                "role": "finish",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+                "startedAt": 1795759759180,
+                "processes": [
+                  {
+                    "resource": "ab24fc86-2550-4559-b955-73f47142dbab",
+                    "pid": 35680,
+                    "state": "released",
+                    "command": "node.exe",
+                    "session": null,
+                    "sessionPersistent": true
+                  },
+                  {
+                    "resource": "48e9c18b-0bab-4c5c-91c7-e624bab098f7",
+                    "pid": 44192,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "a952cef9-1c64-4093-a7e0-23a4b8edf81f"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              }
+            ]
+          },
+          {
+            "id": "codex-next",
+            "role": "finish",
+            "state": "done",
+            "control": "run",
+            "issue": "mock:codex-relay-next",
+            "dependencies": [
+              "codex-a"
+            ],
+            "workers": [
+              {
+                "id": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+                "parentId": "codex-next",
+                "previousId": null,
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-next",
+                "provider": "codex",
+                "role": "planner",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9f-b3b9-7332-b96f-247ed71ef859",
+                "startedAt": 1795759776335,
+                "processes": [
+                  {
+                    "resource": "4be0cb5d-3d06-45e2-bc19-cd5ac782b353",
+                    "pid": 37316,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9f-b3b9-7332-b96f-247ed71ef859",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "ad6e1c3f-083d-48e4-a18d-37b7abb334ca"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+                "parentId": "codex-next",
+                "previousId": "ad6e1c3f-083d-48e4-a18d-37b7abb334ca",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-next",
+                "provider": "codex",
+                "role": "builder",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21b9f-ee32-7783-8d61-f10a723dbcfc",
+                "startedAt": 1795759791190,
+                "processes": [
+                  {
+                    "resource": "a3448d2f-c71d-4c4b-939f-39694b4f9cc7",
+                    "pid": 45860,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21b9f-ee32-7783-8d61-f10a723dbcfc",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "b4a2b68a-fe50-46e1-bfd5-d7237a934c92"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "da014436-5507-45cb-a724-a9c9b4afd620",
+                "parentId": "codex-next",
+                "previousId": "b4a2b68a-fe50-46e1-bfd5-d7237a934c92",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-next",
+                "provider": "codex",
+                "role": "evaluator",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21ba0-726e-77a2-88c5-f4de561bc3ee",
+                "startedAt": 1795759823349,
+                "processes": [
+                  {
+                    "resource": "50d4c32f-0cb4-4b04-bde7-acf40aaca7a8",
+                    "pid": 28500,
+                    "state": "released",
+                    "command": "node.exe",
+                    "session": null,
+                    "sessionPersistent": true
+                  },
+                  {
+                    "resource": "e324b3cf-e1a1-4534-8d84-8afe40dfa327",
+                    "pid": 42316,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21ba0-726e-77a2-88c5-f4de561bc3ee",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "da014436-5507-45cb-a724-a9c9b4afd620"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              },
+              {
+                "id": "2b2d754b-1650-429e-ad76-fe0bc03c3b00",
+                "parentId": "codex-next",
+                "previousId": "da014436-5507-45cb-a724-a9c9b4afd620",
+                "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+                "project": "codex-fixture",
+                "task": "codex-next",
+                "provider": "codex",
+                "role": "finish",
+                "state": "finished",
+                "outcome": "pass",
+                "session": "01a21ba0-b441-7b43-84d1-b99a5963b78a",
+                "startedAt": 1795759842879,
+                "processes": [
+                  {
+                    "resource": "45d8b512-93de-4d0d-822d-c20aaadd5dc6",
+                    "pid": 45412,
+                    "state": "released",
+                    "command": "node.exe",
+                    "session": null,
+                    "sessionPersistent": true
+                  },
+                  {
+                    "resource": "40b98b54-c5d8-46be-8e8f-e8805395bc1e",
+                    "pid": 46300,
+                    "state": "released",
+                    "command": "codex.exe",
+                    "session": "01a21ba0-b441-7b43-84d1-b99a5963b78a",
+                    "sessionPersistent": false
+                  }
+                ],
+                "access": {
+                  "logs": [
+                    "node",
+                    "dist/runtime/cli.js",
+                    "worker-logs",
+                    "2b2d754b-1650-429e-ad76-fe0bc03c3b00"
+                  ],
+                  "resumeSupported": false,
+                  "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "command": "session codex-a",
+      "durationMs": 129,
+      "exitCode": 0,
+      "result": [
+        {
+          "id": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+          "parentId": "codex-a",
+          "previousId": null,
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "planner",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+          "startedAt": 1795759568805,
+          "processes": [
+            {
+              "resource": "09524ff5-b9a2-4360-9e60-3e944942b731",
+              "pid": 46332,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9c-97ff-7af3-8f3c-3b6ba1d7d164",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "1f7a050e-4164-43c4-9ec9-c16946efb89c"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "38a6e355-56ca-4924-aac1-cbac29790288",
+          "parentId": "codex-a",
+          "previousId": "1f7a050e-4164-43c4-9ec9-c16946efb89c",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "builder",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+          "startedAt": 1795759593182,
+          "processes": [
+            {
+              "resource": "28faeeda-24d7-40c9-a621-0f689de30d12",
+              "pid": 25152,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9c-fe60-7fc1-933b-80b9e5461b45",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "38a6e355-56ca-4924-aac1-cbac29790288"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+          "parentId": "codex-a",
+          "previousId": "38a6e355-56ca-4924-aac1-cbac29790288",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "evaluator",
+          "state": "finished",
+          "outcome": "fail",
+          "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+          "startedAt": 1795759653358,
+          "processes": [
+            {
+              "resource": "fa6b0f6e-cec4-498c-bd81-9ee90e59ed9e",
+              "pid": 46728,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "ec8064f0-3f75-4e5b-84f3-faa732354f47",
+              "pid": 46632,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9d-d6d5-7e53-a557-e163af147d54",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "a8c08b42-ba03-454a-9b17-87417d9456d0"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+          "parentId": "codex-a",
+          "previousId": "a8c08b42-ba03-454a-9b17-87417d9456d0",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "builder",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+          "startedAt": 1795759685716,
+          "processes": [
+            {
+              "resource": "90359854-91d8-4955-be1d-4428096f450b",
+              "pid": 44432,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9e-5a7e-7d42-ac18-0157310fa693",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "c8ba365f-a25b-4e53-a189-ae71c101186b"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+          "parentId": "codex-a",
+          "previousId": "c8ba365f-a25b-4e53-a189-ae71c101186b",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "evaluator",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+          "startedAt": 1795759742097,
+          "processes": [
+            {
+              "resource": "2536975e-27fa-44b9-b6ab-2fce2e216b72",
+              "pid": 45520,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "5163eb75-7d06-46ac-8d0d-3f0e7e24ec9b",
+              "pid": 46196,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-2aed-7611-8f57-9996b64aa717",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "fb53d258-b6dd-4b07-affc-466b962e77b5"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        },
+        {
+          "id": "a952cef9-1c64-4093-a7e0-23a4b8edf81f",
+          "parentId": "codex-a",
+          "previousId": "fb53d258-b6dd-4b07-affc-466b962e77b5",
+          "controller": "11acb1cd-e77d-4dd1-b628-a6793dfb195d",
+          "project": "codex-fixture",
+          "task": "codex-a",
+          "provider": "codex",
+          "role": "finish",
+          "state": "finished",
+          "outcome": "pass",
+          "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+          "startedAt": 1795759759180,
+          "processes": [
+            {
+              "resource": "ab24fc86-2550-4559-b955-73f47142dbab",
+              "pid": 35680,
+              "state": "released",
+              "command": "node.exe",
+              "session": null,
+              "sessionPersistent": true
+            },
+            {
+              "resource": "48e9c18b-0bab-4c5c-91c7-e624bab098f7",
+              "pid": 44192,
+              "state": "released",
+              "command": "codex.exe",
+              "session": "01a21b9f-7249-7661-bf0f-50041e0bd541",
+              "sessionPersistent": false
+            }
+          ],
+          "access": {
+            "logs": [
+              "node",
+              "dist/runtime/cli.js",
+              "worker-logs",
+              "a952cef9-1c64-4093-a7e0-23a4b8edf81f"
+            ],
+            "resumeSupported": false,
+            "resumeNote": "Task resume is supported separately. Provider session resume is not verified for this isolated profile."
+          }
+        }
+      ]
+    },
+    {
+      "command": "logs codex-a",
+      "durationMs": 120,
+      "exitCode": 0,
+      "result": [
+        {
+          "id": 1,
+          "task": "codex-a",
+          "type": "created",
+          "data": "{\"id\":\"codex-a\",\"project\":\"codex-fixture\",\"issue\":\"mock:codex-relay-a\",\"prompt\":\"Test fixture: app.js must export sum(a,b) as addition. Planner plans without editing. Only Builder edits app.js. Evaluator and Finish report the actual external verifier supplied by Controller. Do not install packages or use network. Return the handoff JSON.\",\"provider\":\"codex\",\"maxAttempts\":8,\"budget\":1}",
+          "at": 1795759568561
+        },
+        {
+          "id": 3,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"1f7a050e-4164-43c4-9ec9-c16946efb89c\",\"role\":\"planner\"}",
+          "at": 1795759568805
+        },
+        {
+          "id": 4,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759568939
+        },
+        {
+          "id": 5,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759592988
+        },
+        {
+          "id": 6,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"0da2f2c8-343a-441e-a116-826dea2feca5\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759593064
+        },
+        {
+          "id": 7,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"1f7a050e-4164-43c4-9ec9-c16946efb89c\",\"outcome\":\"pass\"}",
+          "at": 1795759593103
+        },
+        {
+          "id": 8,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+          "at": 1795759593144
+        },
+        {
+          "id": 9,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"38a6e355-56ca-4924-aac1-cbac29790288\",\"role\":\"builder\"}",
+          "at": 1795759593182
+        },
+        {
+          "id": 10,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759593222
+        },
+        {
+          "id": 11,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759652244
+        },
+        {
+          "id": 12,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"d64c1bc6-b845-445e-9096-56b046b249a2\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759652807
+        },
+        {
+          "id": 13,
+          "task": "codex-a",
+          "type": "controlled_fault",
+          "data": "{\"purpose\":\"force actual evaluator fail and builder repair\"}",
+          "at": 1795759653250
+        },
+        {
+          "id": 14,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"38a6e355-56ca-4924-aac1-cbac29790288\",\"outcome\":\"pass\"}",
+          "at": 1795759653278
+        },
+        {
+          "id": 15,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+          "at": 1795759653318
+        },
+        {
+          "id": 16,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"a8c08b42-ba03-454a-9b17-87417d9456d0\",\"role\":\"evaluator\"}",
+          "at": 1795759653358
+        },
+        {
+          "id": 17,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759653398
+        },
+        {
+          "id": 18,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759685543
+        },
+        {
+          "id": 19,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"6ef3422e-8d02-4a32-9ea7-9f7eabc7da01\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759685620
+        },
+        {
+          "id": 20,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"a8c08b42-ba03-454a-9b17-87417d9456d0\",\"outcome\":\"fail\"}",
+          "at": 1795759685648
+        },
+        {
+          "id": 21,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"ready\",\"role\":\"builder\"}",
+          "at": 1795759685688
+        },
+        {
+          "id": 22,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"c8ba365f-a25b-4e53-a189-ae71c101186b\",\"role\":\"builder\"}",
+          "at": 1795759685716
+        },
+        {
+          "id": 23,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759685756
+        },
+        {
+          "id": 24,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759741912
+        },
+        {
+          "id": 25,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"6deabce1-6c1a-4523-b5eb-c4696e3696c1\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759741989
+        },
+        {
+          "id": 26,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"c8ba365f-a25b-4e53-a189-ae71c101186b\",\"outcome\":\"pass\"}",
+          "at": 1795759742018
+        },
+        {
+          "id": 27,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"ready\",\"role\":\"evaluator\"}",
+          "at": 1795759742057
+        },
+        {
+          "id": 28,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"fb53d258-b6dd-4b07-affc-466b962e77b5\",\"role\":\"evaluator\"}",
+          "at": 1795759742097
+        },
+        {
+          "id": 29,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759742125
+        },
+        {
+          "id": 30,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759758077
+        },
+        {
+          "id": 31,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"bed4fb7c-3380-4e62-a883-7c814bb3e6c8\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759759039
+        },
+        {
+          "id": 32,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"fb53d258-b6dd-4b07-affc-466b962e77b5\",\"outcome\":\"pass\"}",
+          "at": 1795759759101
+        },
+        {
+          "id": 33,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"ready\",\"role\":\"finish\"}",
+          "at": 1795759759141
+        },
+        {
+          "id": 34,
+          "task": "codex-a",
+          "type": "assigned",
+          "data": "{\"owner\":\"11acb1cd-e77d-4dd1-b628-a6793dfb195d\",\"lease\":\"a952cef9-1c64-4093-a7e0-23a4b8edf81f\",\"role\":\"finish\"}",
+          "at": 1795759759180
+        },
+        {
+          "id": 35,
+          "task": "codex-a",
+          "type": "context_loaded",
+          "data": "{\"files\":[\"rules/common.md\"],\"sha256\":\"80c65ba695f212b95e4b1b2bb0cf84fff8ccba89c51282070929f25bdf6e6b59\"}",
+          "at": 1795759759220
+        },
+        {
+          "id": 36,
+          "task": "codex-a",
+          "type": "agent_process",
+          "data": "{\"provider\":\"codex\",\"code\":0,\"reason\":\"exit\",\"allExited\":true}",
+          "at": 1795759776127
+        },
+        {
+          "id": 37,
+          "task": "codex-a",
+          "type": "isolated_home_preserved",
+          "data": "{\"resource\":\"3860d170-0391-4243-adcb-250abce2437c\",\"reason\":\"retain scoped execution evidence; never reuse as global settings\"}",
+          "at": 1795759776205
+        },
+        {
+          "id": 38,
+          "task": "codex-a",
+          "type": "result_stored",
+          "data": "{\"lease\":\"a952cef9-1c64-4093-a7e0-23a4b8edf81f\",\"outcome\":\"pass\"}",
+          "at": 1795759776245
+        },
+        {
+          "id": 39,
+          "task": "codex-a",
+          "type": "cleanup_complete",
+          "data": "{\"state\":\"done\",\"role\":\"finish\"}",
+          "at": 1795759776284
+        }
+      ]
+    },
+    {
+      "command": "decisions",
+      "durationMs": 120,
+      "exitCode": 0,
+      "result": []
+    },
+    {
+      "command": "delivery codex-a",
+      "durationMs": 112,
+      "exitCode": 0,
+      "result": {
+        "task": "codex-a",
+        "implementation": "complete",
+        "verification": "complete",
+        "cleanup": "complete",
+        "merge": "unknown",
+        "deployment": "unknown",
+        "externalEvidence": null
+      }
+    }
+  ],
+  "discoverySteps": 3,
+  "discoveryPath": "projects → workers <project> → session <query>; logs/decisions separately",
+  "limitation": "operator usability judgment not measured; no user study; current running-worker discovery was verified in previous integration/cli-live.json"
+}

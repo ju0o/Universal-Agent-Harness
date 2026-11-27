@@ -1,0 +1,26 @@
+{
+  "rows": [
+    {
+      "provider": "codex",
+      "wallSeconds": 11.884,
+      "jobCpuSeconds": 1.953,
+      "jobPeakCommittedMiB": 106.72,
+      "freePhysicalRamGiBBefore": 11.579,
+      "freePhysicalRamGiBAfter": 11.52,
+      "systemCpuBusyPercent": 29.34,
+      "remainingProcesses": 0
+    },
+    {
+      "provider": "claude",
+      "wallSeconds": 3.586,
+      "jobCpuSeconds": 1.672,
+      "jobPeakCommittedMiB": 384.48,
+      "freePhysicalRamGiBBefore": 11.521,
+      "freePhysicalRamGiBAfter": 11.551,
+      "systemCpuBusyPercent": 26.52,
+      "remainingProcesses": 0
+    }
+  ],
+  "limits": "one actual no-tool model response per provider, sequential; Job CPU and committed memory include descendants but exclude native supervisor; physical RAM/CPU snapshots include unrelated machine activity",
+  "orcaComparison": "NOT_MEASURED: no matched Orca scenario"
+}

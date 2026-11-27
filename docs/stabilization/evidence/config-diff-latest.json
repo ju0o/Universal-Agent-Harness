@@ -1,0 +1,81 @@
+{
+  "files": [
+    {
+      "category": "codex_config",
+      "path": "C:\\Users\\user\\.codex\\config.toml",
+      "beforeSha256": "49f9348ff991f805e5621daa5b546dd57170ab3fb8415c5827e881c3f11eeb08",
+      "afterSha256": "9e5228a29175d43c11845390ab2a58703fa9ad19dbb253d9e22f4d4fef5d460c",
+      "beforeTime": "2026-11-27T04:25:42.564415+00:00",
+      "afterTime": "2026-11-27T06:16:37.897863+00:00",
+      "differences": [
+        {
+          "key": [
+            "desktop",
+            "conversationDetailMode"
+          ],
+          "before": {
+            "redacted": true,
+            "sha256": "1ca1c42cb86e2f054237e712808eeccf65440ff35dae6cda52a29136a84071d1"
+          },
+          "after": {
+            "redacted": true,
+            "sha256": "707afc8447172be15573874aa7077748f0c196d109dd565629d329d7c671e119"
+          }
+        },
+        {
+          "key": [
+            "projects",
+            "<project:960b8ab1413a>",
+            "trust_level"
+          ],
+          "before": "trusted",
+          "after": null
+        }
+      ]
+    },
+    {
+      "category": "runtime_codex_config",
+      "path": "C:\\Users\\user\\AppData\\Roaming\\orca\\codex-runtime-home\\home\\config.toml",
+      "beforeSha256": "979aa35c80dd0772f52621e166a526745b29d16d1a5d77f4b4870e5b0b66b2ea",
+      "afterSha256": "50094e2cb10bbd1fde8917b895be4b1997ae41bceb236c7caf1adfd9c423f061",
+      "beforeTime": "2026-11-27T04:25:42.559414+00:00",
+      "afterTime": "2026-11-27T06:17:32.921060+00:00",
+      "differences": [
+        {
+          "key": [
+            "desktop",
+            "conversationDetailMode"
+          ],
+          "before": {
+            "redacted": true,
+            "sha256": "1ca1c42cb86e2f054237e712808eeccf65440ff35dae6cda52a29136a84071d1"
+          },
+          "after": {
+            "redacted": true,
+            "sha256": "707afc8447172be15573874aa7077748f0c196d109dd565629d329d7c671e119"
+          }
+        },
+        {
+          "key": [
+            "projects",
+            "<project:960b8ab1413a>",
+            "trust_level"
+          ],
+          "before": "trusted",
+          "after": null
+        }
+      ]
+    }
+  ],
+  "orcaBaselineSettingKeys": [
+    "model",
+    "model_reasoning_effort",
+    "approval_policy",
+    "sandbox_mode",
+    "tui.status_line",
+    "tui.status_line_use_colors",
+    "tui.terminal_title",
+    "tui.theme",
+    "features.daemon_auto_start"
+  ]
+}

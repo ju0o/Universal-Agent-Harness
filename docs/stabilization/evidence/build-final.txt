@@ -1,0 +1,5 @@
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Windows containment host built locally (offline package sources).

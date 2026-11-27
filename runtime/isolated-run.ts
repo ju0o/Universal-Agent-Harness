@@ -14,6 +14,7 @@ import {GitHubOutbox,GhTransport,statusSync,type GitHubPolicy,type CardBinding} 
 
 export interface IsolatedConfig {
   mode:'isolated-test';credentialFile:string;controlRoot:string;workspaces:Record<string,string>;slots?:number;
+  waitForDecisionsMs?:number;
   verifiers?:Record<string,string>;contextRoot?:string;contextItems?:ContextItem[];
   github?:{policy:GitHubPolicy;bindings:Record<string,CardBinding>};
 }
@@ -51,7 +52,7 @@ export async function runIsolated(store:Store,config:IsolatedConfig) {
     const result=await executor(task,signal);
     if(verification){invariant(result.outcome===(verification.exitCode===0?'pass':'fail'),'agent verdict contradicts actual verification');result.checks=[{command:'node approved-verifier',result:verification.exitCode===0?'PASS':'FAIL',artifact:`fixture://${task.id}`}];}
     return result;
-  },config.slots??2,{isolatedProviders:['claude'],contextRoot:config.contextRoot?resolve(config.contextRoot):fileURLToPath(new URL('../../',import.meta.url)),contextItems:config.contextItems??[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);flush();}});
+  },config.slots??2,{isolatedProviders:['claude'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:config.contextRoot?resolve(config.contextRoot):fileURLToPath(new URL('../../',import.meta.url)),contextItems:config.contextItems??[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);flush();}});
   const stop=()=>c.stop();process.once('SIGINT',stop);process.once('SIGTERM',stop);const timer=setInterval(flush,2000);
   try {const tasks=await c.run();if(flushing)await flushing;if(box)await box.flush();return {tasks,workersReleased:!store.resources().some(r=>r.kind==='process'&&r.status==='owned'),credentialUnchanged:hash(original)===hash(readFileSync(config.credentialFile))};}
   finally {clearInterval(timer);process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);if(flushing)await flushing;}

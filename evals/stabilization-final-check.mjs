@@ -1,0 +1,23 @@
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
+import {resolve,join,basename} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+const legacy=JSON.parse(readFileSync('docs/followup/evidence/legacy-cleanup.json','utf8')).files.map(row=>({path:row.path,status:'PRESERVED_BY_USER',unchanged:existsSync(row.path)&&hash(row.path).toUpperCase()===row.sha256,retryAttempted:false}));
+const root=resolve('.qa/stabilization');
+const files=readdirSync(root,{recursive:true,withFileTypes:true}).filter(x=>x.isFile()).map(x=>join(x.parentPath,x.name));
+const jobs=files.filter(path=>basename(path)==='result.json').map(path=>{const r=JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''));return {path,token:r.token,allExited:r.allExited,remaining:r.remaining};});
+const authFiles=files.filter(path=>['auth.json','.credentials.json'].includes(basename(path)));
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',windowsHide:true}).trim();
+const originalTests=['evals/core.test.ts','evals/followup.test.ts','evals/managed.test.ts','evals/integration.test.ts'];
+const regressionFiles=originalTests.map(path=>({path,unchanged:git('diff','1a20b7180889b1348471e35ee1cf1deb5e521f88','--',path)===''}));
+const hostCount=Number(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',"@(Get-CimInstance Win32_Process -Filter \"Name = 'UahJob.exe'\" | Where-Object { $_.ExecutablePath -like 'F:\\Universal-Agent-Harness\\dist\\native\\*' }).Count"],{encoding:'utf8',windowsHide:true}).trim());
+const tracked=git('ls-files','--cached','--others','--exclude-standard').split(/\r?\n/);
+const scoped=tracked.filter(p=>p.startsWith('docs/stabilization/')||p.startsWith('runtime/')||p.startsWith('evals/')||p.startsWith('templates/')).filter(p=>!p.endsWith('.jpg'));
+const secretLike=[];for(const path of scoped){const data=readFileSync(path,'utf8');if(/\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-(?:ant-oat01-|proj-)[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,})\b/.test(data))secretLike.push(path);}
+const r=JSON.parse(readFileSync('.qa/stabilization/codex-relay-path.json','utf8'));
+const fixtureStatus=execFileSync('git',['-C',r.workspace,'status','--porcelain'],{encoding:'utf8',windowsHide:true});
+const evidence={at:new Date().toISOString(),legacy,jobProofs:jobs.length,allJobProofsReleased:jobs.length>0&&jobs.every(x=>x.allExited&&x.remaining===0),ownedJobHostCount:hostCount,authFileCount:authFiles.length,regressionFiles,secretLikePaths:secretLike,secretScanScope:'specific credential formats in review source/evidence; heuristic, not a security approval',worktrees:git('worktree','list','--porcelain'),fixtureUncommittedChangesPreserved:fixtureStatus,fixtureLinkedWorktreesCreated:0,remoteCleanup:'See remote-workers.json; both isolated directories removed',browserCleanup:{status:'BLOCKED',ownedTabId:'771507219',url:'https://github.com/ju0o/uah-integration-test-20261127/pull/4',reason:'supported Chrome close returned Debugger unattached; two later owned tabs closed; no browser process killed'},dataRetention:'synthetic session/probe files and uncommitted fixture retained under ignored .qa/stabilization for review; no global or unrelated sessions exported'};
+writeFileSync('docs/stabilization/evidence/final-checks.json',JSON.stringify(evidence,null,2));
+if(!legacy.every(x=>x.unchanged)||!evidence.allJobProofsReleased||hostCount||authFiles.length||secretLike.length||!regressionFiles.every(x=>x.unchanged))throw Error('Final local verification failed; inspect final-checks.json');
+console.log(JSON.stringify({legacyUnchanged:legacy.length,jobProofs:jobs.length,ownedJobHostCount:hostCount,authFileCount:authFiles.length,secretLikeCount:secretLike.length,original64TestFilesUnchanged:true,browserCleanup:evidence.browserCleanup.status}));

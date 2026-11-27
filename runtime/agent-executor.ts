@@ -1,4 +1,4 @@
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { invariant, validateHandoff, type Provider, type Task, type Handoff } from './types.js';
 import { parseEvents, type Invocation } from './providers.js';
@@ -46,9 +46,10 @@ export function agentExecutor(options:AgentExecutorOptions):Executor {
     const prompt=`${task.prompt}\nReturn ONLY a JSON handoff with this shape and exact taskId/lease/role: ${JSON.stringify(contract)}. Evaluator must provide actual check evidence; use fail with failure={code,reason,route} when a check fails.`;
     const call=options.build(task,workspace,home,prompt);invariant(call.supported,call.reason??'provider capability not verified');
     if(task.provider==='claude')call.args.push('--json-schema',JSON.stringify(handoffSchema(task)));
+    if(task.provider==='codex') {const schema=join(home,'handoff.schema.json');writeFileSync(schema,JSON.stringify(handoffSchema(task)));call.args.splice(call.args.length-1,0,'--output-schema',schema);}
     const run=options.execute??((call,task,workspace,home,signal)=>runManaged(call.command,call.args,{cwd:workspace,controlRoot:join(options.controlRoot,'jobs'),env:{...isolatedEnv(home),...call.env},stdin:call.stdin,timeoutMs:90_000,signal,store:options.store,taskId:task.id}));
     const result=await run(call,task,workspace,home,signal);
-    options.store.event(task.id,'agent_process',{provider:task.provider,code:result.exitCode,reason:result.reason,allExited:result.allExited});
+    options.store.event(task.id,'agent_process',{provider:task.provider,code:result.exitCode,reason:result.reason,allExited:result.allExited,cpuMs:result.cpuMs??null,peakJobCommittedBytes:result.peakJobCommittedBytes??null,wallMs:result.wallMs??null,totalProcesses:result.totalProcesses??null});
     if(!result.allExited)throw new AgentExecutionError('cleanup','process tree cleanup is not proven');
     if(['timeout','cancelled'].includes(result.reason))throw new AgentExecutionError(result.reason as 'timeout'|'cancelled',`agent ${result.reason}`);
     if(result.reason!=='exit')throw new AgentExecutionError('process',`provider stopped: ${result.reason}`);
