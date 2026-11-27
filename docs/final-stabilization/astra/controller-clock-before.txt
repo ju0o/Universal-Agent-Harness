@@ -1,0 +1,30 @@
+TAP version 13
+# (node:48100) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision idle polling uses only the remaining wait budget despite a wall-clock rollback
+not ok 1 - decision idle polling uses only the remaining wait budget despite a wall-clock rollback
+  ---
+  duration_ms: 129.5502
+  type: 'test'
+  location: 'C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127\\dist\\evals\\stabilization.test.js:45:1'
+  failureType: 'testCodeFailure'
+  error: '20ms idle budget must not sleep a full 100ms poll interval'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127/dist/evals/stabilization.test.js:62:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 525.0323

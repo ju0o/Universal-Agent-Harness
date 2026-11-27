@@ -9,6 +9,7 @@ import {codexTestAuth,isolatedCodex} from '../runtime/codex-isolated.js';
 import {isolatedClaude} from '../runtime/claude-isolated.js';
 import {deliveryStatus} from '../runtime/delivery.js';
 import {runManaged} from '../runtime/managed-process.js';
+import {performance} from 'node:perf_hooks';
 function fixture(t:test.TestContext){const root=mkdtempSync(join(tmpdir(),'uah-stabilize-'));const store=new Store(join(root,'state.db'));store.project('p',root);t.after(()=>{store.close();rmSync(root,{recursive:true});});return {root,store};}
 test('human answer reaches resumed role automatically in the same bounded Controller run',async t=>{
  const {store}=fixture(t);store.add({id:'a',project:'p',issue:'mock:decision',prompt:'pick a color',maxAttempts:6});let answered=false,received=false;
@@ -22,6 +23,21 @@ test('human answer reaches resumed role automatically in the same bounded Contro
 test('decision waiting has a finite deadline and never changes budgets',async t=>{
  const {store}=fixture(t);store.add({id:'a',project:'p',issue:'mock:wait',prompt:'fixture',budget:.2});await assert.rejects(new Controller(store,undefined,1,{waitForDecisionsMs:300001}).run(),/bounded/);
  const started=Date.now();await new Controller(store,mockExecutor({human:true}),1,{waitForDecisionsMs:20}).run();assert(Date.now()-started<1000);assert.equal(store.task('a').state,'waiting_human');assert.equal(store.task('a').budget,.2);
+});
+test('decision idle polling uses only the remaining wait budget despite a wall-clock rollback',async()=>{
+ // This isolated clock test complements the unchanged real SQLite <1s test.
+ // No database writes are timed here: only the Controller's idle wait policy.
+ let released=false, polls=0;
+ const store={acquireController:()=>true,recover:()=>0,claim:()=>null,
+  decisions:()=>{polls++;return [{id:'pending'}];},tasks:()=>[],
+  releaseController:()=>{released=true;}} as unknown as Store;
+ const original=Date.now;let calls=0;
+ Date.now=()=>original()-(++calls===2?60_000:0);
+ const started=performance.now();
+ try{await new Controller(store,undefined,1,{waitForDecisionsMs:20}).run();}
+ finally{Date.now=original;}
+ assert(performance.now()-started<90,'20ms idle budget must not sleep a full 100ms poll interval');
+ assert(released);assert(polls>0);
 });
 test('resumption is explicit and isolated; untrusted session arguments are rejected',()=>{
  const id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';const c=isolatedCodex('home','prompt','planner',{persist:true,session:id});assert(c.args.indexOf('--sandbox')<c.args.indexOf('resume'));assert(c.args.includes('--ignore-user-config'));assert(!c.args.includes('--ephemeral'));assert(!c.args.includes('--dangerously-bypass-approvals-and-sandbox'));

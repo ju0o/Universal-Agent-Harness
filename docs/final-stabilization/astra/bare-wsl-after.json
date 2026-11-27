@@ -1,0 +1,169 @@
+{
+  "id": "cef5e547-b8ea-4673-ac44-5737ee37d0c5",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_1099b022-00f5-47cb-879e-b1fc82aafe1d",
+      "status": "running",
+      "tail": [
+        "Windows PowerShell 5.1",
+        "Copyright (C) Microsoft Corporation. All rights reserved.",
+        "PS C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127> wsl",
+        "uah@DESKTOP-UU9DD3I:/mnt/c/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127$ printf \"DISTRO=%s USER=%s\\n\" \"$WSL_DISTRO_NA",
+        "ME\" \"$(id -un)\"; command -v node npm codex claude opencode gh tmux uah; node -p \"process.platform\"; exit",
+        "DISTRO=UAH-Ubuntu-24.04 USER=uah",
+        "/mnt/c/Users/user/AppData/Roaming/npm/npm",
+        "/mnt/c/Users/user/AppData/Roaming/npm/opencode",
+        "/usr/bin/gh",
+        "/usr/bin/tmux",
+        "Command 'node' not found, but can be installed with:",
+        "apt install nodejs",
+        "Please ask your administrator.",
+        "logout",
+        "PS C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127> wsl",
+        "uah@DESKTOP-UU9DD3I:/mnt/c/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127$ printf \"DISTRO=%s USER=%s\\n\" \"$WSL_DISTRO_NA",
+        "ME\" \"$(id -un)\"; command -v node npm codex claude opencode gh tmux harness; node -p \"process.platform\"; exit",
+        "DISTRO=UAH-Ubuntu-24.04 USER=uah",
+        "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/node",
+        "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/npm",
+        "/home/uah/.local/share/uah/toolchain/npm/bin/codex",
+        "/home/uah/.local/share/uah/toolchain/claude-home/.local/bin/claude",
+        "/home/uah/.local/share/uah/toolchain/npm/bin/opencode",
+        "/home/uah/.local/share/uah/bin/gh",
+        "/usr/bin/tmux",
+        "/home/uah/.local/share/uah/bin/harness",
+        "linux",
+        "logout",
+        "PS C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127>"
+      ],
+      "truncated": false,
+      "limited": false,
+      "oldestCursor": "0",
+      "nextCursor": "27",
+      "latestCursor": "27",
+      "returnedLineCount": 29,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": true,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": true,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        }
+      ],
+      "source": "screen"
+    }
+  },
+  "_meta": {
+    "runtimeId": "a7aca65e-e4b1-416b-8230-233e7d093753"
+  }
+}
