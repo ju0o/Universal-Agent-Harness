@@ -283,6 +283,45 @@ export class TmuxSessionManager {
     return { command: this.command, args: [...this.prefix(), 'if-shell', '-F', '-t', `${live.tmuxId}:`, this.condition(record, live), attach, "display-message -p 'Harness tmux ownership changed; attach refused'"], cwd: this.stateRoot, unsetEnv: ['TMUX', 'TMUX_PANE'], mode: record.mode, readOnly, notice: readOnly ? '로그 모니터 (읽기 전용): 에이전트 입력이 아닙니다. 실행 상태는 Controller에서 확인하세요.' : '대화형 UI: 현재 터미널에서 사용자가 attach 명령을 실행합니다. 실행 상태는 Controller가 관리합니다.' };
   }
 
+  /** Sidebar belongs to this UI session; it never starts or cancels a Controller. */
+  async sidebar(id:string,database?:string,entry?:string):Promise<{open:boolean;pane?:string}> {
+    sessionId(id);
+    return this.locked(async()=>{
+      const record=this.readRegistry().sessions.find(s=>s.id===id);
+      check(record&&record.mode==='interactive'&&record.lifecycle!=='closed','owned interactive UI session required');
+      const live=(await this.snapshot()).sessions.find(s=>s.id===id);check(live&&this.matches(record,live),'sidebar session ownership mismatch');
+      const target=live.tmuxId;
+      const condition=this.condition(record,live);
+      if(database&&entry){
+        database=absolute(database,'Controller DB');entry=absolute(entry,'panel entry');
+        check(lstatSync(database).isFile()&&!lstatSync(database).isSymbolicLink()&&lstatSync(entry).isFile(),'existing panel inputs required');
+        for(const [key,value] of [['@uah_panel_db',database],['@uah_panel_entry',entry]]){const r=await this.run(['set-option','-t',target,key,value]);check(r.code===0,'sidebar option failed');}
+        // Only the dedicated socket's prefix table. Existing unrelated bindings are preserved.
+        const key=await this.run(['list-keys','-T','prefix','H']);
+        check(key.code!==0||key.stdout.includes('panel-toggle'),'prefix H already occupied; no binding overwritten');
+        const command=[process.execPath,entry,'panel-toggle',this.stateRoot,'#{session_name}'].map(shellArg).join(' ');
+        check((await this.run(['bind-key','-T','prefix','H','run-shell',command])).code===0,'sidebar shortcut failed');
+      }
+      const panes=await this.run(['list-panes','-s','-t',target,'-F','#{pane_id}|#{@uah_panel_proof}']);check(panes.code===0,'sidebar panes unavailable');
+      const owned=panes.stdout.trim().split('\n').map(x=>x.split('|')).filter(x=>x[1]===record.proof);
+      check(owned.length<=1,'duplicate sidebar panes; inspect before closing');
+      if(owned.length){const pane=owned[0][0];check(/^%\d+$/.test(pane),'invalid pane');
+        const guard=`#{&&:${condition},#{==:#{@uah_panel_proof},${record.proof}}}`;
+        check((await this.run(['if-shell','-F','-t',pane,guard,`kill-pane -t '${pane}'`,"display-message 'Sidebar ownership changed'"])).code===0,'sidebar close failed');
+        const after=await this.run(['list-panes','-s','-t',target,'-F','#{pane_id}']);check(after.code===0&&!after.stdout.trim().split('\n').includes(pane),'sidebar exit unconfirmed');
+        return {open:false};
+      }
+      const option=async(name:string)=>{const r=await this.run(['show-options','-v','-t',target,name]);check(r.code===0,'sidebar not configured');return r.stdout.trim();};
+      const db=absolute(await option('@uah_panel_db'),'Controller DB'),script=absolute(await option('@uah_panel_entry'),'panel entry');
+      const command='exec '+[process.execPath,script,'--db',db,'panel-view',this.stateRoot].map(shellArg).join(' ');
+      // Own UI pane only. -b places it left; tmux itself handles sizing/focus.
+      const split=await this.run(['split-window','-h','-b','-l','54','-t',target+':','-P','-F','#{pane_id}',command]);
+      check(split.code===0&&/^%\d+$/.test(split.stdout.trim()),'sidebar split failed');const pane=split.stdout.trim();
+      check((await this.run(['set-option','-p','-t',pane,'@uah_panel_proof',record.proof])).code===0,'sidebar ownership stamp failed');
+      return {open:true,pane};
+    });
+  }
+
   async close(id: string): Promise<{ id: string; status: 'closed' | 'already-absent'; executionStopped: false }> {
     sessionId(id);
     return this.locked(async () => {

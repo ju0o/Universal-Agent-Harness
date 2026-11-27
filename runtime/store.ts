@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, realpathSync } from 'node:fs';
 import { dirname } from 'node:path';
+import {successRole} from './workflow.js';
 import { invariant, validateHandoff, type Handoff, type Project, type Task, type Resource, type Provider } from './types.js';
 
 export class Store {
@@ -127,7 +128,7 @@ export class Store {
         const h=JSON.parse(String(stored.payload)) as Handoff;
         if (h.outcome==='human') state='waiting_human';
         else if (h.outcome==='fail') { failures = h.failure!.code===last ? failures+1 : 1; last=h.failure!.code; role=h.failure!.route; }
-        else { if(t.role==='evaluator'){failures=0;last=null;} const next={planner:'builder',builder:'evaluator',evaluator:'finish',pm:'planner',finish:'finish'} as const; role=next[t.role]; if(t.role==='finish') state='done'; }
+        else { if(t.role==='evaluator'){failures=0;last=null;} role=successRole[t.role]; if(t.role==='finish') state='done'; }
       }
       if (t.control==='cancel') state='cancelled';
       const recoveryCost = stored ? 0 : t.reserve;
@@ -147,13 +148,13 @@ export class Store {
       this.event(id,'user_control',{command}); });
   }
   pauseProject(id: string, paused: boolean) { invariant(this.db.prepare('UPDATE projects SET paused=? WHERE id=?').run(Number(paused),id).changes===1,'unknown project'); }
-  decide(id: string, answer: string, actor: string) {
+  decide(id: string, answer: string, actor: string,source?:{type:string;data:unknown}) {
     this.tx(()=>{ const d=this.db.prepare('SELECT * FROM decisions WHERE id=?').get(id); invariant(d && !d.answer,'unknown/resolved decision');
       invariant(actor.trim() && JSON.parse(String(d.payload)).options.includes(answer),'invalid decision');
       const t=this.task(String(d.task)); invariant(t.state==='waiting_human','task not waiting');
       this.db.prepare('UPDATE decisions SET answer=?,actor=?,at=? WHERE id=?').run(answer,actor,Date.now(),id);
       this.db.prepare("UPDATE tasks SET state=?,control='run' WHERE id=?").run(answer==='취소'?'cancelled':'ready',t.id);
-      this.event(t.id,'human_decision',{id,answer,actor}); });
+      this.event(t.id,'human_decision',{id,answer,actor});if(source)this.event(t.id,source.type,source.data); });
   }
   decisions() { return this.db.prepare('SELECT * FROM decisions WHERE answer IS NULL').all(); }
   logs(task?: string) { return this.db.prepare(`SELECT * FROM events ${task?'WHERE task=?':''} ORDER BY id`).all(...(task?[task]:[])); }

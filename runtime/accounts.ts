@@ -483,6 +483,10 @@ export class AccountManager {
     });
   }
   async select(profileId: string): Promise<AccountSelection> { return this.setDefault({ profileId }); }
+  async clearSelection(kind:AccountProvider):Promise<void> {
+    provider(kind);
+    await this.transaction(registry=>{registry.defaults=registry.defaults.filter(s=>s.provider!==kind||s.project!==null||s.role!==null);});
+  }
   async setDefault(input: { profileId: string; project?: string; role?: Role }): Promise<AccountSelection> {
     keys(input, ['profileId', 'project', 'role'], ['profileId']); identifier(input.profileId);
     if (input.project !== undefined) identifier(input.project);

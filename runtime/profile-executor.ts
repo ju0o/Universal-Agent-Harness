@@ -14,6 +14,7 @@ import {UnverifiedAccountCleanup} from './auth-process.js';
 import {GitHubOutbox,GhTransport,statusSync,type GitHubPolicy,type CardBinding} from './github.js';
 import {withGitHubProfile} from './profile-github.js';
 import {checkGo,goCredential} from './opencode-go.js';
+import {importGitHubDecisions,type DecisionBinding} from './github-decisions.js';
 
 export function providerAccountFailure(raw:string):'quota'|'auth'|null{
  for(const line of raw.split(/\r?\n/)){let event;try{event=JSON.parse(line);}catch{continue;}
@@ -38,7 +39,7 @@ export async function accountProcess(operation:()=>Promise<ManagedResult>,persis
 export interface ProfileRunConfig {
  mode:'new-cli-test'; workspaces:Record<string,string>; accounts?:Record<string,string>;
  verifiers:Record<string,{path:string;sha256:string}>; controlRoot:string; slots?:number; waitForDecisionsMs?:number; resumeSessions?:Record<string,string>;
- github?:{account:string;policy:GitHubPolicy;bindings:Record<string,CardBinding>};
+ github?:{account:string;policy:GitHubPolicy;bindings:Record<string,CardBinding>;decisions?:DecisionBinding[]};
 }
 export function nativeProfileCall(task:Task,binding:ExecutionAccount,prompt:string,schema:string,workspace:string){
  invariant(task.provider===binding.provider,'profile/provider mismatch');
@@ -118,7 +119,7 @@ export async function runProfiles(store:Store,config:ProfileRunConfig,transport?
  invariant(config.slots===undefined||(Number.isInteger(config.slots)&&config.slots>0&&config.slots<=4),'slots must be 1..4');
  for(const [id,root] of Object.entries(config.workspaces))invariant(store.projects().some(p=>p.id===id&&realpathSync(p.root)===realpathSync(root)),'project root mismatch');
  const box=config.github&&transport?new GitHubOutbox(store,config.github.policy,transport):undefined,sync=box?statusSync(box,config.github!.bindings):undefined;let flushing=Promise.resolve();
- const controller=new Controller(store,(task,signal)=>executeProfileTask(task,config,signal,store),config.slots??2,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);if(box)flushing=flushing.then(()=>box.flush()).catch(()=>{store.event(task.id,'sync_error',{message:'GitHub profile synchronization failed; outbox preserved'});});}});
+ const controller=new Controller(store,(task,signal)=>executeProfileTask(task,config,signal,store),config.slots??2,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,pollDecisions:config.github?.decisions&&transport?()=>importGitHubDecisions(store,transport!,config.github!.decisions!):undefined,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);if(box)flushing=flushing.then(()=>box.flush()).catch(()=>{store.event(task.id,'sync_error',{message:'GitHub profile synchronization failed; outbox preserved'});});}});
  const stop=()=>controller.stop(true);process.once('SIGINT',stop);process.once('SIGTERM',stop);
  try{return await controller.run();}finally{await flushing;process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }

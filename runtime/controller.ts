@@ -25,7 +25,7 @@ export class Controller {
   private stopping=false;
   private running=new Map<string,{lease:string;abort:AbortController;promise:Promise<void>}>();
   constructor(readonly store:Store,readonly execute:Executor=mockExecutor(),readonly slots=4,
-    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void;isolatedProviders?:Task['provider'][];waitForDecisionsMs?:number}={}) {}
+    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void;isolatedProviders?:Task['provider'][];waitForDecisionsMs?:number;pollDecisions?:()=>Promise<unknown>}={}) {}
   private notify(id:string) {try{this.options.onState?.(this.store.task(id));}catch(e){this.store.event(id,'sync_error',{message:String(e)});}}
   stop(cancel=false) {this.stopping=true;if(cancel)for(const r of this.running.values())r.abort.abort();}
   async run(maxTicks=1000) {
@@ -41,7 +41,12 @@ export class Controller {
           for(const [id,r] of this.running) {this.store.heartbeat(id,r.lease);if(this.store.task(id).control==='cancel')r.abort.abort();}
         } catch {this.stop(true);}
       },1000);
+      let nextDecisionPoll=0,decisionPollFailures=0;
       for(let tick=0;tick<maxTicks;tick++) {
+        if(!this.stopping&&this.options.pollDecisions&&decisionPollFailures<3&&this.store.decisions().length&&Date.now()>=nextDecisionPoll){
+          nextDecisionPoll=Date.now()+15000;
+          try{await this.options.pollDecisions();decisionPollFailures=0;}catch{decisionPollFailures++;nextDecisionPoll=Date.now()+30000;this.store.event(null,'decision_poll_error',{attempt:decisionPollFailures,limit:3});}
+        }
         if(!this.stopping) {
           let task:Task|null;
           while((task=this.store.claim(this.owner,this.slots))) {
@@ -81,6 +86,7 @@ export class Controller {
         invariant(Buffer.byteLength(prompt)<=32_768,'assembled context too large');
         prepared={...t,prompt};this.store.event(t.id,'context_loaded',{files:selected.files,sha256:selected.sha256});
       }
+      this.store.event(t.id,'executor_entered',{lease:t.lease,role:t.role,provider:t.provider});
       const h=await this.execute(prepared,signal);this.store.result(h);this.notify(t.id);this.store.finishCleanup(t.id);this.notify(t.id);
     } catch(e) {
       this.store.event(t.id,'worker_error',{message:String(e)});

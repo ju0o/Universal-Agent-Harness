@@ -19,6 +19,11 @@ import {runHosts,reconcileRemote,remoteLogs} from './remote-run.js';
 import {randomUUID} from 'node:crypto';
 import {TmuxSessionManager} from './tmux.js';
 import {withGitHubProfile} from './profile-github.js';
+import {inspectDatabase,graphView} from './inspector.js';
+import {runPanel,renderPanel,initialPanelState} from './panel.js';
+import {cleanupSnapshot,applyCleanup,hostMetrics} from './cleanup-inspector.js';
+import {foreground} from './environment-cli.js';
+import {inspectHost,registeredHosts} from './host-inspector.js';
 
 const args=process.argv.slice(2);
 let explicitDb:string|undefined;
@@ -27,9 +32,43 @@ const command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
 const need=(n:number)=>invariant(args.length>=n,'missing arguments; run help');
 async function main() {
+  if(command==='panel-toggle'){need(2);print(await new TmuxSessionManager({stateRoot:resolve(args[0])}).sidebar(args[1]));return;}
+  if(['panel','panel-view','panel-snapshot','inspect','graph','relay','cleanup-inspect'].includes(command)){
+    const database=explicitDb??resolve(process.env.UAH_STATE??resolve(environmentRoot(),'state'),'state.db');
+    const snapshot=inspectDatabase(database),stateRoot=command==='panel-view'&&args[0]?resolve(args[0]):resolve(process.env.UAH_PANEL_STATE??resolve(environmentRoot(),'ui'));
+    if(command==='inspect')print(snapshot);
+    else if(command==='graph')print(graphView(snapshot,(args[0]??'workflow') as import('./inspector.js').GraphKind,(args[1]??'live') as import('./inspector.js').GraphMode,args[2],args[3]));
+    else if(command==='relay')print(snapshot.relays.filter(r=>!args[0]||r.task===args[0]));
+    else if(command==='cleanup-inspect'){
+      if(args[0]==='host'){need(2);const host=registeredHosts(environmentRoot()).find(h=>h.id===args[1]);invariant(host,'unknown registered host');print(await inspectHost(host));}
+      else if(args[0]==='worktree'){need(4);invariant(args[3]==='--reviewed','explicit review required; dirty/unpublished worktrees are preserved');print(applyCleanup(database,[args[1]],{repository:resolve(args[2]),reviewed:true}));}
+      else if(args[0]==='apply'){need(2);const ids=args.slice(1).filter(x=>!x.startsWith('--'));print(applyCleanup(database,ids));}
+      else if(args[0]==='auto'){const candidates=cleanupSnapshot(snapshot,args[1]).items.filter(x=>x.eligible).map(x=>x.id);print(candidates.length?applyCleanup(database,candidates):{actions:[],note:'No proven safe candidates'});}
+      else print({...cleanupSnapshot(snapshot,args[0]),metrics:await hostMetrics()});
+    }
+    else if(command==='panel-view')await runPanel(database,stateRoot);
+    else if(command==='panel-snapshot'){const state=initialPanelState();state.view=(args[0]??'agents') as import('./panel.js').View;for(const task of snapshot.tasks)state.expanded.add(task.id);console.log(renderPanel(snapshot,state,100,50,state.view==='cleanup'?cleanupSnapshot(snapshot).items.map(x=>`${x.kind} ${x.id}: ${x.observed} / ${x.reason}`):[]));}
+    else{
+      invariant(process.platform!=='win32','Run panel inside the dedicated WSL/Linux environment; inspect commands work on Windows');
+      const ui=new TmuxSessionManager({stateRoot}),id='uah-panel-'+randomUUID().slice(0,8),project=snapshot.projects[0];invariant(project,'register at least one project');
+      await ui.create({id,project:project.id,executionId:id,role:'panel-shell',provider:'shell',account:'none',host:ui.host,cwd:project.root,mode:'interactive',command:'/bin/bash',args:['--noprofile','--norc']});
+      await ui.sidebar(id,database,fileURLToPath(import.meta.url));
+      print({session:id,stateRoot,database,shortcut:'Ctrl+B then Shift+H toggles sidebar; q closes only sidebar',controllerStarted:false});
+      if(process.stdin.isTTY&&!args.includes('--no-attach')){const plan=await ui.attachCommand(id),env={...process.env};for(const key of plan.unsetEnv)delete env[key];process.exitCode=await foreground(plan.command,plan.args,plan.cwd,env);}
+    }return;
+  }
   if(await environmentCommand(command,args,print))return;
   if(command==='help') {console.log(`Universal Agent Harness (isolated review build)
 Usage: harness [--db EXISTING_CONTROLLER_DB] <command> [...arguments]
+  panel [--no-attach]             owned tmux shell + read-only sidebar; no model starts
+  inspect | panel-snapshot [view] bounded read-only snapshot; never creates a DB
+  graph [hierarchy|dependency|workflow] [planned|live|history] [project] [task]
+  relay [task]                    stored ACK distinct from actual next executor entry
+  cleanup-inspect [project]       read-only owned resources and CPU/RAM sample
+  cleanup-inspect apply <IDs...>  reconcile proven exits or owned temps; never kill PIDs
+  cleanup-inspect auto [project]  only proven eligible resources; others preserved
+  cleanup-inspect worktree ID REPO --reviewed  preserve dirty/unpublished changes
+  cleanup-inspect host HOST_ID    one read-only SSH probe; unknown never means exited
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
   start <config.json>              real POSIX agents in owned synthetic test workspaces
   run-hosts <config.json>          central leases, host slots, remote execution receipts

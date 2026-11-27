@@ -94,6 +94,11 @@ export class GhTransport implements Transport {
     const parsed=JSON.parse(r.stdout);invariant(!parsed.errors,'GraphQL returned errors');return parsed;
   }
   private async graphql(query:string,variables:Record<string,unknown>) {return (await this.api('graphql',{query,variables})).data;}
+  async issueComments(repo:string,issue:number){
+    invariant(this.policy.testRepositories.includes(repo)&&/^[\w.-]+\/[\w.-]+$/.test(repo)&&Number.isSafeInteger(issue)&&issue>0,'explicit test issue required');
+    const pages=await this.api(`repos/${repo}/issues/${issue}/comments?per_page=100`);
+    invariant(Array.isArray(pages),'invalid comments response');return pages.flat();
+  }
   async find(key:string,op:Operation) {
     if(!isProjectOperation(op)) {
       const pages=await this.api(`repos/${op.repo}/${op.kind==='pr'?'pulls':'issues'}?state=all&per_page=100`);
