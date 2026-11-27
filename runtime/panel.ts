@@ -27,9 +27,9 @@ export function panelKey(state:PanelState,key:string,s:InspectorSnapshot){
  const selected=selectedPanel(s,state);
  if(key==='tab'){state.project=(state.project+1)%Math.max(1,s.projects.length);state.selected=0;state.page=0;}
  else if(key==='n')state.page++;else if(key==='b')state.page=Math.max(0,state.page-1);
- else if(key==='j'||key==='down')state.selected=Math.min(selected.rows.length-1,state.selected+1);
- else if(key==='k'||key==='up')state.selected=Math.max(0,state.selected-1);
- else if(key==='return'||key==='space'){const id=selected.task?.id;if(id){if(state.expanded.has(id))state.expanded.delete(id);else state.expanded.add(id);}}
+ else if(key==='j'||key==='down'){state.selected=Math.min(selected.rows.length-1,state.selected+1);state.page=0;}
+ else if(key==='k'||key==='up'){state.selected=Math.max(0,state.selected-1);state.page=0;}
+ else if(key==='return'||key==='space'){const id=selected.task?.id;if(id){if(state.expanded.has(id))state.expanded.delete(id);else state.expanded.add(id);state.page=0;}}
  else if(key==='a')state.view='agents';else if(key==='g')state.view='graph';else if(key==='r')state.view='relay';else if(key==='c')state.view='cleanup';else if(key==='i')state.view='inbox';else if(key==='l')state.view='logs';else if(key==='o')state.view='access';else if(key==='H')state.view='hosts';
  else if(key==='1')state.graphKind='hierarchy';else if(key==='2')state.graphKind='dependency';else if(key==='3')state.graphKind='workflow';
  else if(key==='p')state.graphMode='planned';else if(key==='v')state.graphMode='live';else if(key==='h')state.graphMode='history';
@@ -53,7 +53,7 @@ export function renderPanel(s:InspectorSnapshot,state:PanelState,columns=80,rows
  }else if(state.view==='inbox'){const waiting=s.decisions.filter(d=>s.tasks.find(t=>t.id===d.task)?.project===project?.id);lines.push(...(waiting.length?waiting.flatMap(d=>[`${d.task}: ${d.problem}`,`Decision ${d.id}`,d.options.join(' | '),'Use harness decide, or an exact choice comment on a bound Issue']):['No pending human decisions in this project.']));}
  else lines.push(...extra);
  const capacity=Math.max(1,rows-10),content=lines.slice(8),pages=Math.max(1,Math.ceil(content.length/capacity));state.page=Math.min(state.page,pages-1);
- const body=state.view==='agents'?lines.slice(0,Math.max(1,rows-2)):[...lines.slice(0,8),...content.slice(state.page*capacity,(state.page+1)*capacity)];body.push('-'.repeat(Math.max(1,columns-1)),`n/b page ${state.page+1}/${pages} | ${state.note}`);
+ const body=[...lines.slice(0,8),...content.slice(state.page*capacity,(state.page+1)*capacity)];body.push('-'.repeat(Math.max(1,columns-1)),`n/b page ${state.page+1}/${pages} | ${state.note}`);
  return body.map(line=>clipped(line,Math.max(1,columns-1))).join('\n');
 }
 export function scopedLogLines(s:InspectorSnapshot,runId:string){
