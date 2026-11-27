@@ -1,0 +1,5 @@
+{
+  "DefaultDistribution": "docker-desktop",
+  "DefaultUid": 0,
+  "RecoveryCommand": "wsl --set-default docker-desktop"
+}
