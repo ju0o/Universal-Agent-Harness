@@ -12,7 +12,7 @@ import { handoffSchema } from './handoff-schema.js';
 export class AgentExecutionError extends Error {
   constructor(readonly category:'auth'|'timeout'|'cancelled'|'process'|'protocol'|'cleanup',message:string){super(message);}
 }
-export function collectHandoff(provider:Exclude<Provider,'mock'>,task:Task,stdout:string):Handoff {
+export function collectHandoff(provider:Exclude<Provider,'mock'>,task:Task,stdout:string,verification?:Pick<Handoff,'outcome'|'checks'>):Handoff {
   const usage=parseEvents(provider,stdout);invariant(usage.completed&&!usage.failed,'provider turn did not succeed');
   let final='',message='';
   for(const line of stdout.split(/\r?\n/).filter(Boolean)) {
@@ -25,7 +25,11 @@ export function collectHandoff(provider:Exclude<Provider,'mock'>,task:Task,stdou
     }
   }
   const cleaned=final.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/,'');
-  const result=JSON.parse(cleaned) as Handoff;validateHandoff(result);
+  const result=JSON.parse(cleaned) as Handoff;
+  // Trusted external verifier evidence must be attached before strict evaluator
+  // validation. Never ask the model to invent an artifact it cannot access.
+  if(verification){invariant(result.outcome===verification.outcome,'model verdict contradicts verifier');result.checks=verification.checks;}
+  validateHandoff(result);
   invariant(result.taskId===task.id&&result.lease===task.lease&&result.role===task.role,'agent result assignment mismatch');
   return {...result,cost:usage.cost,session:usage.session}; // usage comes from provider telemetry, never model claims
 }

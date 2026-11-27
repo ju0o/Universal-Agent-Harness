@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {nativeProfileCall,validateProfileWorkspace,providerAccountFailure,accountProcess} from '../runtime/profile-executor.js';
 import type {ManagedResult} from '../runtime/managed-process.js';
+import {collectHandoff} from '../runtime/agent-executor.js';
 import {UnverifiedAccountCleanup} from '../runtime/auth-process.js';
 import {withAccountLock} from '../runtime/environment-cli.js';
 import type {Task} from '../runtime/types.js';
@@ -64,4 +65,15 @@ test('account preflight and execution preserve exclusion before receipt/event wr
 
 test('non-account error codes and free-text failures cannot disable a profile',()=>{
  for(const event of [{type:'turn.failed',error:{code:'invalid_request_error',message:'Unknown test parameter: rate limit handling'}},{type:'error',error:{message:'authentication_error rate_limit_exceeded'}},{type:'result',is_error:true,result:'usage_limit_reached'}])assert.equal(providerAccountFailure(JSON.stringify(event)),null);
+});
+
+test('external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts',()=>{
+ const t={...task,id:'verified-task',lease:'verified-lease',role:'evaluator'} as Task;
+ const handoff={taskId:t.id,lease:t.lease,role:t.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'finish',cost:null,session:null};
+ const stream=(h:unknown)=>[JSON.stringify({type:'item.completed',item:{type:'agent_message',text:JSON.stringify(h)}}),JSON.stringify({type:'turn.completed'})].join('\n');
+ assert.throws(()=>collectHandoff('codex',t,stream(handoff)),/evaluator needs passing evidence/);
+ const trusted={outcome:'pass' as const,checks:[{command:'node pinned-verifier',result:'PASS' as const,artifact:'/owned/job/result.json'}]};
+ assert.deepEqual(collectHandoff('codex',t,stream(handoff),trusted).checks,trusted.checks);
+ assert.throws(()=>collectHandoff('codex',t,stream({...handoff,outcome:'fail'}),trusted),/contradicts/);
+ assert.throws(()=>collectHandoff('codex',t,stream(handoff),{...trusted,checks:[]}),/passing evidence/);
 });

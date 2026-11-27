@@ -97,9 +97,9 @@ export async function executeProfileTask(task:Task,config:ProfileRunConfig,signa
   if(accountFailure==='quota'){await auth.setAvailability(profile,{quota:'exhausted'});throw new Error('provider usage limit reached; profile blocked without automatic retry');}
   if(accountFailure==='auth'){await auth.recordCheck(profile,{authentication:'unauthenticated',source:'local-cli'});throw new Error('profile authentication failed; explicit login required');}
   invariant(run.reason==='exit'&&run.exitCode===0,'provider execution failed; inspect private scoped receipt');
-  const handoff=collectHandoff(task.provider as 'codex'|'claude'|'opencode',task,run.stdout);
+  const verification=verifier?{outcome:verifier.exitCode===0?'pass' as const:'fail' as const,checks:[{command:'node pinned-verifier',result:verifier.exitCode===0?'PASS' as const:'FAIL' as const,artifact:join(verifier.directory,'result.json')}]}:undefined;
+  const handoff=collectHandoff(task.provider as 'codex'|'claude'|'opencode',task,run.stdout,verification);
   if(handoff.session)await auth.bindSession(executionId,handoff.session);
-  if(verifier){invariant(handoff.outcome===(verifier.exitCode===0?'pass':'fail'),'model verdict contradicts verifier');handoff.checks=[{command:'node pinned-verifier',result:verifier.exitCode===0?'PASS':'FAIL',artifact:join(verifier.directory,'result.json')}];}
   return handoff;
  });
 }
