@@ -1,5 +1,7 @@
 # Sol GPT-6 최종 안정화 보고 — 검토 중
 
+후속 요청별 실패 격리 및 같은 Issue 다중 결정 회귀는 [FOLLOWUP.md](FOLLOWUP.md)에 기록했습니다. Bug Issue [#17](https://github.com/ju0o/Universal-Agent-Harness/issues/17)을 Draft PR #15에 연결합니다.
+
 **무슨 작업이었나:** 원격 실제 AI 수정 결과의 push·중앙 fetch, 짧은 GitHub 선택 응답, 테스트 Project 6 카드 동기화를 남은 범위에서 확인했습니다.
 
 **사용자에게 무엇이 달라졌나:** ASUS의 원격 결과를 중앙에서 가져와 격리 통합했고, Project 6에서 UAH WBS #1~#9를 볼 수 있습니다.
