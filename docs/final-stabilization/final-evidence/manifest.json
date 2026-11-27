@@ -12,6 +12,11 @@
       "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca"
     },
     {
+      "path": "changed-files.txt",
+      "bytes": 11688,
+      "sha256": "7f42cdbf924c443cd17bfad63915db3da329ea1e408058a982e607fed62d97d7"
+    },
+    {
       "path": "cleanup-postcheck-initial-path-error.txt",
       "bytes": 711,
       "sha256": "561f6f2a372dc7f6e115cd565168f77b27f28fcdcefd306cb46ae5ec9cd91515"
@@ -40,6 +45,11 @@
       "path": "executed-source-tree.txt",
       "bytes": 12753,
       "sha256": "5951d9d3c0bc39ace03518956e89acf58b35194a45a4dc11106ef183894b9eb9"
+    },
+    {
+      "path": "github-delivery.json",
+      "bytes": 3031,
+      "sha256": "763e33fbc981fff5fc5eefe8c636f1afc27572121dfd7c9f312393edef7c158a"
     },
     {
       "path": "host-postcheck.mjs",
@@ -237,6 +247,16 @@
       "sha256": "f7a8ef4ce370bbe8b625fbcec65cf215647677d80882f9a436cfa805e0e6326c"
     },
     {
+      "path": "project6-review-sync-progress.json",
+      "bytes": 3626,
+      "sha256": "7fe0b887ea8a88ee88a5a9316371d52c687c8d9dcbde3e064885bd2f6cbb1841"
+    },
+    {
+      "path": "project6-review-sync.json",
+      "bytes": 6145,
+      "sha256": "075594dd8db14dde45882d2171ee4c236840603c8469555ba7a71aef143de215"
+    },
+    {
       "path": "public-cli-attach.json",
       "bytes": 230,
       "sha256": "83e9ebd9a768ce4d60d75ba8c524fcb57e33f5be4e2eb191179d995bf4184921"
@@ -252,9 +272,24 @@
       "sha256": "6cffb65f481cd7c74d8f2f3e28653fc0794461e65b122e765ce9981c74be1fa3"
     },
     {
+      "path": "repository-state.json",
+      "bytes": 111,
+      "sha256": "59a1e5e9f0235dbfd05e2075a0456d9b91129fa5d2ccbfa0fe51acff4143284c"
+    },
+    {
+      "path": "review-delivery-secret-scan.json",
+      "bytes": 839,
+      "sha256": "65f73434f21ee1786e03738ab8e1408cc73f17b9f846647741f21dc7a4a946cb"
+    },
+    {
       "path": "short-reply-last-check.json",
       "bytes": 322,
       "sha256": "a505c3b3740cea032c7e746891252e2f4e7cb5992d645ad70ff098cdd8ad3628"
+    },
+    {
+      "path": "sync-review-fields.py",
+      "bytes": 4629,
+      "sha256": "bceae831c9f7119150329d0b5a397723776c62e5da584a2bd3d4060e94352b98"
     },
     {
       "path": "test-summary.json",

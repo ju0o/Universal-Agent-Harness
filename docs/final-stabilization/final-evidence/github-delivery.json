@@ -1,0 +1,97 @@
+{
+  "at": "2026-11-27T13:09:22.864Z",
+  "snapshotDocumentCommit": "3d602c5c8c2d1fd1850d09acbbd1dc52749388dc",
+  "executedSource": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "note": "Snapshot before the final metadata-only evidence commit; branch URL follows final head, runtime unchanged.",
+  "pullRequests": [
+    {
+      "number": 10,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/pull/10",
+      "base": "review/baseline-e4ab42e4",
+      "head": "review/final-stabilization-20261127",
+      "headSha": "3d602c5c8c2d1fd1850d09acbbd1dc52749388dc",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 14,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/pull/14",
+      "base": "review/baseline-e4ab42e4",
+      "head": "ju0o/uah-final-astra-20261127",
+      "headSha": "ffa27b93619ccdc4455b3d9df60f82fecb0419e3",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 15,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/pull/15",
+      "base": "review/baseline-e4ab42e4",
+      "head": "ju0o/uah-final-sol-20261127",
+      "headSha": "a9f4cf3c067f8b8e52ddd7c487b1103350af3f78",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 16,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/pull/16",
+      "base": "review/baseline-e4ab42e4",
+      "head": "ju0o/uah-final-terra-20261127",
+      "headSha": "98fc3ed43bb045a31545b4bba917a226b83a0754",
+      "draft": true,
+      "merged": false
+    }
+  ],
+  "issues": [
+    {
+      "issue": 2,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/2",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 3,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/3",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 4,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/4",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 5,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/5",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 6,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/6",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 7,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/7",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 8,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/8",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    },
+    {
+      "issue": 9,
+      "url": "https://github.com/ju0o/Universal-Agent-Harness/issues/9",
+      "updated": true,
+      "completionCriteriaPreserved": true
+    }
+  ],
+  "masterUpdate": "https://github.com/ju0o/Universal-Agent-Harness/issues/1#issuecomment-7219039868",
+  "mainMerged": false,
+  "deployed": false
+}

@@ -17,6 +17,7 @@
 - 보존 기준: `e4ab42e43adb73670b7dbef97ddcd338d89303ae`, 원격 `review/baseline-e4ab42e4`.
 - **실행 소스 후보: `8e913a63b60428e425d9fe5784dc7c5b8100817c`**. 이 SHA를 Windows와 세 전용 CLI 테스트 환경에 사용합니다. 이후 문서·증거 전용 커밋은 이 소스에서 runtime/evals/package가 바뀌지 않았음을 별도 검증합니다.
 - [Astra PR #14](https://github.com/ju0o/Universal-Agent-Harness/pull/14), [Sol PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15), [Terra PR #16](https://github.com/ju0o/Universal-Agent-Harness/pull/16)를 통합했습니다. 각 PR의 base는 검토 기준이며 main이 아닙니다.
+- [실제 변경 파일 전체](final-evidence/changed-files.txt), [원본 증거 해시 목록](final-evidence/manifest.json), [GitHub 제출 기록](final-evidence/github-delivery.json). 제출 기록은 최종 메타데이터 전용 커밋 직전의 원격 SHA이며, 최신 문서 SHA와 실행 소스 SHA를 혼동하지 않습니다.
 - 배포 패키지를 새로 반복 생성하지 않습니다. 이 비공개 브랜치의 전체 소스·검사·원본 증거가 이번 검토 제출물입니다.
 
 ## 수정과 검토
@@ -57,6 +58,7 @@ WSL 최초 비대화형 launch는 env.sh를 읽지 않아 `node: command not fou
 - ASUS 원격 결과는 실제 commit→허용 ref push→중앙 fetch→격리 통합을 통과했습니다. Mac은 commit→bundle 반환·통합까지 통과했고 **push는 전용 GitHub 로그인 대기**입니다. 기존 원격 AI 수정 결과를 재사용한 Git 반환 검사이므로 새 모델 개발 호출로 세지 않습니다. [원격 SHA·증거](sol/remote-return.json), [중앙 33개 검사](sol/central-targeted-tests.txt).
 - 원격 Worker 장애·늦은 결과 차단은 기존 실제 SSH 취소/영수증 재조회 증거와 이번 전체 회귀로 확인합니다. 새 물리 네트워크 단절 시험을 했다고 표시하지 않습니다.
 - [승인된 Project 6](https://github.com/users/ju0o/projects/6)에 기존 UAH WBS #1~#9와 테스트 Issue #1~#3, 총 12개 카드가 있습니다. 카드/WBS/상태 필드를 재조회했습니다. [원본](sol/project6.json), [최종 읽기 조회](final-evidence/project6-requery.json). WBS를 중복 등록하지 않았고 운영 Project 1은 변경하지 않았습니다.
+- 최종 후보 보고 후 기존 WBS 카드 9개의 담당 역할·환경·구현·검증·병합·배포 54개 필드를 갱신하고 재조회했습니다. [실제 API 결과](final-evidence/project6-review-sync.json). Status는 `진행 중`, 병합은 `미병합`, 배포는 `미배포`이며 기존 테스트 카드 3개는 그대로입니다. 이는 명시적 검토 보고 API 갱신으로, 새 Controller가 GitHub 전체 흐름을 자동 구동했다는 증거로 사용하지 않습니다. 기존 Issue #2~#9의 완료 조건을 유지하며 상태를 갱신했습니다.
 - [짧은 댓글 요청](https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7217507147)은 실제 사용자 답변 대기입니다. 자동 import·재개 시험은 **실제 GitHub API + Mock executor**로 설계돼 있습니다. 이전 긴 ID 답변→실제 Claude 재개 PASS와 혼동하지 않습니다. 다중 요청/중복/재시작/오류 격리는 [8개 단위 회귀](sol/FOLLOWUP.md)입니다.
 
 [마지막 댓글 읽기 조회](final-evidence/short-reply-last-check.json)에서도 새 응답을 확인하지 못했습니다. 대기 중인 원본 DB·binding은 Sol 검토 Worktree의 `.qa/sol-short-choice-20261127-4d071803`에 보존돼 있습니다. 답변 후에는 그 Worktree에서 `node evals/sol-short-choice-live.mjs resume`로 이어야 하며, 다른 디렉터리에서 새 fixture를 만들지 않습니다.
@@ -65,6 +67,7 @@ WSL 최초 비대화형 launch는 env.sh를 읽지 않아 `node: command not fou
 
 - [보존 확인](final-evidence/preservation.json): 정책 차단 파일 3개 해시 동일, Python 캐시 유지, 삭제 재시도 없음. 선택된 정책·Claude 설정 해시를 비교했고 Codex 설정 2개는 이전 단계 스냅샷과 다릅니다. 전체 변화·작성 주체는 미확정이며 강제 복원하지 않았습니다. 이전 [영향 분석](../cli-environment/evidence/config-investigation.json)의 신뢰/표시 설정 변경을 단순 사용량 갱신으로 축소하지 않습니다.
 - 허용된 환경 변경은 전용 Ubuntu 기본 접속·대화형 env 연결 및 세 테스트 release wrapper입니다. 운영 프로젝트/Windows 개발 환경 전환·Orca 제거·main 병합·배포는 없습니다. [Actions 비활성 상태](final-evidence/actions-permissions.json)를 재조회했습니다.
+- [저장소 재조회](final-evidence/repository-state.json)에서 비공개 상태와 보존 기준 브랜치를 확인했습니다. 검토 ref와 담당 개발 ref만 push했습니다. [전체 이력 패턴 검사](final-evidence/review-delivery-secret-scan.json)는 68개 commit/306개 tree/757개 blob에서 미해결 비밀 패턴 0건이며, 정확한 해시로 검토한 기존 합성 unit fixture 1건을 구분합니다. 패턴 검사는 모든 비밀의 부재를 증명하지 않으므로 제출 파일 목록도 대조했습니다.
 - ASUS/Mac Claude 전용 프로필은 실제 native 확인에서 미인증, 원격 OpenCode는 미검증입니다. ASUS OpenCode 2.4.2는 현재 v1 adapter와 맞지 않아 실행하지 않았습니다. 인증 실패 모델을 반복 호출하거나 추가 결제를 하지 않습니다.
 - 좁은 54열 화면의 Graph에서 긴 식별자/연결 설명 행은 잘릴 수 있습니다. 페이지 이동과 별도 `harness graph` JSON으로 전체 관계를 확인할 수 있으나, 모든 긴 그래프 행의 좁은 폭 가독성을 완성했다고 주장하지 않습니다.
 - 현재 마친 작업자의 프로세스는 Orca release와 exited를 확인합니다. 소스 독립 검토 중인 Worktree, 원격 Git 시험 복제본, 사용자 답변 대기 DB, 합성 변경·원본 증거는 보존합니다. 프로세스 정리와 검토 자료 보존은 별도 상태로 보고합니다.

@@ -1,0 +1,149 @@
+{
+  "kind": "ACTUAL_APPROVED_PROJECT6_REVIEW_FIELD_SYNC",
+  "at": "2026-11-27T13:07:06.525968+00:00",
+  "source": "8e913a63b60428e425d9fe5784dc7c5b8100817c",
+  "project": "PVT_kwHODH5ExM4Btah1",
+  "status": "PASS",
+  "updatedFields": 54,
+  "createdCards": 0,
+  "totalCards": 12,
+  "existingTestCardsUnchanged": true,
+  "scope": "Review reporting via explicit API; not evidence of a new Controller-driven board lifecycle",
+  "cards": [
+    {
+      "issue": 1,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMG8",
+      "fields": {
+        "Title": "[UAH-CLI] 실시간 에이전트·그래프·tmux 사용성 개선 및 통합 E2E",
+        "Status": "진행 중",
+        "WBS ID": "UAH-CLI",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / ASUS / Mac 테스트",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "전체 자동 검사와 실제 26회 완료; 일부 인증·답변 대기",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 2,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMIw",
+      "fields": {
+        "Title": "[LIVE-01] 실시간 실행 상태·터미널 매핑 정본 연결",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-01",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / 실제 터미널",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "실제 실행·터미널 매핑 검증, 외부 전체 검토 대기",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 3,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMKg",
+      "fields": {
+        "Title": "[LIVE-02] 가독성 높은 tmux Agent Sidebar·프로젝트/세션 전환",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-02",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / 실제 터미널",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "실제 PTY·페이지·접속 검증; 좁은 Graph 긴 행 제한",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 4,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMMo",
+      "fields": {
+        "Title": "[LIVE-03] Live Graph·Relay·Loop 시각화와 실제 인수인계 추적",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-03",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / 실제 터미널",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "실제 QA 실패→수정, ACK·다음 실행 구분 확인",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 5,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMO4",
+      "fields": {
+        "Title": "[LIVE-04] 경량 Cleanup Inspector와 안전한 프로세스·worktree 정리",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-04",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / ASUS / Mac 테스트",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "독립 정리 리뷰·보존 회귀 및 최종 잔류 재조회 완료",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 6,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMQ4",
+      "fields": {
+        "Title": "[LIVE-05] PowerShell에서 wsl 한 번으로 Ubuntu 접속·tmux 진입 안정화",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-05",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / 실제 터미널",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "실제 PowerShell의 wsl 접속·Linux 경로 확인",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 7,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMTI",
+      "fields": {
+        "Title": "[LIVE-06] 계정 프로필·Provider 재개·멀티 호스트 실제 실행 마무리",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-06",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / ASUS / Mac 테스트",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "세 호스트 Codex 검증; 원격 Claude·OpenCode 미검증",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 8,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMVc",
+      "fields": {
+        "Title": "[LIVE-07] 원격 worktree 커밋 반환·GitHub 사용자 응답 및 카드 동기화",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-07",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / ASUS / Mac 테스트",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "ASUS push/fetch 검증; Mac push·짧은 답변 대기",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    },
+    {
+      "issue": 9,
+      "id": "PVTI_lAHODH5ExM4Btah1zhMYMXY",
+      "fields": {
+        "Title": "[LIVE-08] 전체 CLI 실사용 E2E·결함 수정 릴레이·최종 검토 후보",
+        "Status": "진행 중",
+        "WBS ID": "LIVE-08",
+        "담당 역할": "독립 검토 / 남은 인증 확인",
+        "실행 환경": "MainPC WSL / ASUS / Mac 테스트",
+        "구현 상태": "검토 후보 구현됨 / 미병합",
+        "검증 상태": "Windows 186/221·WSL 213/221, 나머지 플랫폼 제외; 실제 26회",
+        "병합 상태": "미병합",
+        "배포 상태": "미배포"
+      }
+    }
+  ]
+}
