@@ -1,0 +1,17 @@
+{
+  "ObservedAt": "2026-11-27T11:57:39.0833535Z",
+  "Distro": "UAH-Ubuntu-24.04",
+  "DefaultUid": 1000,
+  "BasePath": "F:\\UAH-WSL\\Ubuntu-24.04",
+  "DefaultDistribution": "UAH-Ubuntu-24.04",
+  "Partition": {
+    "DiskNumber": 2,
+    "PartitionNumber": 1
+  },
+  "Disk": {
+    "Number": 2,
+    "FriendlyName": "Samsung J3",
+    "BusType": "USB",
+    "HealthStatus": "Healthy"
+  }
+}
