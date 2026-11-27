@@ -16,7 +16,7 @@
 
 - 작업 ID `task_4d071803483a`; 경로·브랜치·시작 상태는 [HANDOFF.md](HANDOFF.md)에 기록했습니다.
 - 기준 `e4ab42e43adb73670b7dbef97ddcd338d89303ae`, 시작 HEAD `a350297d0295f435a46a62349119b280e1941ee1`. 기존 추적 변경은 없었고 조정자 공통 Git sidecar는 수정하지 않았습니다.
-- 개발 커밋 `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d`과 인계 링크 커밋 `6494aa0`을 승인된 `ju0o/uah-final-sol-20261127`에 push하고 [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15)를 기준 `review/baseline-e4ab42e4`로 열었습니다. [Issue #8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611)을 남겼습니다.
+- 변경을 승인된 `ju0o/uah-final-sol-20261127`에 push하고 [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15)를 기준 `review/baseline-e4ab42e4`로 열었습니다. 개발 커밋 `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d` 및 후속 인계 커밋은 [HANDOFF.md](HANDOFF.md)에 적었습니다. [Issue #8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611)을 남겼습니다. PR의 정확한 최신 SHA는 PR head에서 재조회합니다.
 - 원격 기존 AI 수정의 원본은 [이전 bundle 검증](../../tmux-panels/remote-commit-return.json)입니다. 이번 모델 호출은 0회입니다. 이 커밋을 새 시험 복제본에만 옮겨 검증 파일로 만들었고 원본 `M app.cjs`는 두 호스트에서 그대로 확인했습니다.
 
 ## 실제 결과와 제한
