@@ -1,0 +1,481 @@
+{
+  "kind": "ACTUAL_READONLY_THREE_HOST_INSPECTION",
+  "source": "31652aa7858da8398b745169ca634e9d2fb49ce3",
+  "hosts": [
+    {
+      "host": "inspect-main-31652aa7",
+      "connection": "unknown",
+      "at": 1795777089600,
+      "reason": "SSH/query failed; no process exit inferred",
+      "version": {
+        "id": "inspect-main-31652aa7",
+        "reachable": true,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v22.23.5",
+        "nodePath": "/home/uah/.local/share/uah/toolchain/node-v22.23.5-linux-x64/bin/node",
+        "cpu": 10,
+        "totalRam": 16772182016,
+        "freeRam": 16114315264,
+        "rootPresent": true,
+        "commit": "31652aa7858da8398b745169ca634e9d2fb49ce3"
+      },
+      "otherProviders": []
+    },
+    {
+      "host": "inspect-asus-31652aa7",
+      "connection": "observed",
+      "at": 1795777059876,
+      "scope": "/home/skkse12/.local/share/uah",
+      "metrics": {
+        "platform": "linux",
+        "scope": "linux",
+        "cpuPercent": 9.316770186335399,
+        "ramTotal": 15639760896,
+        "ramFree": 8593993728,
+        "sampleMs": 200,
+        "at": 1795777060078
+      },
+      "jobs": [
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/disconnect-79fa9acd-0fae-47f9-ba30-66a18c031def/control/run-a54d9642-6003-4c14-813d-a217ef84fa74/jobs/job-SHDwS7",
+          "run": "run-a54d9642-6003-4c14-813d-a217ef84fa74",
+          "state": "verified-exited",
+          "exitCode": 1,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-0390979d-46e6-417f-88cb-34c17b07b7ef/jobs/job-789gSH",
+          "run": "run-0390979d-46e6-417f-88cb-34c17b07b7ef",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-3a2bbdfc-f2c4-449c-bd3c-1b12afefc0a4/jobs/job-RFnBty",
+          "run": "run-3a2bbdfc-f2c4-449c-bd3c-1b12afefc0a4",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-3a2bbdfc-f2c4-449c-bd3c-1b12afefc0a4/jobs/job-pMETMw",
+          "run": "run-3a2bbdfc-f2c4-449c-bd3c-1b12afefc0a4",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-40fcb365-8344-42d3-a9b2-c1eaa0d60280/jobs/job-PxP5Rz",
+          "run": "run-40fcb365-8344-42d3-a9b2-c1eaa0d60280",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-e146332c-b517-4f4e-958d-2edccaa7b245/jobs/job-IRbQet",
+          "run": "run-e146332c-b517-4f4e-958d-2edccaa7b245",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-e146332c-b517-4f4e-958d-2edccaa7b245/jobs/job-gaF5PY",
+          "run": "run-e146332c-b517-4f4e-958d-2edccaa7b245",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/external-check/job-vBpLwV",
+          "run": null,
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-9fad1af4-a6fd-477e-a9d2-d5731fb37bf9/jobs/job-Os8tnE",
+          "run": "run-9fad1af4-a6fd-477e-a9d2-d5731fb37bf9",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-acb2552a-7f4d-4a5e-98a4-f21720fb5643/jobs/job-1KZ90W",
+          "run": "run-acb2552a-7f4d-4a5e-98a4-f21720fb5643",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-acb2552a-7f4d-4a5e-98a4-f21720fb5643/jobs/job-IoZVDO",
+          "run": "run-acb2552a-7f4d-4a5e-98a4-f21720fb5643",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-dbd5c12d-58c5-4b08-a0b1-a6b8ecf4e5cd/jobs/job-0JOj32",
+          "run": "run-dbd5c12d-58c5-4b08-a0b1-a6b8ecf4e5cd",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/control/run-578b689e-fd0b-4183-9972-ad2fac9eb89a/jobs/job-5v9aNu",
+          "run": "run-578b689e-fd0b-4183-9972-ad2fac9eb89a",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/control/run-5d9d733f-4ccb-40b0-b114-25471317156e/jobs/job-afjBdA",
+          "run": "run-5d9d733f-4ccb-40b0-b114-25471317156e",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/control/run-ff2f8dab-0e3b-4eaf-939e-eb0c8bc3d485/jobs/job-l6rP4s",
+          "run": "run-ff2f8dab-0e3b-4eaf-939e-eb0c8bc3d485",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-165d5d33-1422-4d74-8bc8-029bf865897a/jobs/job-ebIRYM",
+          "run": "run-165d5d33-1422-4d74-8bc8-029bf865897a",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-5dcfc5e2-12a4-48ec-90c7-b6877509558f/jobs/job-qmlcvZ",
+          "run": "run-5dcfc5e2-12a4-48ec-90c7-b6877509558f",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-a6ac9a2c-79d9-451d-bd49-5e0b2a69e24b/jobs/job-jAhKmB",
+          "run": "run-a6ac9a2c-79d9-451d-bd49-5e0b2a69e24b",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-be96b7e0-e8b9-4243-adfd-463a8d72a027/jobs/job-KCpfW0",
+          "run": "run-be96b7e0-e8b9-4243-adfd-463a8d72a027",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        }
+      ],
+      "worktrees": [
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/disconnect-79fa9acd-0fae-47f9-ba30-66a18c031def/workspace",
+          "dirty": null,
+          "unpublished": null,
+          "worktrees": null,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/workspace",
+          "dirty": true,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/workspace",
+          "dirty": true,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/return-asus-9e361ecf-b09d-4f85-9b1b-f56c9db052ab/workspace",
+          "dirty": false,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/workspace",
+          "dirty": true,
+          "unpublished": null,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/home/skkse12/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/workspace",
+          "dirty": true,
+          "unpublished": null,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        }
+      ],
+      "locks": [],
+      "sessions": [],
+      "temp": [],
+      "visited": 187,
+      "truncated": false,
+      "limitation": "Only marked synthetic tests. Zombies require parent reaping; unknown is preserved. No deletion or signals issued.",
+      "version": {
+        "id": "inspect-asus-31652aa7",
+        "reachable": true,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v22.22.1",
+        "nodePath": "/usr/bin/node",
+        "cpu": 8,
+        "totalRam": 15639760896,
+        "freeRam": 8524828672,
+        "rootPresent": true,
+        "commit": "31652aa7858da8398b745169ca634e9d2fb49ce3"
+      },
+      "otherProviders": [
+        {
+          "profile": "claude-personal",
+          "authentication": "unauthenticated",
+          "source": "local-cli",
+          "quota": "unknown",
+          "exit": 0,
+          "actualModelExecution": false
+        },
+        {
+          "profile": "opencode-personal",
+          "authentication": "unknown",
+          "source": "local-cli",
+          "quota": "unknown",
+          "exit": 0,
+          "actualModelExecution": false
+        }
+      ]
+    },
+    {
+      "host": "inspect-mac-31652aa7",
+      "connection": "observed",
+      "at": 1795777060090,
+      "scope": "/Users/codeit/.local/share/uah",
+      "metrics": {
+        "platform": "darwin",
+        "scope": "darwin",
+        "cpuPercent": 22.981366459627328,
+        "ramTotal": 17179869184,
+        "ramFree": 1590329344,
+        "sampleMs": 200,
+        "at": 1795777060293
+      },
+      "jobs": [
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/disconnect-3e400c48-109a-4504-82b4-a9e7c4fdb708/control/run-547c1552-1011-462f-9ffd-0d273f0d374a/jobs/job-X9IGhz",
+          "run": "run-547c1552-1011-462f-9ffd-0d273f0d374a",
+          "state": "verified-exited",
+          "exitCode": 1,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-3c15d0d9-1cdc-4cb0-a8cc-2bb5de12495f/jobs/job-FDo8kI",
+          "run": "run-3c15d0d9-1cdc-4cb0-a8cc-2bb5de12495f",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-3c15d0d9-1cdc-4cb0-a8cc-2bb5de12495f/jobs/job-ULhaV2",
+          "run": "run-3c15d0d9-1cdc-4cb0-a8cc-2bb5de12495f",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-62833c6c-9b04-49c7-bea5-e525492e2cc6/jobs/job-rfrlZH",
+          "run": "run-62833c6c-9b04-49c7-bea5-e525492e2cc6",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-7be66695-9056-46c3-aaca-0d9268f746c9/jobs/job-GhK00q",
+          "run": "run-7be66695-9056-46c3-aaca-0d9268f746c9",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-7be66695-9056-46c3-aaca-0d9268f746c9/jobs/job-SiD63p",
+          "run": "run-7be66695-9056-46c3-aaca-0d9268f746c9",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/control/run-ef533ac9-cffd-48e9-9670-86b5572ccde3/jobs/job-FA9G2p",
+          "run": "run-ef533ac9-cffd-48e9-9670-86b5572ccde3",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/external-check/job-hi6LH7",
+          "run": null,
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-2716381a-6761-4f07-9483-1e25b60a5a74/jobs/job-QKfuT5",
+          "run": "run-2716381a-6761-4f07-9483-1e25b60a5a74",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-e3784fe8-a731-4943-8669-bbadf1aea41a/jobs/job-LdENc3",
+          "run": "run-e3784fe8-a731-4943-8669-bbadf1aea41a",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-e3784fe8-a731-4943-8669-bbadf1aea41a/jobs/job-vrGaRo",
+          "run": "run-e3784fe8-a731-4943-8669-bbadf1aea41a",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/control/run-faad9f65-c0c3-438f-98ca-52a0ef267cb3/jobs/job-odo4hw",
+          "run": "run-faad9f65-c0c3-438f-98ca-52a0ef267cb3",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/control/run-570c10b1-c500-4e65-a092-206b64c954d5/jobs/job-Z1VjsO",
+          "run": "run-570c10b1-c500-4e65-a092-206b64c954d5",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/control/run-9300d0ed-5f1a-49bd-a2dd-5391d5b81070/jobs/job-4mVcRH",
+          "run": "run-9300d0ed-5f1a-49bd-a2dd-5391d5b81070",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-4177d755-9014-41af-90d5-4d5f8a75139f/jobs/job-Lo8F8V",
+          "run": "run-4177d755-9014-41af-90d5-4d5f8a75139f",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-cd99e20b-e0a7-4e00-b9e1-1f07a77e554d/jobs/job-UZew9i",
+          "run": "run-cd99e20b-e0a7-4e00-b9e1-1f07a77e554d",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-e72e608f-4ff6-4254-944b-82bed9313ec8/jobs/job-mion8d",
+          "run": "run-e72e608f-4ff6-4254-944b-82bed9313ec8",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/control/run-f7b2761f-bc55-4434-b302-60df38c133f8/jobs/job-bi6gJx",
+          "run": "run-f7b2761f-bc55-4434-b302-60df38c133f8",
+          "state": "verified-exited",
+          "exitCode": 0,
+          "action": "Inspect/cancel through original Controller; never kill by PID"
+        }
+      ],
+      "worktrees": [
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/disconnect-3e400c48-109a-4504-82b4-a9e7c4fdb708/workspace",
+          "dirty": null,
+          "unpublished": null,
+          "worktrees": null,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4/workspace",
+          "dirty": true,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/native-three-6ac521e0-d150-441f-ac5e-6b5b0c760acf/workspace",
+          "dirty": true,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/return-mac-4d581912-d50b-4d36-85f6-db3aa8134cbf/workspace",
+          "dirty": false,
+          "unpublished": true,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-0011ea78-f25b-4888-b5fd-ba8a7918d4a1/workspace",
+          "dirty": true,
+          "unpublished": null,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        },
+        {
+          "path": "/Users/codeit/.local/share/uah/tests/three-5cf698a3-3cc9-45ff-8a17-cb2cabf68579/workspace",
+          "dirty": true,
+          "unpublished": null,
+          "worktrees": 1,
+          "action": "preserve until reviewed and ownership/merge proof established"
+        }
+      ],
+      "locks": [],
+      "sessions": [],
+      "temp": [],
+      "visited": 180,
+      "truncated": false,
+      "limitation": "Only marked synthetic tests. Zombies require parent reaping; unknown is preserved. No deletion or signals issued.",
+      "version": {
+        "id": "inspect-mac-31652aa7",
+        "reachable": true,
+        "os": "darwin",
+        "arch": "arm64",
+        "node": "v26.13.0",
+        "nodePath": "/Users/codeit/.local/opt/node-v26.13.0/bin/node",
+        "cpu": 8,
+        "totalRam": 17179869184,
+        "freeRam": 1656864768,
+        "rootPresent": true,
+        "commit": "31652aa7858da8398b745169ca634e9d2fb49ce3"
+      },
+      "otherProviders": [
+        {
+          "profile": "claude-personal",
+          "authentication": "unauthenticated",
+          "source": "local-cli",
+          "quota": "unknown",
+          "exit": 0,
+          "actualModelExecution": false
+        },
+        {
+          "profile": "opencode-personal",
+          "authentication": "unknown",
+          "source": "local-cli",
+          "quota": "unknown",
+          "exit": 0,
+          "actualModelExecution": false
+        }
+      ]
+    }
+  ]
+}

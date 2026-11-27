@@ -1,0 +1,11 @@
+{
+  "kind": "ACTUAL_OPENCODE_STRICT_RESUME",
+  "status": "PASS",
+  "sameNativeSession": true,
+  "exactNextAction": true,
+  "previousFailurePreserved": true,
+  "changed": "Explicit zero-whitespace instruction; same strict equality criterion",
+  "wallMs": 24185,
+  "modelCalls": 1,
+  "sessionIdsExcluded": true
+}

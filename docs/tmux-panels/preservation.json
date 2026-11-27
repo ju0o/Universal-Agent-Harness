@@ -1,0 +1,63 @@
+{
+  "at": "2026-11-27T11:08:59.971879+00:00",
+  "comparisonBaseline": "previous CLI environment final snapshot; not an exact new-turn before image",
+  "selectedFiles": [
+    {
+      "category": "user_policy",
+      "sameAsPriorFinal": true,
+      "currentSha256": "FED5CA8FA6F5E72B16A4A5A163DB9053CDC4D186261CEBA3769541C207C67122"
+    },
+    {
+      "category": "claude_policy",
+      "sameAsPriorFinal": true,
+      "currentSha256": "D48F636363AC197F9916C97474D882BA79942E8249CD955545F299C98ED3E9BE"
+    },
+    {
+      "category": "codex_config",
+      "sameAsPriorFinal": false,
+      "currentSha256": "B2B8CEC858F9F8F96B365C574A91EBCD3798CCD389BFCDAACF37175E99DFD0E1"
+    },
+    {
+      "category": "claude_settings",
+      "sameAsPriorFinal": true,
+      "currentSha256": "14A08C0C6D986BBB37F78F69A632DEC142D1FEB63EFBE5A00A10EAFD09C0F5EF"
+    },
+    {
+      "category": "claude_local_settings",
+      "sameAsPriorFinal": true,
+      "currentSha256": "6098E7A362067C8B60351DEE28C4137AF43F43C3881933CBB5D7DF3B164B919E"
+    },
+    {
+      "category": "opencode_config",
+      "status": "PATH_NOT_CONFIRMED"
+    },
+    {
+      "category": "runtime_codex_config",
+      "sameAsPriorFinal": false,
+      "currentSha256": "C78769A2300B34B9C0F56722D071981AC8CE75813A4E9FAB96668C926984D390"
+    }
+  ],
+  "protected": [
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.idx",
+      "unchanged": true,
+      "deletionRetried": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.pack",
+      "unchanged": true,
+      "deletionRetried": false
+    },
+    {
+      "path": "F:\\Universal-Agent-Harness\\.qa\\probe-codex-hLGV9Z\\home\\.tmp\\plugins-clone-68CMuO\\.git\\objects\\pack\\pack-d9fb1979abdce90ccbe6709a54007d332f32cedd.rev",
+      "unchanged": true,
+      "deletionRetried": false
+    }
+  ],
+  "pythonCachePreserved": true,
+  "forcedRestore": false,
+  "configCause": "Prior trust-setting analysis retained. Writer and complete original delta remain unproven.",
+  "globalWritesByThisImplementation": false,
+  "operatingProjectTransition": false,
+  "remotePush": false
+}

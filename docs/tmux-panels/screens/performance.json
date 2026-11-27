@@ -1,0 +1,31 @@
+{
+  "kind": "ACTUAL_TMUX_CAPTURE_AND_PROCESS_SAMPLE",
+  "status": "PASS",
+  "session": "uah-panel-1b639280",
+  "controllerBefore": {
+    "owner": "9f72a6b3-2f37-458d-9951-343a3d28c431",
+    "expires": 1795776496967
+  },
+  "controllerAfter": {
+    "owner": "9f72a6b3-2f37-458d-9951-343a3d28c431",
+    "expires": 1795776497967
+  },
+  "panelCloseDidNotChangeController": true,
+  "sidebarReopened": true,
+  "closedPanelPidExited": true,
+  "qExited": true,
+  "panelProcesses": 1,
+  "sampleMs": 11551,
+  "panelCpuPercent": 0,
+  "panelRssBytes": 64319488,
+  "queryMs": {
+    "count": 25,
+    "min": 0.6192010000013397,
+    "max": 3.0882039999996778,
+    "mean": 1.290401400000119
+  },
+  "pollIntervalMs": 5000,
+  "resourceScanIntervalMs": 30000,
+  "modelStartedByPanel": false,
+  "uiSessionPreservedUntilFinalCleanup": true
+}

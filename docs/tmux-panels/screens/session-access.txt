@@ -1,0 +1,42 @@
+UAH / ACCESS   READ ONLY
+Project: panel-beta  Host: all
+DB events <= 24  query 1.0ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+Tab project | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+Run 69b8eef6-d33a-4cc0-b003-4930c178cc9d
+Native session 01a21c9d-d2e9-77c2-af7b-4cd6057b916c
+Noninteractive execution: l shows scoped logs.
+Provider resume requires original profile + explicit resumeSessions.
+Task resume changes scheduling; no model launch from this panel.
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

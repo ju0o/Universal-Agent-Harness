@@ -1,0 +1,44 @@
+UAH / GRAPH   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 2.2ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+workflow / history
+Source: Controller database and events
+planner 93a2fe8a [completed]
+builder b4f4a843 [completed]
+evaluator 7ddb1a2a [failed]
+builder 55c3b676 [completed]
+evaluator e06d57a1 [completed]
+finish 09f6e9da [completed]
+-- edges --
+93a2fe8a-aeb4- -> b4f4a843-30bf- (pass / ACK + next entered)
+b4f4a843-30bf- -> 7ddb1a2a-b75d- (pass / ACK + next entered)
+7ddb1a2a-b75d- -> 55c3b676-edd4- (fail / ACK + next entered)
+55c3b676-edd4- -> e06d57a1-053a- (pass / ACK + next entered)
+e06d57a1-053a- -> 09f6e9da-77a5- (pass / ACK + next entered)
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,116 @@
+TAP version 13
+# (node:49568) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GitHub reply exact binding imports once without raising budget/attempts
+ok 1 - GitHub reply exact binding imports once without raising budget/attempts
+  ---
+  duration_ms: 77.829
+  type: 'test'
+  ...
+# Subtest: GitHub bot, other user, old comment and prose instruction cannot answer
+ok 2 - GitHub bot, other user, old comment and prose instruction cannot answer
+  ---
+  duration_ms: 38.9143
+  type: 'test'
+  ...
+# Subtest: conflicting actual choices remain pending and wrong Issue is refused
+ok 3 - conflicting actual choices remain pending and wrong Issue is refused
+  ---
+  duration_ms: 50.2426
+  type: 'test'
+  ...
+# Subtest: one pending Issue decision accepts a plain human choice without an ID
+ok 4 - one pending Issue decision accepts a plain human choice without an ID
+  ---
+  duration_ms: 28.4374
+  type: 'test'
+  ...
+# Subtest: duplicate pending decisions on one Issue refuse ambiguous plain choices
+ok 5 - duplicate pending decisions on one Issue refuse ambiguous plain choices
+  ---
+  duration_ms: 36.3461
+  type: 'test'
+  ...
+# (node:24604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: inspector refuses missing DB and never creates a replacement
+ok 6 - inspector refuses missing DB and never creates a replacement
+  ---
+  duration_ms: 44.6893
+  type: 'test'
+  ...
+# Subtest: read-only inspection does not acquire Controller or change DB rows
+ok 7 - read-only inspection does not acquire Controller or change DB rows
+  ---
+  duration_ms: 73.2915
+  type: 'test'
+  ...
+# Subtest: relay result ACK is not proof that the next executor started
+ok 8 - relay result ACK is not proof that the next executor started
+  ---
+  duration_ms: 111.935
+  type: 'test'
+  ...
+# Subtest: actual Controller QA loop and two projects produce distinct graph relations
+ok 9 - actual Controller QA loop and two projects produce distinct graph relations
+  ---
+  duration_ms: 281.0562
+  type: 'test'
+  ...
+# Subtest: expired lease and unobserved old execution are not shown completed
+ok 10 - expired lease and unobserved old execution are not shown completed
+  ---
+  duration_ms: 45.5844
+  type: 'test'
+  ...
+# Subtest: Sidebar switches projects and expands actual runs without scheduling
+ok 11 - Sidebar switches projects and expands actual runs without scheduling
+  ---
+  duration_ms: 38.7265
+  type: 'test'
+  ...
+# Subtest: terminal output strips control/clipboard sequences and credential patterns
+ok 12 - terminal output strips control/clipboard sequences and credential patterns
+  ---
+  duration_ms: 0.2617
+  type: 'test'
+  ...
+# Subtest: legacy execution has unknown model/account, not fabricated defaults
+ok 13 - legacy execution has unknown model/account, not fabricated defaults
+  ---
+  duration_ms: 48.6036
+  type: 'test'
+  ...
+# Subtest: profile metadata is joined by immutable execution ID
+ok 14 - profile metadata is joined by immutable execution ID
+  ---
+  duration_ms: 46.7515
+  type: 'test'
+  ...
+# Subtest: cleanup reconciles exact supervisor proof and rechecks released state
+ok 15 - cleanup reconciles exact supervisor proof and rechecks released state
+  ---
+  duration_ms: 65.286
+  type: 'test'
+  ...
+# Subtest: cleanup refuses forged proof and live temp then preserves unrelated files
+ok 16 - cleanup refuses forged proof and live temp then preserves unrelated files
+  ---
+  duration_ms: 76.3338
+  type: 'test'
+  ...
+# Subtest: readonly log access is bounded and requires resource marker
+ok 17 - readonly log access is bounded and requires resource marker
+  ---
+  duration_ms: 39.0907
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1154.5965

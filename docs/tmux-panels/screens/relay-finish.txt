@@ -1,0 +1,44 @@
+UAH / RELAY   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 2.3ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+Task alpha / actual handoffs
+#1 planner -> builder [direct]
+93a2fe8a -> b4f4a843  pass
+ACK=stored next=entered
+At 2026-11-27T10:47:23.908Z
+continue
+#2 builder -> evaluator [direct]
+b4f4a843 -> 7ddb1a2a  pass
+ACK=stored next=entered
+At 2026-11-27T10:47:45.271Z
+continue
+#3 evaluator -> builder [direct]
+7ddb1a2a -> 55c3b676  fail
+ACK=stored next=entered
+At 2026-11-27T10:48:02.579Z
+VERIFIER_FAILED: owned verifier failed
+#4 builder -> evaluator [direct]
+55c3b676 -> e06d57a1  pass
+ACK=stored next=entered
+At 2026-11-27T10:48:25.385Z
+continue
+#5 evaluator -> finish [direct]
+e06d57a1 -> 09f6e9da  pass
+ACK=stored next=entered
+At 2026-11-27T10:48:46.650Z
+continue
+#6 finish -> finish [finished]
+09f6e9da -> not assigned  pass
+ACK=stored next=NOT OBSERVED
+At 2026-11-27T10:49:01.699Z
+continue
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+

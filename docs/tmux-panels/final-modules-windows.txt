@@ -1,0 +1,280 @@
+TAP version 13
+# (node:33236) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: worktree review flag never removes a running task workspace
+ok 1 - worktree review flag never removes a running task workspace
+  ---
+  duration_ms: 1320.1573
+  type: 'test'
+  ...
+# Subtest: dirty completed worktree stays recoverable and returns resource slot
+ok 2 - dirty completed worktree stays recoverable and returns resource slot
+  ---
+  duration_ms: 1050.5168
+  type: 'test'
+  ...
+# Subtest: reviewed clean published synthetic worktree is removed and rechecked
+ok 3 - reviewed clean published synthetic worktree is removed and rechecked
+  ---
+  duration_ms: 1187.6792
+  type: 'test'
+  ...
+# (node:34160) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GitHub reply exact binding imports once without raising budget/attempts
+ok 4 - GitHub reply exact binding imports once without raising budget/attempts
+  ---
+  duration_ms: 39.3909
+  type: 'test'
+  ...
+# Subtest: GitHub bot, other user, old comment and prose instruction cannot answer
+ok 5 - GitHub bot, other user, old comment and prose instruction cannot answer
+  ---
+  duration_ms: 28.4665
+  type: 'test'
+  ...
+# Subtest: conflicting actual choices remain pending and wrong Issue is refused
+ok 6 - conflicting actual choices remain pending and wrong Issue is refused
+  ---
+  duration_ms: 38.1379
+  type: 'test'
+  ...
+# Subtest: one pending Issue decision accepts a plain human choice without an ID
+ok 7 - one pending Issue decision accepts a plain human choice without an ID
+  ---
+  duration_ms: 35.699
+  type: 'test'
+  ...
+# Subtest: duplicate pending decisions on one Issue refuse ambiguous plain choices
+ok 8 - duplicate pending decisions on one Issue refuse ambiguous plain choices
+  ---
+  duration_ms: 44.0821
+  type: 'test'
+  ...
+# (node:51924) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: inspector refuses missing DB and never creates a replacement
+ok 9 - inspector refuses missing DB and never creates a replacement
+  ---
+  duration_ms: 32.6096
+  type: 'test'
+  ...
+# Subtest: read-only inspection does not acquire Controller or change DB rows
+ok 10 - read-only inspection does not acquire Controller or change DB rows
+  ---
+  duration_ms: 78.459
+  type: 'test'
+  ...
+# Subtest: relay result ACK is not proof that the next executor started
+ok 11 - relay result ACK is not proof that the next executor started
+  ---
+  duration_ms: 81.8777
+  type: 'test'
+  ...
+# Subtest: actual Controller QA loop and two projects produce distinct graph relations
+ok 12 - actual Controller QA loop and two projects produce distinct graph relations
+  ---
+  duration_ms: 277.6272
+  type: 'test'
+  ...
+# Subtest: expired lease and unobserved old execution are not shown completed
+ok 13 - expired lease and unobserved old execution are not shown completed
+  ---
+  duration_ms: 39.6768
+  type: 'test'
+  ...
+# Subtest: Sidebar switches projects and expands actual runs without scheduling
+ok 14 - Sidebar switches projects and expands actual runs without scheduling
+  ---
+  duration_ms: 49.788
+  type: 'test'
+  ...
+# Subtest: terminal output strips control/clipboard sequences and credential patterns
+ok 15 - terminal output strips control/clipboard sequences and credential patterns
+  ---
+  duration_ms: 0.3769
+  type: 'test'
+  ...
+# Subtest: legacy execution has unknown model/account, not fabricated defaults
+ok 16 - legacy execution has unknown model/account, not fabricated defaults
+  ---
+  duration_ms: 47.868
+  type: 'test'
+  ...
+# Subtest: profile metadata is joined by immutable execution ID
+ok 17 - profile metadata is joined by immutable execution ID
+  ---
+  duration_ms: 48.1504
+  type: 'test'
+  ...
+# Subtest: cleanup reconciles exact supervisor proof and rechecks released state
+ok 18 - cleanup reconciles exact supervisor proof and rechecks released state
+  ---
+  duration_ms: 80.624
+  type: 'test'
+  ...
+# Subtest: cleanup refuses forged proof and live temp then preserves unrelated files
+ok 19 - cleanup refuses forged proof and live temp then preserves unrelated files
+  ---
+  duration_ms: 116.3583
+  type: 'test'
+  ...
+# Subtest: readonly log access is bounded and requires resource marker
+ok 20 - readonly log access is bounded and requires resource marker
+  ---
+  duration_ms: 51.7769
+  type: 'test'
+  ...
+# Subtest: tmux registry: overlong POSIX socket paths remain rejected
+ok 21 - tmux registry: overlong POSIX socket paths remain rejected # SKIP
+  ---
+  duration_ms: 2.0117
+  type: 'test'
+  ...
+# Subtest: tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+ok 22 - tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+  ---
+  duration_ms: 54.7676
+  type: 'test'
+  ...
+# Subtest: tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+ok 23 - tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+  ---
+  duration_ms: 51.4934
+  type: 'test'
+  ...
+# Subtest: tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+ok 24 - tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+  ---
+  duration_ms: 43.709
+  type: 'test'
+  ...
+# Subtest: tmux mock: strict IDs reject target matching, options and traversal before any process call
+ok 25 - tmux mock: strict IDs reject target matching, options and traversal before any process call
+  ---
+  duration_ms: 26.136
+  type: 'test'
+  ...
+# Subtest: tmux mock: invalid mode/host/path/monitor command cannot start an agent
+ok 26 - tmux mock: invalid mode/host/path/monitor command cannot start an agent
+  ---
+  duration_ms: 15.9878
+  type: 'test'
+  ...
+# Subtest: tmux mock: close only the exact owned instance and preserve the second session
+ok 27 - tmux mock: close only the exact owned instance and preserve the second session
+  ---
+  duration_ms: 71.113
+  type: 'test'
+  ...
+# Subtest: tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+ok 28 - tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+  ---
+  duration_ms: 69.7266
+  type: 'test'
+  ...
+# Subtest: tmux mock: ownership is rechecked at destructive command time
+ok 29 - tmux mock: ownership is rechecked at destructive command time
+  ---
+  duration_ms: 37.0904
+  type: 'test'
+  ...
+# Subtest: tmux mock: external session collision is not adopted, replaced or killed
+ok 30 - tmux mock: external session collision is not adopted, replaced or killed
+  ---
+  duration_ms: 37.3306
+  type: 'test'
+  ...
+# Subtest: tmux mock: unrelated foreign session prevents reusing the dedicated server
+ok 31 - tmux mock: unrelated foreign session prevents reusing the dedicated server
+  ---
+  duration_ms: 25.9152
+  type: 'test'
+  ...
+# Subtest: tmux mock: stale registry stays visible and explicit close does not claim process exit
+ok 32 - tmux mock: stale registry stays visible and explicit close does not claim process exit
+  ---
+  duration_ms: 84.9591
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed create persists creating record, lost reply can be safely reconciled
+ok 33 - tmux mock: failed create persists creating record, lost reply can be safely reconciled
+  ---
+  duration_ms: 71.8424
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed queries and malformed inventory never mean an empty server
+ok 34 - tmux mock: failed queries and malformed inventory never mean an empty server
+  ---
+  duration_ms: 54.9882
+  type: 'test'
+  ...
+# Subtest: tmux mock: socket path impostor is preserved with no tmux invocation
+ok 35 - tmux mock: socket path impostor is preserved with no tmux invocation
+  ---
+  duration_ms: 31.5372
+  type: 'test'
+  ...
+# Subtest: tmux registry: marker replacement and corrupted registry fail closed
+ok 36 - tmux registry: marker replacement and corrupted registry fail closed
+  ---
+  duration_ms: 28.4474
+  type: 'test'
+  ...
+# Subtest: tmux registry: lock never stolen on time or numeric PID assumptions
+ok 37 - tmux registry: lock never stolen on time or numeric PID assumptions
+  ---
+  duration_ms: 31.8476
+  type: 'test'
+  ...
+# Subtest: tmux registry: reopened manager retains ownership and rejects another host
+ok 38 - tmux registry: reopened manager retains ownership and rejects another host
+  ---
+  duration_ms: 61.4137
+  type: 'test'
+  ...
+# Subtest: tmux registry: concurrent managers cannot both mutate the registry
+ok 39 - tmux registry: concurrent managers cannot both mutate the registry
+  ---
+  duration_ms: 41.1241
+  type: 'test'
+  ...
+# Subtest: tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+ok 40 - tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+  ---
+  duration_ms: 91.2453
+  type: 'test'
+  ...
+# Subtest: tmux registry: preexisting unowned directory is not initialized or cleared
+ok 41 - tmux registry: preexisting unowned directory is not initialized or cleared
+  ---
+  duration_ms: 11.071
+  type: 'test'
+  ...
+# Subtest: tmux registry: symlink directory is refused
+ok 42 - tmux registry: symlink directory is refused
+  ---
+  duration_ms: 4.7109
+  type: 'test'
+  ...
+# Subtest: tmux capability: unavailable executable is reported without starting a server
+ok 43 - tmux capability: unavailable executable is reported without starting a server
+  ---
+  duration_ms: 0.7647
+  type: 'test'
+  ...
+# Subtest: tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+ok 44 - tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close # SKIP
+  ---
+  duration_ms: 0.0654
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 3721.1044

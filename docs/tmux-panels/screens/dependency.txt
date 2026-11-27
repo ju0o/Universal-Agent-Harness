@@ -1,0 +1,42 @@
+UAH / GRAPH   READ ONLY
+Project: panel-beta  Host: all
+DB events <= 24  query 0.7ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+Tab project | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+dependency / live
+Source: Controller database and events
+beta [running]
+-- edges --
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

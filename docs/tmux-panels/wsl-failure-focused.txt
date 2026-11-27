@@ -1,0 +1,96 @@
+TAP version 13
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+not ok 1 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 7773.836558
+  type: 'test'
+  location: '/home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/accounts.test.js:273:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    synthetic writer failed: file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/types.js:3
+            throw new Error(message);
+                  ^
+    
+    Error: account registry locked; inspect owner, never steal a stale lock automatically
+        at invariant (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/types.js:3:15)
+        at AccountManager.locked (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/accounts.js:277:17)
+        at async AccountManager.open (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/accounts.js:244:9)
+        at async file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/[eval1]:1:150
+    
+    Node.js v22.23.5
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    invariant (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/types.js:3:15)
+    AccountManager.locked (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/accounts.js:277:17)
+    async AccountManager.open (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/accounts.js:244:9)
+    async file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/[eval1]:1:150
+    ChildProcess.<anonymous> (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/accounts.test.js:282:77)
+    ChildProcess.emit (node:events:519:28)
+    maybeClose (node:internal/child_process:1101:16)
+    ChildProcess._handle.onexit (node:internal/child_process:304:5)
+  ...
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+not ok 2 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 4013.919672
+  type: 'test'
+  location: '/home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/remote-worker.test.js:162:1'
+  failureType: 'testCodeFailure'
+  error: 'missing receipt: '
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    Timeout._onTimeout (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/remote-worker.test.js:91:83)
+    listOnTimeout (node:internal/timers:585:17)
+    process.processTimers (node:internal/timers:521:7)
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+not ok 3 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 6317.550891
+  type: 'test'
+  location: '/home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/remote-worker.test.js:177:1'
+  failureType: 'testCodeFailure'
+  error: 'cancel-cleanup-receipt-missing'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    fail (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/remote-worker.js:421:31)
+    Timeout.<anonymous> (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/runtime/remote-worker.js:431:43)
+    listOnTimeout (node:internal/timers:585:17)
+    process.processTimers (node:internal/timers:521:7)
+  ...
+# (node:604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision waiting has a finite deadline and never changes budgets
+not ok 4 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 22845.431166
+  type: 'test'
+  location: '/home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/stabilization.test.js:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(Date.now() - started < 1000)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/uah/.local/share/uah/releases/2bd8e0f2348910189162bd0e5c5441a55cffffa7/dist/evals/stabilization.test.js:40:5)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processTimers (node:internal/timers:518:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47002.832392

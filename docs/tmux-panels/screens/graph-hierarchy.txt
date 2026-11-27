@@ -1,0 +1,44 @@
+UAH / GRAPH   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 1.8ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+hierarchy / history
+Source: Controller database and events
+alpha [done]
+Controller 9f72a6b3 [historical]
+planner 93a2fe8a [completed]
+builder b4f4a843 [completed]
+evaluator 7ddb1a2a [failed]
+builder 55c3b676 [completed]
+evaluator e06d57a1 [completed]
+finish 09f6e9da [completed]
+-- edges --
+controller:9f7 -> task:alpha (owns task)
+task:alpha -> 93a2fe8a-aeb4- (execution (not provider child))
+task:alpha -> b4f4a843-30bf- (execution (not provider child))
+task:alpha -> 7ddb1a2a-b75d- (execution (not provider child))
+task:alpha -> 55c3b676-edd4- (execution (not provider child))
+task:alpha -> e06d57a1-053a- (execution (not provider child))
+task:alpha -> 09f6e9da-77a5- (execution (not provider child))
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

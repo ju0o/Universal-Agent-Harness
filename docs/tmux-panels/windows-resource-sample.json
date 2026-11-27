@@ -1,0 +1,14 @@
+{
+  "ramFreeBytes": 11053780992,
+  "processesTerminated": 0,
+  "kind": "ACTUAL_WINDOWS_READONLY_RESOURCE_SAMPLE",
+  "cpuLoadPercent": [
+    17
+  ],
+  "wslWorkingSetBytes": [
+    1366523904
+  ],
+  "scope": "Windows native; shared user workload included",
+  "ramTotalBytes": 34270134272,
+  "at": "2026-11-27T10:59:11.3739823Z"
+}

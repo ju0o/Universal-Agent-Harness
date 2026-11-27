@@ -1,0 +1,80 @@
+{
+  "kind": "ACTUAL_GITHUB_REPLY_AUTOMATIC_CLAUDE_RESUME",
+  "status": "PASS",
+  "source": "31652aa7858da8398b745169ca634e9d2fb49ce3",
+  "wallMs": 90944,
+  "initialBoundedWait": "INCOMPLETE preserved; Controller restarted on same DB, answer imported automatically",
+  "answers": [
+    {
+      "answer": "파랑",
+      "actor": "github:ju0o"
+    }
+  ],
+  "imported": [
+    {
+      "id": 26,
+      "task": "github-color",
+      "type": "github_decision_imported",
+      "data": {
+        "decision": "0f2c1653-7876-4096-a0a0-c8d913d810e4",
+        "commentId": 7216432365,
+        "url": "https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7216432365",
+        "actor": "github:ju0o",
+        "answer": "파랑"
+      },
+      "at": 1795776952899
+    }
+  ],
+  "task": {
+    "state": "done",
+    "attempt": 5,
+    "maxAttempts": 5
+  },
+  "budgetUnchanged": true,
+  "limitsUnchanged": true,
+  "nativeCalls": [
+    {
+      "provider": "claude",
+      "profile": "claude-personal",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 16621
+    },
+    {
+      "provider": "claude",
+      "profile": "claude-personal",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 16202
+    },
+    {
+      "provider": "claude",
+      "profile": "claude-personal",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 8548
+    },
+    {
+      "provider": "claude",
+      "profile": "claude-personal",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 6953
+    },
+    {
+      "provider": "claude",
+      "profile": "claude-personal",
+      "code": 0,
+      "allExited": true,
+      "remaining": 0,
+      "wallMs": 5127
+    }
+  ],
+  "ownedResources": 0,
+  "code": "exports.color='blue';\n",
+  "noManualDecide": true
+}

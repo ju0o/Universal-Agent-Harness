@@ -1,0 +1,42 @@
+UAH / AGENTS   READ ONLY
+Project: panel-beta  Host: all
+DB events <= 24  query 1.0ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+Tab project | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+  v beta [running] builder
+*   planner 69b8eef6 [completed] codex
+    builder b2517001 [running] codex
+Run: 69b8eef6-d33a-4cc0-b003-4930c178cc9d
+codex / unknown / codex-secondary
+Host: linux | last: cleanup_complete
+Parent Task: beta; relay prev: none
+Issue: mock:panels/beta
+Task beta: builder / running
+Requires: none
+Next: builder; failures route per handoff
+Attempts 2/4; failure none
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

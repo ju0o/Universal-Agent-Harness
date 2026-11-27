@@ -1,0 +1,42 @@
+UAH / AGENTS   READ ONLY
+Project: panel-alpha  Host: all
+DB events <= 31  query 1.3ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+Tab project | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+* > alpha [running] evaluator
+Issue: mock:panels/alpha
+Task alpha: evaluator / running
+Requires: none
+Next: evaluator; failures route per handoff
+Attempts 3/6; failure none
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

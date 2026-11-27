@@ -1,0 +1,238 @@
+{
+  "kind": "ACTUAL_TWO_CODEX_ACCOUNTS_TWO_PROJECTS",
+  "status": "PASS",
+  "source": "33aab1480ce8e0d8c64bf090cd3ae3ed2541c2e4",
+  "wallMs": 143921,
+  "beforeMemory": {
+    "rss": 63008768,
+    "heapTotal": 10854400,
+    "heapUsed": 6879752,
+    "external": 2150617,
+    "arrayBuffers": 37558
+  },
+  "afterMemory": {
+    "rss": 68689920,
+    "heapTotal": 8495104,
+    "heapUsed": 7487528,
+    "external": 2178911,
+    "arrayBuffers": 65812
+  },
+  "switchProof": {
+    "whileOwnedProcesses": 2,
+    "originalHomeUnchanged": true,
+    "selected": "codex-secondary",
+    "original": "codex-personal",
+    "distinctStoredSubjects": true,
+    "credentialsCopied": false
+  },
+  "parallelOverlap": true,
+  "qaLoopObserved": true,
+  "trace": [
+    {
+      "task": "alpha",
+      "role": "planner",
+      "account": "codex-personal",
+      "started": 1795776399042,
+      "ended": 1795776443907,
+      "outcome": "pass"
+    },
+    {
+      "task": "beta",
+      "role": "planner",
+      "account": "codex-secondary",
+      "started": 1795776399831,
+      "ended": 1795776447895,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "builder",
+      "account": "codex-personal",
+      "started": 1795776444420,
+      "ended": 1795776465271,
+      "outcome": "pass"
+    },
+    {
+      "task": "beta",
+      "role": "builder",
+      "account": "codex-secondary",
+      "started": 1795776448526,
+      "ended": 1795776472242,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "evaluator",
+      "account": "codex-personal",
+      "started": 1795776466721,
+      "ended": 1795776482579,
+      "outcome": "fail"
+    },
+    {
+      "task": "beta",
+      "role": "evaluator",
+      "account": "codex-secondary",
+      "started": 1795776473368,
+      "ended": 1795776483967,
+      "outcome": "pass"
+    },
+    {
+      "task": "beta",
+      "role": "finish",
+      "account": "codex-secondary",
+      "started": 1795776484526,
+      "ended": 1795776495123,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "builder",
+      "account": "codex-personal",
+      "started": 1795776483030,
+      "ended": 1795776505385,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "evaluator",
+      "account": "codex-personal",
+      "started": 1795776506703,
+      "ended": 1795776526649,
+      "outcome": "pass"
+    },
+    {
+      "task": "alpha",
+      "role": "finish",
+      "account": "codex-personal",
+      "started": 1795776527693,
+      "ended": 1795776541699,
+      "outcome": "pass"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "alpha",
+      "state": "done",
+      "attempt": 6
+    },
+    {
+      "id": "beta",
+      "state": "done",
+      "attempt": 4
+    }
+  ],
+  "ownedResources": 0,
+  "liveGraph": {
+    "kind": "workflow",
+    "mode": "history",
+    "source": "Controller database and events",
+    "nodes": [
+      {
+        "id": "93a2fe8a-aeb4-46f3-a744-5ae05bdbadda",
+        "label": "planner 93a2fe8a",
+        "state": "completed"
+      },
+      {
+        "id": "69b8eef6-d33a-4cc0-b003-4930c178cc9d",
+        "label": "planner 69b8eef6",
+        "state": "completed"
+      },
+      {
+        "id": "b4f4a843-30bf-49e1-bc5c-d87af769ff3e",
+        "label": "builder b4f4a843",
+        "state": "completed"
+      },
+      {
+        "id": "b2517001-b158-47bf-bb29-e4d7ca5990ac",
+        "label": "builder b2517001",
+        "state": "completed"
+      },
+      {
+        "id": "7ddb1a2a-b75d-41bc-bfca-20f693b85cf1",
+        "label": "evaluator 7ddb1a2a",
+        "state": "failed"
+      },
+      {
+        "id": "9d23c853-106c-49bb-8cd5-91e2eaca22ab",
+        "label": "evaluator 9d23c853",
+        "state": "completed"
+      },
+      {
+        "id": "55c3b676-edd4-460a-b7a3-c6f4eec64c8c",
+        "label": "builder 55c3b676",
+        "state": "completed"
+      },
+      {
+        "id": "8be944e3-7302-4667-ab07-8eb884d1b346",
+        "label": "finish 8be944e3",
+        "state": "completed"
+      },
+      {
+        "id": "e06d57a1-053a-4aec-bc41-380d03d68645",
+        "label": "evaluator e06d57a1",
+        "state": "completed"
+      },
+      {
+        "id": "09f6e9da-77a5-443c-ac8b-20543b01428b",
+        "label": "finish 09f6e9da",
+        "state": "completed"
+      }
+    ],
+    "edges": [
+      {
+        "from": "93a2fe8a-aeb4-46f3-a744-5ae05bdbadda",
+        "to": "b4f4a843-30bf-49e1-bc5c-d87af769ff3e",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "69b8eef6-d33a-4cc0-b003-4930c178cc9d",
+        "to": "b2517001-b158-47bf-bb29-e4d7ca5990ac",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "b4f4a843-30bf-49e1-bc5c-d87af769ff3e",
+        "to": "7ddb1a2a-b75d-41bc-bfca-20f693b85cf1",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "b2517001-b158-47bf-bb29-e4d7ca5990ac",
+        "to": "9d23c853-106c-49bb-8cd5-91e2eaca22ab",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "7ddb1a2a-b75d-41bc-bfca-20f693b85cf1",
+        "to": "55c3b676-edd4-460a-b7a3-c6f4eec64c8c",
+        "relation": "fail / ACK + next entered"
+      },
+      {
+        "from": "9d23c853-106c-49bb-8cd5-91e2eaca22ab",
+        "to": "8be944e3-7302-4667-ab07-8eb884d1b346",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "55c3b676-edd4-460a-b7a3-c6f4eec64c8c",
+        "to": "e06d57a1-053a-4aec-bc41-380d03d68645",
+        "relation": "pass / ACK + next entered"
+      },
+      {
+        "from": "e06d57a1-053a-4aec-bc41-380d03d68645",
+        "to": "09f6e9da-77a5-443c-ac8b-20543b01428b",
+        "relation": "pass / ACK + next entered"
+      }
+    ],
+    "limitations": [
+      "Provider-internal children are not observable.",
+      "History is bounded; missing links are unknown, never invented."
+    ],
+    "patterns": {
+      "sequential": true,
+      "parallelEligible": [
+        "alpha",
+        "beta"
+      ],
+      "supervisor": "Controller owns scheduling; PM only explicit failure route",
+      "loops": 1
+    }
+  },
+  "additionalUserInstructionsAfterLogin": 0
+}

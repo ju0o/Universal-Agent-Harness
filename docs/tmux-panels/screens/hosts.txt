@@ -1,0 +1,44 @@
+UAH / HOSTS   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 1.7ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+f: one explicit probe of newest registered local/SSH hosts
+inspect-main-31652aa7 (local)
+inspect-asus-31652aa7 (ssh)
+inspect-mac-31652aa7 (ssh)
+inspect-main-31652aa7: observed
+CPU 0.5% RAM free 15390 MiB
+Jobs 95 / worktrees 15 / locks 0
+Observed 2026-11-27T11:03:05.973Z
+inspect-asus-31652aa7: observed
+CPU 19.4% RAM free 7956 MiB
+Jobs 19 / worktrees 6 / locks 0
+Observed 2026-11-27T11:03:06.174Z
+inspect-mac-31652aa7: observed
+CPU 16.8% RAM free 1705 MiB
+Jobs 18 / worktrees 6 / locks 0
+Observed 2026-11-27T11:03:06.274Z
+Network unknown is never interpreted as process exit.
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

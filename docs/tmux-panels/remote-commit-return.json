@@ -1,0 +1,36 @@
+{
+  "kind": "ACTUAL_REMOTE_COMMIT_RETURN_AND_ISOLATED_INTEGRATION",
+  "status": "PASS",
+  "source": "33aab1480ce8e0d8c64bf090cd3ae3ed2541c2e4",
+  "priorActualAI": "489828975d447b54bdb3c580207d4c8fd3aa38b8",
+  "priorRunId": "native-three-3ebf3c62-b36c-49ea-9f34-4d5bbf9a63f4",
+  "newModelCalls": 0,
+  "results": [
+    {
+      "host": "asus",
+      "commit": "466448ccf27a365ea0802c602c2994c042ad5cda",
+      "baseline": "7acc5938d4fd90680d9ce9d9dec8736f1d666812",
+      "originalDirtyPreserved": true,
+      "codeSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+      "returned": true,
+      "isolatedCherryPick": true,
+      "verification": "PASS",
+      "sourceUnmodified": true,
+      "operatingMerge": false,
+      "remotePush": false
+    },
+    {
+      "host": "mac",
+      "commit": "6d273becd95d50ae5ed80955a6b687c7859e4854",
+      "baseline": "f45399421ec65aaf92e9c8362ad829ea28c1fdb7",
+      "originalDirtyPreserved": true,
+      "codeSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+      "returned": true,
+      "isolatedCherryPick": true,
+      "verification": "PASS",
+      "sourceUnmodified": true,
+      "operatingMerge": false,
+      "remotePush": false
+    }
+  ]
+}

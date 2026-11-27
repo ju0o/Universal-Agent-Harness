@@ -1,0 +1,42 @@
+UAH / GRAPH   READ ONLY
+Project: panel-beta  Host: all
+DB events <= 24  query 0.8ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+Tab project | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+workflow / planned
+Source: runtime/workflow.ts + Store.finishCleanup
+planner [planned]
+builder [planned]
+evaluator [planned]
+pm [planned]
+finish [planned]
+done after cleanup [planned]
+-- edges --
+planner -> builder (pass + cleanup)
+builder -> evaluator (pass + cleanup)
+evaluator -> finish (pass + cleanup)
+pm -> planner (pass + cleanup)
+finish -> done (pass + cleanup)
+planner -> builder (fail route (conditional))
+planner -> planner (fail route (conditional))
+planner -> pm (fail route (conditional))
+builder -> builder (fail route (conditional))
+builder -> planner (fail route (conditional))
+builder -> pm (fail route (conditional))
+evaluator -> builder (fail route (conditional))
+evaluator -> planner (fail route (conditional))
+evaluator -> pm (fail route (conditional))
+pm -> builder (fail route (conditional))
+pm -> planner (fail route (conditional))
+pm -> pm (fail route (conditional))
+finish -> builder (fail route (conditional))
+finish -> planner (fail route (conditional))
+finish -> pm (fail route (conditional))
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+

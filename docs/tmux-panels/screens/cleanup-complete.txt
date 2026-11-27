@@ -1,0 +1,44 @@
+UAH / CLEANUP   READ ONLY
+Project: panel-alpha (1/2) Host: all
+DB events <= 72  query 1.7ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh | q close
+---------------------------------------------------------------------------------------------------
+MainPC WSL: CPU 0.5%
+RAM free 15409 MiB / 15995 MiB
+process b56685af [released]
+Already released or deliberately preserved
+process a4d64421 [released]
+Already released or deliberately preserved
+process d99c99fe [released]
+Already released or deliberately preserved
+process 409e4dbd [released]
+Already released or deliberately preserved
+process 761cafcb [released]
+Already released or deliberately preserved
+process 2560cc52 [released]
+Already released or deliberately preserved
+process 6541ecc4 [released]
+Already released or deliberately preserved
+process ad92233d [released]
+Already released or deliberately preserved
+process c03056d6 [released]
+Already released or deliberately preserved
+Cleanup: harness cleanup-inspect apply RESOURCE_ID
+No PID/name/idle based kill. Dirty worktrees stay.
+---------------------------------------------------------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running when this pane closes
+
+
+
+
+
+
+
+
+
+
+
+

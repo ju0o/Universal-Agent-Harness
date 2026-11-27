@@ -1,0 +1,57 @@
+{
+  "kind": "ACTUAL_GITHUB_HUMAN_COMMENT_AND_CLAUDE_WITH_MOCK_COMPANION",
+  "status": "INCOMPLETE",
+  "answers": [],
+  "imported": [],
+  "trace": [
+    {
+      "task": "other",
+      "role": "planner",
+      "provider": "mock",
+      "outcome": "pass",
+      "wallMs": 419
+    },
+    {
+      "task": "other",
+      "role": "builder",
+      "provider": "mock",
+      "outcome": "pass",
+      "wallMs": 746
+    },
+    {
+      "task": "other",
+      "role": "evaluator",
+      "provider": "mock",
+      "outcome": "pass",
+      "wallMs": 1827
+    },
+    {
+      "task": "other",
+      "role": "finish",
+      "provider": "mock",
+      "outcome": "pass",
+      "wallMs": 3228
+    },
+    {
+      "task": "github-color",
+      "role": "planner",
+      "provider": "claude",
+      "outcome": "human",
+      "wallMs": 22023
+    }
+  ],
+  "tasks": [
+    {
+      "id": "github-color",
+      "state": "waiting_human"
+    },
+    {
+      "id": "other",
+      "state": "done"
+    }
+  ],
+  "ownedResources": 0,
+  "code": "exports.color='unset';\n",
+  "automaticResume": false,
+  "operatingChanges": false
+}

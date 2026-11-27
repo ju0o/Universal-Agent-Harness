@@ -1,0 +1,18 @@
+{
+  "kind": "RENDERED_ACTUAL_TMUX_TRANSCRIPT",
+  "files": [
+    "agents-live.png",
+    "project-beta.png",
+    "agents-complete.png",
+    "graph-history.png",
+    "graph-hierarchy.png",
+    "relay-correction.png",
+    "cleanup-complete.png",
+    "hosts.png"
+  ],
+  "source": "matching capture-pane text and asciicast files",
+  "physicalDesktopScreenshot": false,
+  "headless": true,
+  "networkRequests": 0,
+  "browserExited": true
+}

@@ -1,0 +1,1 @@
+{"status":"FAIL","reason":"owned PTY attach timed out at 10 seconds","observedWarning":"WSL systemd user session startup failed","cleanup":"test finally closed only its created tmux session","runtimeSource":"042b0387de55dd05ddd1b875b4c8b7f884381669","cause":"not established by initial output"}

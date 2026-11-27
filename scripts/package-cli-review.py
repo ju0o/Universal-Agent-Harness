@@ -5,6 +5,8 @@ p=argparse.ArgumentParser()
 p.add_argument('--commit',required=True);p.add_argument('--target',required=True)
 p.add_argument('--previous',default='093edc8875017ca1a8bba299b9dea9600a7d78a4')
 p.add_argument('--installation',help='Post-commit verification of the three installed release SHAs; no credentials')
+p.add_argument('--report-root',default='docs/cli-environment',help='Committed review document directory')
+p.add_argument('--extra-manifest',help='Committed additional evidence manifest with paths relative to its directory')
 a=p.parse_args();target=pathlib.Path(a.target).resolve()
 if target.exists():raise SystemExit('Existing review package preserved; choose a new name')
 root=pathlib.Path(__file__).resolve().parents[1]
@@ -43,6 +45,16 @@ evidence_manifest=json.loads(entries['source/docs/cli-environment/evidence/sourc
 for evidence in evidence_manifest['evidence']:
     data=entries['source/docs/cli-environment/evidence/'+evidence['path']]
     if hashlib.sha256(data).hexdigest()!=evidence['sha256']:raise SystemExit('Evidence manifest mismatch: '+evidence['path'])
+extra_count=0
+if a.extra_manifest:
+    extra=json.loads(entries['source/'+a.extra_manifest])
+    directory=pathlib.PurePosixPath(a.extra_manifest).parent
+    for item in extra['evidence']:
+        name=str(directory/item['path'])
+        data=entries['source/'+name]
+        if hashlib.sha256(data).hexdigest()!=item['sha256']:raise SystemExit('Extra evidence manifest mismatch: '+name)
+        extra_count+=1
+if 'source/'+a.report_root+'/REPORT.md' not in entries:raise SystemExit('Committed report missing')
 installation=None
 if a.installation:
     installation=json.loads(pathlib.Path(a.installation).read_text(encoding='utf-8'))
@@ -57,7 +69,7 @@ if a.installation:
         if set(h)!={'host','sourceCommit','reachable','buildPresent'} or h['sourceCommit']!=commit or h['reachable'] is not True or h['buildPresent'] is not True:
             raise SystemExit('Host version/build attestation failed')
     entries['installation-verification.json']=json.dumps(installation,ensure_ascii=False,indent=2).encode()
-manifest={'sourceCommit':commit,'previous':previous,'method':'git archive with per-command LF; every entry verified against committed Git blob','privateUntrackedIncluded':False,'credentialPatternScan':'no matches','evidenceHashesVerified':len(evidence_manifest['evidence']),'installationSupplement':installation is not None,'files':files}
+manifest={'sourceCommit':commit,'previous':previous,'method':'git archive with per-command LF; every entry verified against committed Git blob','privateUntrackedIncluded':False,'credentialPatternScan':'no matches','evidenceHashesVerified':len(evidence_manifest['evidence'])+extra_count,'installationSupplement':installation is not None,'files':files}
 entries['package-manifest.json']=json.dumps(manifest,ensure_ascii=False,indent=2).encode()
 entries['changes/source.patch']=git('diff','--no-ext-diff',previous,commit,'--','runtime','evals','scripts','agents','skills','rules','workflows','memory','templates','AGENTS.md','package.json','package-lock.json','tsconfig.json')
 entries['changes/files.txt']=git('diff','--name-status',previous,commit)
@@ -65,7 +77,7 @@ entries['PACKAGE-INDEX.md']=(f'''# CLI 환경 독립 검토 — PARTIAL_FOR_REVI
 
 소스 커밋: `{commit}` / 비교 기준: `{previous}`
 
-먼저 source/docs/cli-environment/REPORT.md와 REVIEW_REQUEST.md를 읽으십시오.
+먼저 source/{a.report_root}/REPORT.md와 REVIEW_REQUEST.md를 읽으십시오.
 최신 전체 추적 소스, 테스트, 설치 스크립트, 이전 및 최신 공개 증거를 포함합니다.
 package-manifest.json은 git archive 파일별 SHA-256과 크기를 기록합니다.
 installation-verification.json이 있으면 커밋 이후 세 호스트의 동일 버전/빌드 존재를 확인한 비밀값 없는 보충 자료입니다.
