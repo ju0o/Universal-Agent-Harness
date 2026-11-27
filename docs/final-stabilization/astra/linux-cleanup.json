@@ -1,0 +1,8 @@
+{
+  "checkpoint": "after WSL suite and diagnostics",
+  "checkout": "/home/uah/src/uah-final-astra-81dfc8311bd5",
+  "commit": "2788638434be83b5e4fced05b680fdf4656e2af7",
+  "processesReferencingOwnedCheckout": [],
+  "locksInsideOwnedCheckout": [],
+  "deletedOrKilled": false
+}

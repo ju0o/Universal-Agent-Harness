@@ -1,0 +1,10 @@
+{
+  "ObservedAt": "2026-11-27T12:05:29.8842068Z",
+  "OwnedCheckout": "C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-astra-20261127",
+  "RemainingTestProcesses": [],
+  "BareWslTerminal": "term_1099b022-00f5-47cb-879e-b1fc82aafe1d",
+  "TerminalCloseConfirmed": true,
+  "PtyKilled": true,
+  "Preserved": "Windows/Linux review checkouts, commits, raw evidence, shell backup",
+  "Scope": "Exact checkout path and owned test executable names; no global cleanup"
+}

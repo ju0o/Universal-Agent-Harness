@@ -1,0 +1,22 @@
+{
+  "Commit": "032adb0f1e94671d4db291e61db79b8c1111a424",
+  "Environment": "WSL UAH-Ubuntu-24.04 / Node 22.23.5",
+  "FullSuiteTests": 208,
+  "Pass": 200,
+  "Fail": 0,
+  "Skipped": 8,
+  "DurationMs": 489532.627103,
+  "SkipLines": [
+    "ok 122 - isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers # SKIP Windows isolated runner",
+    "ok 123 - Windows suspended launch, literal argv, normal exit and descendants reclaimed # SKIP",
+    "ok 124 - Windows timeout and cancellation terminate entire owned job # SKIP",
+    "ok 125 - Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced # SKIP",
+    "ok 126 - Windows job output limit is enforced # SKIP",
+    "ok 127 - Windows already cancelled job never starts target; fast exit still enforces output cap # SKIP",
+    "ok 128 - actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup # SKIP",
+    "ok 184 - actual Windows job metrics include owned child CPU and committed memory # SKIP"
+  ],
+  "FocusTests": 4,
+  "FocusPass": 4,
+  "TmuxLive": true
+}

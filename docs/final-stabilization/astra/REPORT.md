@@ -1,11 +1,11 @@
-# 기본 WSL 진입과 판단 대기 안정화 — 검토 중
+# 기본 WSL 진입과 판단 대기 안정화 — 검토 제출
 
 **무슨 작업이었나.** WSL 네 실패를 격리 복제본에서 재현하고 기본 Ubuntu 접속을 확인했습니다.
 **사용자에게 무엇이 달라졌나.** PowerShell에서 `wsl`만 입력하면 전용 Ubuntu의 일반 사용자로 들어가 Linux 도구를 사용할 수 있으며, 짧은 판단 대기는 남은 시간만 사용합니다.
 **직접 확인할 곳.** [실제 터미널 기록](bare-wsl-after.json), [수정 전 검사](controller-clock-before.txt), [수정 후 검사](controller-clock-after.txt). 미배포이며 화면 변경은 해당 없습니다.
-**왜 그 판정을 했나.** Astra 자체 검사로 기본 접속과 작은 대기 오류를 확인했으나 느린 저장장치에서 발생한 역사적 네 실패를 전부 코드 결함으로 확정하지 않았습니다.
-**지금 실제 상태.** 개발 브랜치 변경이며 전체 회귀 진행 중입니다. PARTIAL_FOR_REVIEW, 독립 검토·통합·병합 전입니다.
-**다음 단계와 내가 할 일.** 전체 결과와 자원 정리 증거를 아래에 추가하고 Coordinator에게 인계합니다.
+**왜 그 판정을 했나.** Astra 자체 검사로 Windows/WSL 전체에서 실패가 없었으며 네 기존 실패 대상도 통과했습니다. 역사적 네 실패를 전부 코드 결함으로 확정하지 않았습니다.
+**지금 실제 상태.** [초안 PR #14](https://github.com/ju0o/Universal-Agent-Harness/pull/14), PARTIAL_FOR_REVIEW입니다. 독립 검토·통합·병합 전이며 느린 저장장치의 시간 한계는 남습니다.
+**다음 단계와 내가 할 일.** Coordinator가 통합 후보를 고정하고 검토합니다. 사용자가 지금 할 일은 없습니다.
 
 ## 소유권과 실제 변경
 
@@ -33,6 +33,8 @@
 
 읽기 전용 호스트 조사에서 UAH distro BasePath는 `F:\UAH-WSL\Ubuntu-24.04`, F는 Disk 2 USB Samsung J3, Linux `/`는 ext4 `data=ordered`였습니다. `/proc/pressure/io`의 full avg10 84.71%를 관측했습니다. 다른 WSL SQLite 검사와 겹친 초기 측정은 단독 부하 기준이 아니며, Terra 검사 종료 후 네 집중 검사는 **코드 변경 전 4/4**였습니다. 이는 저장장치·경쟁 부하 영향의 증거이며 임의의 부하에서 1초 조건을 보장한다는 뜻은 아닙니다. USB/VHD 이동, mount 설정, WSL 전체 종료 또는 Docker 변경은 하지 않았습니다.
 
+최종 [호스트 메타데이터](storage-host.json), [OS 표본](storage-os.txt), [자식별 원본](child-timing.txt), [집계](child-timing-summary.json)도 보존했습니다. 후속 계정 writer 3개는 각 17회 fsync에서 2.10–2.67초를 사용하고 전체 5.86–7.26초 동안 CPU는 각각 약 0.12초였습니다. heartbeat 없음 자식은 13회 fsync 합계 786ms, accepted 373ms/receipt 957ms였고, abort 무시 자식은 12회 fsync 합계 1063ms, accepted 688ms/receipt 1263ms였습니다. CPU busy loop보다 flush·잠금·타이머 대기가 큰 것은 직접 측정했으나 과거 실패 당시 모든 syscall을 관측한 것은 아닙니다.
+
 ## 실제 명령과 증거
 
 - 기준 source `e4ab42e43adb73670b7dbef97ddcd338d89303ae` + 공통 문서 `a350297d0295f435a46a62349119b280e1941ee1`.
@@ -42,7 +44,11 @@
 - 초기 빌드 완료 전 집중 명령은 dist 파일 없음으로 실행되지 않았습니다. [실패 기록](baseline-focused.txt)을 보존했습니다. 이후 준비 완료 후 명령의 결과와 구분합니다.
 - `bash scripts/astra-focused.sh`: 기존 네 테스트, [초기 3/4](baseline-focused-ready.txt), [진단 3/4](baseline-timing.txt), [단독 4/4](baseline-solo.txt).
 - Windows 새 회귀는 기존 Controller 소스를 TypeScript transpile해서 같은 검사에 대입했을 때 실패하고, `npx tsc -p tsconfig.json`으로 수정 코드를 다시 빌드한 뒤 통과했습니다. 이는 mock Store의 정책 검사이며 실제 SQLite 성능을 대체하지 않습니다.
-- 전체 WSL: `source ~/.local/share/uah/env.sh; npm run build; UAH_TMUX_LIVE=1 node --test --test-concurrency=1 dist/evals/*.test.js`. [원본](wsl-candidate-full.txt). 결과 집계는 완료 후 추가합니다.
+- 전체 WSL: `source ~/.local/share/uah/env.sh; npm run build; UAH_TMUX_LIVE=1 node --test --test-concurrency=1 dist/evals/*.test.js`. [원본](wsl-candidate-full.txt), [집계·제외 목록](wsl-summary.json): **208개 중 200 통과, 0 실패, Windows 전용 8 제외**, 489.53초. 정확한 코드 커밋 `032adb0f1e94671d4db291e61db79b8c1111a424`에서 실행했습니다. 실제 tmux 3.4 dedicated socket/two sessions/close 검사는 실행되어 통과했습니다.
+- 전체 Windows: `npm test`. [원본](windows-full.txt), [집계·제외 목록](windows-summary.json): **208개 중 173 통과, 0 실패, 35 제외**, 52.64초. `2788638434be83b5e4fced05b680fdf4656e2af7`에서 실행했으며 이 커밋과 WSL 검증 커밋의 runtime/evals/package/tsconfig diff는 없습니다. Windows 제외는 기존 POSIX 프로세스와 tmux 전용 검사입니다.
+- 추가 자식 진단 `bash scripts/astra-diagnose.sh`: `2788638`에서 **4/4**, 15.40초. 실제 OS 자식 + 합성 callback, 모델 호출 없음.
+- 기존 기준의 207개 검사에 1개를 추가했으며 삭제한 기존 named test는 없습니다. [보존 목록](test-preservation.json). 과거 202개 WSL 로그보다 늘어난 6개 중 5개는 이번 작업 전 기준에 이미 있었습니다. 기존 70개의 assertion/예산/타임아웃은 유지했습니다.
+- WSL 원본의 판단 검사 duration 약 2.97초는 fixture 생성과 정리까지 포함합니다. `<1000ms` assertion은 그 안의 Controller.run만 검사하며 실제로 통과했습니다. 이 둘을 같은 시간으로 해석하지 않습니다.
 
 ## 기본 WSL과 복구
 
@@ -56,6 +62,8 @@
 
 ## 남은 범위와 정리
 
-전체 집계/프로세스 postcheck는 진행 중입니다. 검토용 Windows Worktree, Linux clone, bundle, 원본 증거 및 `.bashrc` 백업은 보존합니다. 기존 blocked 3 files, Python cache, 다른 Worktree, 설치 release는 이 작업의 삭제 대상이 아닙니다.
+Cleanup **DONE**: [Linux postcheck](linux-cleanup.json)는 이 체크아웃을 참조하는 잔여 프로세스 0개, clone 안 lock 0개입니다. [Windows postcheck](windows-cleanup.json)는 해당 checkout 경로의 Node/.NET/UahJob 테스트 프로세스 0개와 소유 PTY 종료를 기록합니다. 프로세스 이름/PID만으로 종료한 대상은 없습니다. 검토용 Windows Worktree, Linux clone, bundle, 원본 증거 및 `.bashrc` 백업은 보존합니다. 기존 blocked 3 files, Python cache, 다른 Worktree, 설치 release는 이 작업의 삭제 대상이 아닙니다.
+
+단독 실행에서 통과했다는 사실을 저장장치 성능 보장이나 네 런타임 버그의 영구 수정으로 확대하지 않습니다. 동시 I/O가 많으면 기존 절대 시간 조건을 다시 넘을 수 있으며, 그 경우 timeout을 늘리거나 fsync를 없애지 말고 저장장치 배치/부하를 먼저 재검토해야 합니다. `pollDecisions` 외부 callback의 모든 지연이나 전체 제품의 p95 응답시간은 이번 검사 범위가 아닙니다.
 
 MainPC/ASUS/Mac 전체 통합 후보 E2E, 실제 모델 호출, 운영 적용은 이번 회귀와 구분합니다. Sol이 제보한 원격 Claude unknown 상태는 원격 명령에서 env.sh 누락이 원인이었고, source 후 두 호스트 unauthenticated 확인으로 결함 제보를 철회했습니다. 이 작업은 인증 내용을 읽거나 변경하지 않았습니다.
