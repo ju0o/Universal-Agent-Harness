@@ -25,7 +25,16 @@ export function collectHandoff(provider:Exclude<Provider,'mock'>,task:Task,stdou
     }
   }
   const cleaned=final.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/,'');
-  const result=JSON.parse(cleaned) as Handoff;
+    let result:Handoff;
+    try{result=JSON.parse(cleaned) as Handoff;}catch(error){
+      // OpenCode's JSON option structures events, not the model's final text.
+      // Accept exactly one fenced JSON object; every handoff invariant below
+      // still applies. Never infer fields from prose or choose among candidates.
+      if(provider!=='opencode')throw error;
+      const fences=[...final.matchAll(/^```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm)];
+      invariant(fences.length===1,'ambiguous or missing OpenCode JSON handoff');
+      result=JSON.parse(fences[0][1]) as Handoff;
+    }
   // Trusted external verifier evidence must be attached before strict evaluator
   // validation. Never ask the model to invent an artifact it cannot access.
   if(verification){invariant(result.outcome===verification.outcome,'model verdict contradicts verifier');result.checks=verification.checks;}

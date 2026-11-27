@@ -77,3 +77,14 @@ test('external verifier evidence precedes strict evaluator validation without ac
  assert.throws(()=>collectHandoff('codex',t,stream({...handoff,outcome:'fail'}),trusted),/contradicts/);
  assert.throws(()=>collectHandoff('codex',t,stream(handoff),{...trusted,checks:[]}),/passing evidence/);
 });
+
+test('OpenCode event JSON accepts one explicit fenced handoff but rejects ambiguous or mismatched contracts',()=>{
+ const t={...task,id:'go-task',lease:'go-lease',role:'planner',provider:'opencode'} as Task;
+ const h={taskId:t.id,lease:t.lease,role:t.role,outcome:'pass',changedFiles:[],commits:[],checks:[],failure:null,nextAction:'continue',cost:null,session:null};
+ const stream=(text:string)=>[JSON.stringify({type:'text',sessionID:'owned-session',part:{messageID:'final',text}}),JSON.stringify({type:'step_finish',part:{reason:'stop'}})].join('\n');
+ const fence=(value:unknown)=>'```json\n'+JSON.stringify(value)+'\n```';
+ assert.equal(collectHandoff('opencode',t,stream('Plan prose\n\n'+fence(h))).taskId,t.id);
+ assert.throws(()=>collectHandoff('opencode',t,stream('Plan\n'+fence(h)+'\n'+fence(h))),/ambiguous/);
+ assert.throws(()=>collectHandoff('opencode',t,stream('Plan\n'+fence({...h,lease:'stale'}))),/mismatch/);
+ assert.throws(()=>collectHandoff('opencode',t,stream('Prose without JSON')),/missing/);
+});
