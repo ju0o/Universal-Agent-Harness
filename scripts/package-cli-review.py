@@ -11,7 +11,21 @@ root=pathlib.Path(__file__).resolve().parents[1]
 def git(*args):return subprocess.check_output(['git','-C',str(root),*args])
 commit=git('rev-parse','--verify',a.commit+'^{commit}').decode().strip()
 previous=git('rev-parse','--verify',a.previous+'^{commit}').decode().strip()
-archive=zipfile.ZipFile(io.BytesIO(git('archive','--format=zip',commit)))
+# Windows autocrlf can affect archive output. Override only this Git invocation.
+archive=zipfile.ZipFile(io.BytesIO(git('-c','core.autocrlf=false','-c','core.eol=lf','archive','--format=zip',commit)))
+tree=[]
+for entry in git('ls-tree','-r','-z',commit).split(b'\0'):
+    if not entry:continue
+    meta,name=entry.split(b'\t',1);mode,kind,oid=meta.split()
+    if kind!=b'blob':raise SystemExit('Unsupported non-blob source entry')
+    tree.append((name.decode('utf-8'),oid))
+blob_output=subprocess.check_output(['git','-C',str(root),'cat-file','--batch'],input=b''.join(oid+b'\n' for _,oid in tree))
+blobs={};offset=0
+for name,oid in tree:
+    end=blob_output.index(b'\n',offset);actual,kind,size=blob_output[offset:end].split();size=int(size)
+    if actual!=oid or kind!=b'blob':raise SystemExit('Git blob verification failed')
+    offset=end+1;blobs[name]=blob_output[offset:offset+size];offset+=size+1
+if {e.filename for e in archive.infolist() if not e.is_dir()}!=set(blobs):raise SystemExit('Archive source file set differs from committed tree')
 forbidden=re.compile(r'(^|/)(\.git|\.qa|\.harness|node_modules|\.env(?:\..*)?|auth\.json|hosts\.yml|\.credentials\.json|id_ed25519)(/|$)')
 secret=re.compile(rb'(?:sk-(?:proj|ant)-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|Bearer [A-Za-z0-9_.-]{20,}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}\.)')
 files=[];entries={}
@@ -20,10 +34,15 @@ for entry in archive.infolist():
     name=entry.filename
     if forbidden.search(name):raise SystemExit('Forbidden committed path: '+name)
     data=archive.read(name)
+    if data!=blobs[name]:raise SystemExit('Archive differs from committed blob: '+name)
     if pathlib.PurePosixPath(name).suffix.lower() not in ['.png','.jpg','.jpeg','.gif','.woff','.woff2','.mp4','.zip'] and secret.search(data):
         raise SystemExit('Sensitive pattern requires inspection (value withheld): '+name)
     entries['source/'+name]=data
     files.append({'path':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+evidence_manifest=json.loads(entries['source/docs/cli-environment/evidence/source-manifest.json'])
+for evidence in evidence_manifest['evidence']:
+    data=entries['source/docs/cli-environment/evidence/'+evidence['path']]
+    if hashlib.sha256(data).hexdigest()!=evidence['sha256']:raise SystemExit('Evidence manifest mismatch: '+evidence['path'])
 installation=None
 if a.installation:
     installation=json.loads(pathlib.Path(a.installation).read_text(encoding='utf-8'))
@@ -38,7 +57,7 @@ if a.installation:
         if set(h)!={'host','sourceCommit','reachable','buildPresent'} or h['sourceCommit']!=commit or h['reachable'] is not True or h['buildPresent'] is not True:
             raise SystemExit('Host version/build attestation failed')
     entries['installation-verification.json']=json.dumps(installation,ensure_ascii=False,indent=2).encode()
-manifest={'sourceCommit':commit,'previous':previous,'method':'git archive; exact committed bytes','privateUntrackedIncluded':False,'credentialPatternScan':'no matches','installationSupplement':installation is not None,'files':files}
+manifest={'sourceCommit':commit,'previous':previous,'method':'git archive with per-command LF; every entry verified against committed Git blob','privateUntrackedIncluded':False,'credentialPatternScan':'no matches','evidenceHashesVerified':len(evidence_manifest['evidence']),'installationSupplement':installation is not None,'files':files}
 entries['package-manifest.json']=json.dumps(manifest,ensure_ascii=False,indent=2).encode()
 entries['changes/source.patch']=git('diff','--no-ext-diff',previous,commit,'--','runtime','evals','scripts','agents','skills','rules','workflows','memory','templates','AGENTS.md','package.json','package-lock.json','tsconfig.json')
 entries['changes/files.txt']=git('diff','--name-status',previous,commit)

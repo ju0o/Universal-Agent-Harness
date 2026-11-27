@@ -16,6 +16,8 @@
 
 저장소 `F:\Universal-Agent-Harness`, 브랜치 `build/cli-environment-20261127`. 기준 커밋은 `093edc8875017ca1a8bba299b9dea9600a7d78a4`입니다. 이전 브랜치·검토 ZIP·보존 파일 3개를 유지합니다. 최종 SHA는 ZIP의 `package-manifest.json`과 제출 메시지에 기록합니다.
 
+검토용 ZIP은 파일마다 Git blob 원본과 대조합니다. 중간 `Review-cli-3c6bc81b.zip`은 Windows Git의 줄바꿈 변환 때문에 내부 증거 해시와 달라 최종 제출본에서 제외했습니다. 원본은 보존했고 전역 설정 대신 내보내기 명령에만 LF 옵션을 적용했습니다. 최종 ZIP은 소스 전체와 증거 해시를 모두 재검증했습니다.
+
 [기존 PRD](../PRD.md), [신규 범위 WBS](WBS.md), [아키텍처](ARCHITECTURE.md), [계정](ACCOUNTS.md), [tmux](TMUX.md), [원격 프로토콜](REMOTE-WORKER.md)을 함께 읽습니다. `agents/skills/rules/workflows/memory/templates/runtime/evals/docs` 정본에 설치·동기화 `scripts/`를 추가했습니다.
 
 주요 변경은 `accounts.ts`, `environment-cli.ts`, `profile-executor.ts`, `auth-*.ts`, `posix-*.ts`, `remote-worker.ts`, `remote-entry.ts`, `remote-run.ts`, `hosts.ts`, `tmux.ts`, 기존 CLI/inspection/GitHub 연결입니다. 실제 변경 목록과 소스 해시는 검토 패키지 manifest에 있습니다.
