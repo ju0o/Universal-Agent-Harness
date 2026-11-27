@@ -5,6 +5,7 @@ import {
 } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { invariant, type Role } from './types.js';
 
@@ -495,10 +496,11 @@ export class AccountManager {
     });
   }
 
-  async setAvailability(profileId: string, update: AvailabilityUpdate): Promise<AccountProfile> {
+  async setAvailability(profileId: string, update: AvailabilityUpdate, expectedRevision?:number): Promise<AccountProfile> {
     keys(update, ['disabled', 'expiresAt', 'quota', 'quotaResetAt'], []);
     return this.transaction(registry => {
       const profile = this.profile(registry, profileId);
+      invariant(expectedRevision===undefined||profile.revision===expectedRevision,'stale account availability; repeat explicitly');
       const status = { ...profile.status, ...update }; validateStatus(status);
       profile.status = status; profile.revision++; profile.updatedAt = Date.now();
       return profile;
@@ -615,7 +617,10 @@ export class AccountManager {
       let command: string = profile.provider, args: string[], evidence: AuthCommandPlan['evidence'] = 'local-cli';
       if (profile.provider === 'codex') args = [...providerAccountArguments(profile.provider), 'login', ...(login ? ['--device-auth'] : ['status'])];
       else if (profile.provider === 'claude') args = ['auth', login ? 'login' : 'status', ...(login ? ['--claudeai'] : ['--json'])];
-      else if (profile.provider === 'opencode') { args = ['auth', login ? 'login' : 'list']; evidence = 'inventory-only'; }
+      else if (profile.provider === 'opencode') {
+        if(!login&&profile.model?.startsWith('opencode-go/')){command=process.execPath;args=[fileURLToPath(new URL('./opencode-go.js',import.meta.url))];evidence='live-identity';}
+        else {args = ['auth', login ? 'login' : 'list']; evidence = 'inventory-only';}
+      }
       else {
         command = 'gh'; evidence = 'live-identity';
         args = login ? ['auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--web', '--insecure-storage', '--scopes', 'project']
@@ -662,6 +667,15 @@ export class AccountManager {
         observation.authentication = 'authenticated'; observation.identity = String(value.id);
       }
     }
-    return this.recordCheck(profileId, observation, profile.revision);
+    let goQuota:QuotaState|undefined;
+    if(profile.provider==='opencode'&&profile.model?.startsWith('opencode-go/')&&plan.evidence==='live-identity'){
+      try{const value=JSON.parse(result.stdout);
+        if(value.provider==='opencode-go'&&value.httpStatus===200&&result.exitCode===0&&value.authentication==='authenticated'&&['available','exhausted'].includes(value.quota)){
+          observation.authentication='authenticated';goQuota=value.quota;
+        }else if(value.provider==='opencode-go'&&value.httpStatus===401&&result.exitCode===1&&value.authentication==='unauthenticated')observation.authentication='unauthenticated';
+      }catch{ /* fail closed without retaining diagnostics */ }
+    }
+    const checked=await this.recordCheck(profileId, observation, profile.revision);
+    return goQuota?this.setAvailability(profileId,{quota:goQuota},checked.revision):checked;
   }
 }

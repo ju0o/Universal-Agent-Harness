@@ -13,6 +13,7 @@ import {invariant,type Task,type Handoff} from './types.js';
 import {UnverifiedAccountCleanup} from './auth-process.js';
 import {GitHubOutbox,GhTransport,statusSync,type GitHubPolicy,type CardBinding} from './github.js';
 import {withGitHubProfile} from './profile-github.js';
+import {checkGo,goCredential} from './opencode-go.js';
 
 export function providerAccountFailure(raw:string):'quota'|'auth'|null{
  for(const line of raw.split(/\r?\n/)){let event;try{event=JSON.parse(line);}catch{continue;}
@@ -88,6 +89,14 @@ export async function executeProfileTask(task:Task,config:ProfileRunConfig,signa
   if(task.provider==='opencode'){
    const permission={'*':'deny',read:'allow',edit:task.role==='builder'?'allow':'deny',external_directory:'deny'};
    callEnv.OPENCODE_PERMISSION=JSON.stringify(permission);callEnv.OPENCODE_CONFIG_CONTENT=JSON.stringify({plugin:[],mcp:{},instructions:[],permission});
+   if(binding.model?.startsWith('opencode-go/')){
+    const status=await checkGo(binding.home);
+    invariant(status.authentication==='authenticated'&&status.quota==='available','OpenCode Go allowance unavailable; no paid fallback');
+    // The official provider reads this host-local credential from memory only.
+    // Managed job config never serializes environment values.
+    callEnv.OPENCODE_API_KEY=goCredential(binding.home);
+    callEnv.OPENCODE_CONFIG_CONTENT=JSON.stringify({plugin:[],mcp:{},instructions:[],permission,enabled_providers:['opencode-go'],small_model:binding.model});
+   }
   }
   const run=await accountProcess(()=>runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id}),result=>{
   const receipt={executionId,task:task.id,provider:task.provider,profile:profile,model:binding.model,code:result.exitCode,reason:result.reason,allExited:result.allExited,remaining:result.remaining,wallMs:result.wallMs};
@@ -109,7 +118,7 @@ export async function runProfiles(store:Store,config:ProfileRunConfig,transport?
  invariant(config.slots===undefined||(Number.isInteger(config.slots)&&config.slots>0&&config.slots<=4),'slots must be 1..4');
  for(const [id,root] of Object.entries(config.workspaces))invariant(store.projects().some(p=>p.id===id&&realpathSync(p.root)===realpathSync(root)),'project root mismatch');
  const box=config.github&&transport?new GitHubOutbox(store,config.github.policy,transport):undefined,sync=box?statusSync(box,config.github!.bindings):undefined;let flushing=Promise.resolve();
- const controller=new Controller(store,(task,signal)=>executeProfileTask(task,config,signal),config.slots??2,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);if(box)flushing=flushing.then(()=>box.flush()).catch(()=>{store.event(task.id,'sync_error',{message:'GitHub profile synchronization failed; outbox preserved'});});}});
+ const controller=new Controller(store,(task,signal)=>executeProfileTask(task,config,signal,store),config.slots??2,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);if(box)flushing=flushing.then(()=>box.flush()).catch(()=>{store.event(task.id,'sync_error',{message:'GitHub profile synchronization failed; outbox preserved'});});}});
  const stop=()=>controller.stop(true);process.once('SIGINT',stop);process.once('SIGTERM',stop);
  try{return await controller.run();}finally{await flushing;process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
