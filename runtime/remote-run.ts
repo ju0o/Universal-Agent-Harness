@@ -9,12 +9,16 @@ import {environmentRoot} from './environment-cli.js';
 import {ProcessRunner} from './process.js';
 import {runRemoteAssignment,validateRemoteReceipt,type RemoteAssignment,type RemoteReceipt} from './remote-worker.js';
 import {invariant} from './types.js';
+import {GitHubOutbox,GhTransport,statusSync,type GitHubPolicy,type CardBinding} from './github.js';
+import {withGitHubProfile} from './profile-github.js';
 
 interface ProjectWorker {host:string;workerConfig:string;workspace:string;ownerRoot:string;ownerId:string}
-export interface RemoteRunConfig {mode:'new-cli-remote-test';projects:Record<string,ProjectWorker>;slots?:number;records:string}
+export interface RemoteRunConfig {mode:'new-cli-remote-test';projects:Record<string,ProjectWorker>;slots?:number;records:string;waitForDecisionsMs?:number;github?:{account:string;policy:GitHubPolicy;bindings:Record<string,CardBinding>}}
 interface Recorded {assignment:RemoteAssignment;hostId:string;resourceId:string}
-export async function runHosts(store:Store,config:RemoteRunConfig){
+export async function runHosts(store:Store,config:RemoteRunConfig,transport?:GhTransport):Promise<import('./types.js').Task[]>{
  invariant(process.platform!=='win32'&&config.mode==='new-cli-remote-test','MainPC POSIX Controller required');
+ if(config.github&&!transport)return withGitHubProfile(config.github.account,config.github.policy,client=>runHosts(store,config,client));
+ const box=config.github&&transport?new GitHubOutbox(store,config.github.policy,transport):undefined,sync=box?statusSync(box,config.github!.bindings):undefined;let flushing=Promise.resolve();
  const hosts=new HostRegistry(join(environmentRoot(),'hosts')),active=new Map<string,number>();
  mkdirSync(config.records,{recursive:true,mode:0o700});
  const controller=new Controller(store,async(task,signal)=>{
@@ -35,9 +39,9 @@ export async function runHosts(store:Store,config:RemoteRunConfig){
    invariant(receipt.status==='completed'&&receipt.cleanup.verified&&!signal.aborted,'remote task did not complete; inspect owned receipt');
    return receipt.handoff!;
   }finally{active.set(host.id,(active.get(host.id)??1)-1);}
- },config.slots??3,{isolatedProviders:['codex','claude','opencode'],contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))]});
+ },config.slots??3,{isolatedProviders:['codex','claude','opencode'],waitForDecisionsMs:config.waitForDecisionsMs,contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))],onState:task=>{sync?.(task);if(box)flushing=flushing.then(()=>box.flush()).catch(()=>{store.event(task.id,'sync_error',{message:'GitHub profile synchronization failed; outbox preserved'});});}});
  const stop=()=>controller.stop(true);process.once('SIGINT',stop);process.once('SIGTERM',stop);
- try{return await controller.run();}finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
+ try{return await controller.run();}finally{await flushing;process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
 /** Read an existing receipt only. This path never starts or replays a remote assignment. */
 export async function reconcileRemote(store:Store,config:RemoteRunConfig){

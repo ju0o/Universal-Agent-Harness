@@ -62,14 +62,14 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   decisions                      pending Korean decision requests
   decide <id> <choice> <actor>    record a human choice; never raises budgets
   recover                        quarantine expired leases; never blind retry
-  recover-jobs <control-root>     reconcile durable Windows Job exit proofs
+  recover-jobs <control-root>     reconcile durable owned process exit proofs
   cleanup <task>                 finish only when owned resources are reconciled
   doctor                         read-only installed CLI versions
   demo                           NEW isolated mock project, QA failure + automatic relay
-Ctrl+C drains current workers and stops assigning new work. No global installation/service.
+Ctrl+C cancels owned workers for start/run-hosts; mock run drains. No global installation/service.
 Default run remains mock. run-isolated requires an explicit test profile.
-SSH transport/cleanup was tested on ASUS/Linux and Mac with mock workers; remote AI execution remains unverified.
-Provider session resume probes are separate from task pause/resume and ordinary ephemeral role runs.`);return;}
+Transport success and AI success are separate; see the current evidence report.
+Native session resume uses explicit resumeSessions and the original account; task resume only changes scheduling.`);return;}
   if(command==='doctor') {
     const runner=new ProcessRunner();
     print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
@@ -109,7 +109,7 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     else if(command==='run'||command==='demo'||command==='run-ssh') {
       if(command==='demo') {const id='demo-'+Date.now();const root=mkdtempSync(resolve(state,'demo-'));store.project(id,root,2);for(let i=1;i<=3;i++)store.add({id:id+'-'+i,project:id,issue:'mock:'+id+'/'+i,prompt:'isolated mock relay',dependencies:i===3?[id+'-1']:[]});}
       let box:GitHubOutbox|undefined, sync:((task:import('./types.js').Task)=>void)|undefined;
-      if(command==='run'&&args[0]) {const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy;bindings:Record<string,CardBinding>};box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));sync=statusSync(box,config.bindings);}
+      if(command==='run'&&args[0]) {invariant(!process.env.UAH_HOME,'new CLI environment: use start/run-hosts or github-sync with an explicit GitHub profile');const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy;bindings:Record<string,CardBinding>};box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));sync=statusSync(box,config.bindings);}
       let execute=mockExecutor({failOnce:command==='demo'});
       if(command==='run-ssh') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8'));const remote=sshCommand(config.endpoint,config.allowlist);execute=processExecutor(new ProcessRunner(),remote.command,remote.args,process.cwd(),state);}
       const c=new Controller(store,execute,4,{contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`})),{scope:'role',role:'evaluator',path:'skills/verify/SKILL.md'}],onState:sync});const stop=()=>c.stop();process.once('SIGINT',stop);process.once('SIGTERM',stop);
