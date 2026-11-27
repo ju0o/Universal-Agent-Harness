@@ -129,7 +129,7 @@ async function main(sha, evidencePath) {
   const config = {mode: 'new-cli-remote-test', projects: {}, records: join(central, 'records'), slots: 3};
   const evidence = {kind: 'ACTUAL_THREE_HOST_CODEX_NATIVE', status: 'BLOCKED', runId, commit: sha, profile: PROFILE, verifierSha256: digest(VERIFIER),
     bounds: {hosts: 3, slots: 3, perHostSlots: 1, attemptsPerHost: 4, maximumModelCalls: 12, reservationBudgetPerTask: 0.20, controllerDeadlineMs: 600_000, providerDeadlineMs: 120_000, dollarOrTokenCap: false},
-    inventory: [], nativeModelCallsConfirmed: 0, transcriptExported: false, fixturesPreserved: true, controlledFault: false};
+    inventory: [], nativeModelCallsConfirmed: null, nativeModelCallsVerifiedSoFar: 0, transcriptExported: false, fixturesPreserved: true, controlledFault: false};
   const hosts = [{key: 'main', kind: 'local', node: process.execPath, base}, {key: 'asus', kind: 'ssh', alias: 'asus', node: '/usr/bin/node', base: '/home/skkse12/.local/share/uah'},
     {key: 'mac', kind: 'ssh', alias: 'mac', node: '/Users/codeit/.local/bin/node', base: '/Users/codeit/.local/share/uah'}].map(h => ({...h, id: 'native-' + h.key + '-' + sha.slice(0, 8), root: join(h.base, 'releases', sha), envFile: join(h.base, 'env.sh'), sshConfig: join(base, 'ssh/config'), slots: 1}));
   const invoke = async (host, fn, payload, timeoutMs = 45_000) => {
@@ -195,8 +195,9 @@ async function main(sha, evidencePath) {
       requireThat(!store.resources(id).some(r => r.status === 'owned'), 'owned-process-resource-retained');
       const result = await invoke(h, hostCollect, {release: h.root, runRoot: join(h.base, 'tests', runId), host: h.id, profile: PROFILE, verifierSha256: digest(VERIFIER), assignments: bindings}, 60_000);
       evidence.hosts.push({host: h.key, ...result, timestamps: bindings});
-      evidence.nativeModelCallsConfirmed += result.calls.filter(c => c.verified).length;
+      evidence.nativeModelCallsVerifiedSoFar += result.calls.filter(c => c.verified).length;
     }
+    evidence.nativeModelCallsConfirmed = evidence.nativeModelCallsVerifiedSoFar;
     evidence.status = !interrupted && evidence.tasks.length === 3 && evidence.tasks.every(t => t.state === 'done' && t.attempt === 4)
       && evidence.receiptCount === 12 && evidence.nativeModelCallsConfirmed === 12 && evidence.workerErrorCount === 0 && evidence.parallel.overlap
       && evidence.resources.length === 12 && evidence.resources.every(r => r.status === 'released') && evidence.hosts.length === 3 && evidence.hosts.every(h => h.passed) ? 'PASS' : 'FAIL';
