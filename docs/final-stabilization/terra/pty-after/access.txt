@@ -1,0 +1,24 @@
+UAH / ACCESS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 10  query 1.3ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+Run 74741fa7-6c5d-4aa0-a7c3-6898c98eae1d
+Native session not observed
+Noninteractive execution: l shows scoped logs.
+Provider resume needs the original profile and
+explicit resumeSessions in the start config.
+Task resume changes scheduling only.
+This panel does not start a model.
+tmux log-monitor: uah-terra-monitor [live]
+harness attach uah-terra-monitor
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel
+
+
+
+
+

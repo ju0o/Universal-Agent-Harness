@@ -1,0 +1,24 @@
+UAH / AGENTS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 50  query 0.8ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+* > a-done [done] finish
+  > b-wait [waiting_human] planner
+  > c-unknown [connection_unknown] planner
+Issue: mock:terra/a-done
+Task a-done: finish / done
+Requires: none
+Next: finish; failures route per handoff
+Attempts 1/12; failure none
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel(node:1013) Experim
+entalWarning: SQLite is an experimental feature and mi
+ght change at any time
+(Use `node --trace-warnings ...` to show where the war
+ning was created)
+
+

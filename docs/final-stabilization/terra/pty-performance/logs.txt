@@ -1,0 +1,24 @@
+UAH / LOGS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 10  query 0.6ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+stdout.txt
+한글 결합 é 와 긴 로그: 01234567890123456789012345678
+901234567890123456789012345678901234567890123456789 E
+ND-로그
+
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,102 @@
+{
+  "kind": "OWNED_PTY_AND_SYNTHETIC_MOCK",
+  "modelCalls": 0,
+  "expected": [
+    {
+      "task": "a-done",
+      "id": "737f3ce9-6bd0-4124-98e3-c0aa6b4433dd",
+      "state": "completed"
+    },
+    {
+      "task": "b-wait",
+      "id": "cab9fb9f-6633-42a2-b6c2-09b96e582a38",
+      "state": "waiting_human"
+    },
+    {
+      "task": "c-unknown",
+      "id": "74741fa7-6c5d-4aa0-a7c3-6898c98eae1d",
+      "state": "connection_unknown"
+    }
+  ],
+  "unknownExecution": "74741fa7-6c5d-4aa0-a7c3-6898c98eae1d",
+  "firstAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 4560,
+    "childReaped": true,
+    "mode": "interactive",
+    "readOnly": false
+  },
+  "secondAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 5589,
+    "childReaped": true,
+    "mode": "interactive",
+    "readOnly": false
+  },
+  "shellUnchanged": true,
+  "ownedSessions": [
+    {
+      "id": "uah-terra-pty",
+      "executionId": "ui-shell",
+      "mode": "interactive",
+      "status": "live"
+    },
+    {
+      "id": "uah-terra-monitor",
+      "executionId": "run-74741fa7-6c5d-4aa0-a7c3-6898c98eae1d",
+      "mode": "log-monitor",
+      "status": "live"
+    }
+  ],
+  "monitorAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 1289,
+    "childReaped": true,
+    "mode": "log-monitor",
+    "readOnly": true
+  },
+  "performance": {
+    "observations": [],
+    "p95Ms": null,
+    "p95Method": "nearest-rank observed samples only; timeouts remain in observations",
+    "elapsedMs": 90,
+    "cpuPercent": 0,
+    "rssBytes": 67723264,
+    "rssMaxSampleBytes": null,
+    "queryMs": []
+  },
+  "firstPanel": {
+    "pid": 595,
+    "start": "26706",
+    "exited": true
+  },
+  "reopenedPanel": {
+    "pid": 664,
+    "start": "27609",
+    "exited": true
+  },
+  "shellStillSame": true,
+  "cleanup": {
+    "ownedSessionClosed": true,
+    "server": "unavailable",
+    "monitor": {
+      "pid": 572,
+      "start": "26700",
+      "exited": true
+    },
+    "shell": {
+      "pid": 566,
+      "start": "26689",
+      "exited": true
+    },
+    "serverProcess": {
+      "pid": 565,
+      "start": "26689",
+      "exited": true
+    },
+    "lockExists": false
+  }
+}

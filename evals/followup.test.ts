@@ -82,10 +82,10 @@ test('actual Git clean reviewed worktree returns its slot and keeps branch commi
   const {root,store,add,claim}=fixture(t),repo=join(root,'repo'),worktree=join(root,'worktree');mkdirSync(repo);
   const git=(...args:string[])=>execFileSync('git',args,{cwd:repo,encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe']}).trim();
   git('init');git('config','user.name','UAH Fixture');git('config','user.email','fixture@example.invalid');writeFileSync(join(repo,'source'),'fixture');git('add','source');git('commit','-m','fixture');
-  const commit=git('rev-parse','HEAD');git('update-ref','refs/remotes/fixture/main',commit); // local synthetic published ref; no remote push
-  git('worktree','add','-b','owned-test',worktree);add();const task=claim();
+  const commit=git('rev-parse','HEAD');git('commit','--allow-empty','-m','integrated');git('update-ref','refs/remotes/origin/main',git('rev-parse','HEAD'));git('symbolic-ref','refs/remotes/origin/HEAD','refs/remotes/origin/main'); // local synthetic integration ref; no remote push
+  git('worktree','add','-b','owned-test',worktree,commit);add();const task=claim();
   const resource={id:'owned-worktree',task:task.id,lease:task.lease!,kind:'worktree' as const,path:worktree,identity:commit,status:'owned'};store.own(resource);store.result({...h(task),cost:0});
-  assert.throws(()=>store.finishCleanup(task.id),/remain/);assert.equal(cleanupWorktree(store,resource,repo,true),'released');assert(!existsSync(worktree));assert.equal(git('rev-parse','owned-test'),commit);
+  assert.throws(()=>store.finishCleanup(task.id),/remain/);assert.equal(cleanupWorktree(store,resource,repo,true,'refs/remotes/origin/main'),'released');assert(!existsSync(worktree));assert.equal(git('rev-parse','owned-test'),commit);
   store.finishCleanup(task.id);assert.equal(store.task(task.id).state,'ready');assert.equal(claim().role,'builder');
 });
 

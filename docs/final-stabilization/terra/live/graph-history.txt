@@ -1,0 +1,24 @@
+UAH / GRAPH   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 28  query 1.1ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+workflow / history
+Source: Controller database and events
+planner e8fac6f4 [completed]
+builder 77ddcd6d [completed]
+evaluator f0bb90c5 [failed]
+builder b1846b15 [completed]
+evaluator 0d3ae844 [completed]
+finish 9528b5db [completed]
+-- edges --
+e8fac6f4-7e3a- -> 77ddcd6d-0ea7- (pass / ACK + next e
+77ddcd6d-0ea7- -> f0bb90c5-5d5d- (pass / ACK + next e
+f0bb90c5-5d5d- -> b1846b15-3b21- (fail / ACK + next e
+b1846b15-3b21- -> 0d3ae844-919d- (pass / ACK + next e
+0d3ae844-919d- -> 9528b5db-1f20- (pass / ACK + next e
+-----------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running wh

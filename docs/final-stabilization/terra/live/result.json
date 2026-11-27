@@ -1,0 +1,72 @@
+{
+  "kind": "ACTUAL_TMUX_SYNTHETIC_MOCK",
+  "controllerOwner": "54b0fa43-6d3a-4e0a-93a1-33115be25c04",
+  "beforeController": {
+    "owner": "54b0fa43-6d3a-4e0a-93a1-33115be25c04",
+    "expires": 1795781078115
+  },
+  "duringController": {
+    "owner": "54b0fa43-6d3a-4e0a-93a1-33115be25c04",
+    "expires": 1795781078115
+  },
+  "controllerUnchanged": true,
+  "sidebarClose": {
+    "open": false
+  },
+  "reopen": {
+    "open": true,
+    "pane": "%2"
+  },
+  "delays": [
+    {
+      "target": 4,
+      "ms": 5312,
+      "observed": true
+    },
+    {
+      "target": 13,
+      "ms": 3931,
+      "observed": true
+    },
+    {
+      "target": 22,
+      "ms": 4952,
+      "observed": true
+    }
+  ],
+  "taskStates": [
+    {
+      "id": "live",
+      "state": "done"
+    }
+  ],
+  "runs": [
+    {
+      "role": "planner",
+      "state": "completed"
+    },
+    {
+      "role": "builder",
+      "state": "completed"
+    },
+    {
+      "role": "evaluator",
+      "state": "failed"
+    },
+    {
+      "role": "builder",
+      "state": "completed"
+    },
+    {
+      "role": "evaluator",
+      "state": "completed"
+    },
+    {
+      "role": "finish",
+      "state": "completed"
+    }
+  ],
+  "qaFailureToBuilder": true,
+  "controllerReleased": true,
+  "modelCalls": 0
+}

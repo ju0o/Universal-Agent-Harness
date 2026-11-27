@@ -1,0 +1,24 @@
+UAH / AGENTS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 3  query 0.9ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+  v live [running] planner
+*   planner e8fac6f4 [running] mock
+Run: e8fac6f4-7e3a-4d95-a7dc-db5e611aa42c
+mock / unknown / unknown
+Host: local-unverified | last: executor_entered
+Parent Task: live; relay prev: none
+Issue: mock:terra/live
+Task live: planner / running
+Requires: none
+Next: not recorded; failures route per handoff
+Attempts 1/12; failure none
+-----------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running wh
+
+
+

@@ -1,0 +1,24 @@
+UAH / CLEANUP   READ ONLY
+Project: panel-beta (2/2) Host: all
+DB events <= 72  query 0.9ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+MainPC WSL: CPU 0.0%
+RAM free 15384 MiB / 15995 MiB
+process d7f0e343 [released]
+Already released or deliberately preserved
+process 92e3203d [released]
+Already released or deliberately preserved
+process f06ac19b [released]
+Already released or deliberately preserved
+process 872dde85 [released]
+Already released or deliberately preserved
+process aa604e36 [released]
+Already released or deliberately preserved
+process ca8777cd [released]
+Already released or deliberately preserved
+-----------------------------------------------------
+n/b page 1/2 | Read-only; Controller keeps running wh

@@ -1,0 +1,172 @@
+TAP version 13
+# (node:1124) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:1134) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:1160) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:1176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:729) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: worktree review flag never removes a running task workspace
+ok 1 - worktree review flag never removes a running task workspace
+  ---
+  duration_ms: 2282.870244
+  type: 'test'
+  ...
+# Subtest: direct cleanup refuses an active task despite valid integration
+ok 2 - direct cleanup refuses an active task despite valid integration
+  ---
+  duration_ms: 2460.488726
+  type: 'test'
+  ...
+# Subtest: direct cleanup refuses a task with an owned process
+ok 3 - direct cleanup refuses a task with an owned process
+  ---
+  duration_ms: 2045.004538
+  type: 'test'
+  ...
+# Subtest: direct cleanup rechecks task state and lease immediately before removal
+ok 4 - direct cleanup rechecks task state and lease immediately before removal
+  ---
+  duration_ms: 5647.142449
+  type: 'test'
+  ...
+# Subtest: direct cleanup rechecks owned processes immediately before removal
+ok 5 - direct cleanup rechecks owned processes immediately before removal
+  ---
+  duration_ms: 2104.172826
+  type: 'test'
+  ...
+# Subtest: dirty completed worktree stays recoverable and returns resource slot
+ok 6 - dirty completed worktree stays recoverable and returns resource slot
+  ---
+  duration_ms: 3280.48206
+  type: 'test'
+  ...
+# Subtest: remote feature publication alone never proves integration
+ok 7 - remote feature publication alone never proves integration
+  ---
+  duration_ms: 3018.198043
+  type: 'test'
+  ...
+# Subtest: review alone preserves when integration evidence is absent
+ok 8 - review alone preserves when integration evidence is absent
+  ---
+  duration_ms: 1928.181028
+  type: 'test'
+  ...
+# Subtest: HEAD and a feature masquerading as origin default cannot prove integration
+ok 9 - HEAD and a feature masquerading as origin default cannot prove integration
+  ---
+  duration_ms: 2647.939964
+  type: 'test'
+  ...
+# Subtest: reviewed clean integrated synthetic worktree is removed and rechecked
+ok 10 - reviewed clean integrated synthetic worktree is removed and rechecked
+  ---
+  duration_ms: 2020.549121
+  type: 'test'
+  ...
+# Subtest: worktree CLI inspects read-only, preserves without a ref and accepts verified integration explicitly
+ok 11 - worktree CLI inspects read-only, preserves without a ref and accepts verified integration explicitly
+  ---
+  duration_ms: 4856.746744
+  type: 'test'
+  ...
+# (node:1212) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: inspector refuses missing DB and never creates a replacement
+ok 12 - inspector refuses missing DB and never creates a replacement
+  ---
+  duration_ms: 1987.197974
+  type: 'test'
+  ...
+# Subtest: read-only inspection does not acquire Controller or change DB rows
+ok 13 - read-only inspection does not acquire Controller or change DB rows
+  ---
+  duration_ms: 1551.019648
+  type: 'test'
+  ...
+# Subtest: relay result ACK is not proof that the next executor started
+ok 14 - relay result ACK is not proof that the next executor started
+  ---
+  duration_ms: 1878.938477
+  type: 'test'
+  ...
+# Subtest: actual Controller QA loop and two projects produce distinct graph relations
+ok 15 - actual Controller QA loop and two projects produce distinct graph relations
+  ---
+  duration_ms: 16559.101673
+  type: 'test'
+  ...
+# Subtest: expired lease and unobserved old execution are not shown completed
+ok 16 - expired lease and unobserved old execution are not shown completed
+  ---
+  duration_ms: 2975.077937
+  type: 'test'
+  ...
+# Subtest: Sidebar switches projects and expands actual runs without scheduling
+ok 17 - Sidebar switches projects and expands actual runs without scheduling
+  ---
+  duration_ms: 4038.998527
+  type: 'test'
+  ...
+# Subtest: narrow Agent view pages reach details and selection returns to the tree
+ok 18 - narrow Agent view pages reach details and selection returns to the tree
+  ---
+  duration_ms: 3510.53087
+  type: 'test'
+  ...
+# Subtest: 54-column help and wrapped logs retain Korean and combining sequences
+ok 19 - 54-column help and wrapped logs retain Korean and combining sequences
+  ---
+  duration_ms: 2571.088131
+  type: 'test'
+  ...
+# Subtest: terminal output strips control/clipboard sequences and credential patterns
+ok 20 - terminal output strips control/clipboard sequences and credential patterns
+  ---
+  duration_ms: 0.301746
+  type: 'test'
+  ...
+# Subtest: legacy execution has unknown model/account, not fabricated defaults
+ok 21 - legacy execution has unknown model/account, not fabricated defaults
+  ---
+  duration_ms: 3079.711921
+  type: 'test'
+  ...
+# Subtest: profile metadata is joined by immutable execution ID
+ok 22 - profile metadata is joined by immutable execution ID
+  ---
+  duration_ms: 3031.73143
+  type: 'test'
+  ...
+# Subtest: cleanup reconciles exact supervisor proof and rechecks released state
+ok 23 - cleanup reconciles exact supervisor proof and rechecks released state
+  ---
+  duration_ms: 1887.978899
+  type: 'test'
+  ...
+# Subtest: cleanup refuses forged proof and live temp then preserves unrelated files
+ok 24 - cleanup refuses forged proof and live temp then preserves unrelated files
+  ---
+  duration_ms: 2700.38153
+  type: 'test'
+  ...
+# Subtest: readonly log access is bounded and requires resource marker
+ok 25 - readonly log access is bounded and requires resource marker
+  ---
+  duration_ms: 1722.496827
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79939.416937

@@ -1,0 +1,24 @@
+UAH / RELAY   READ ONLY
+Project: panel-beta (2/2) Host: all
+DB events <= 72  query 1.4ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+Task beta / actual handoffs
+#1 planner -> builder [direct]
+69b8eef6 -> b2517001  pass
+ACK=stored next=entered
+At 2026-11-27T10:47:27.895Z
+continue
+#2 builder -> evaluator [direct]
+b2517001 -> 9d23c853  pass
+ACK=stored next=entered
+At 2026-11-27T10:47:52.242Z
+continue
+#3 evaluator -> finish [direct]
+9d23c853 -> 8be944e3  pass
+ACK=stored next=entered
+-----------------------------------------------------
+n/b page 1/2 | Read-only; Controller keeps running wh

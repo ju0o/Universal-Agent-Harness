@@ -1,0 +1,334 @@
+{
+  "kind": "OWNED_PTY_AND_SYNTHETIC_MOCK",
+  "modelCalls": 0,
+  "expected": [
+    {
+      "task": "a-done",
+      "id": "b0c8bbbe-8360-440c-afde-63c9f29c3d33",
+      "state": "completed"
+    },
+    {
+      "task": "b-wait",
+      "id": "e6b42885-e159-4f26-9c78-ee4af37666b3",
+      "state": "waiting_human"
+    },
+    {
+      "task": "c-unknown",
+      "id": "bddf273a-09f4-4dea-b88b-fb0e57797ff5",
+      "state": "connection_unknown"
+    }
+  ],
+  "unknownExecution": "bddf273a-09f4-4dea-b88b-fb0e57797ff5",
+  "firstAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 4560,
+    "childReaped": true,
+    "mode": "interactive",
+    "readOnly": false
+  },
+  "secondAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 4560,
+    "childReaped": true,
+    "mode": "interactive",
+    "readOnly": false
+  },
+  "shellUnchanged": true,
+  "ownedSessions": [
+    {
+      "id": "uah-terra-pty",
+      "executionId": "ui-shell",
+      "mode": "interactive",
+      "status": "live"
+    },
+    {
+      "id": "uah-terra-monitor",
+      "executionId": "run-bddf273a-09f4-4dea-b88b-fb0e57797ff5",
+      "mode": "log-monitor",
+      "status": "live"
+    }
+  ],
+  "monitorAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 1286,
+    "childReaped": true,
+    "mode": "log-monitor",
+    "readOnly": true
+  },
+  "performance": {
+    "observations": [
+      {
+        "target": 11,
+        "ms": 245,
+        "observed": true
+      },
+      {
+        "target": 12,
+        "ms": 632,
+        "observed": true
+      },
+      {
+        "target": 13,
+        "ms": 476,
+        "observed": true
+      },
+      {
+        "target": 14,
+        "ms": 1037,
+        "observed": true
+      },
+      {
+        "target": 15,
+        "ms": 320,
+        "observed": true
+      },
+      {
+        "target": 16,
+        "ms": 406,
+        "observed": true
+      },
+      {
+        "target": 17,
+        "ms": 719,
+        "observed": true
+      },
+      {
+        "target": 18,
+        "ms": 556,
+        "observed": true
+      },
+      {
+        "target": 19,
+        "ms": 552,
+        "observed": true
+      },
+      {
+        "target": 20,
+        "ms": 476,
+        "observed": true
+      },
+      {
+        "target": 21,
+        "ms": 479,
+        "observed": true
+      },
+      {
+        "target": 22,
+        "ms": 708,
+        "observed": true
+      },
+      {
+        "target": 23,
+        "ms": 708,
+        "observed": true
+      },
+      {
+        "target": 24,
+        "ms": 630,
+        "observed": true
+      },
+      {
+        "target": 25,
+        "ms": 550,
+        "observed": true
+      },
+      {
+        "target": 26,
+        "ms": 553,
+        "observed": true
+      },
+      {
+        "target": 27,
+        "ms": 405,
+        "observed": true
+      },
+      {
+        "target": 28,
+        "ms": 721,
+        "observed": true
+      },
+      {
+        "target": 29,
+        "ms": 627,
+        "observed": true
+      },
+      {
+        "target": 30,
+        "ms": 552,
+        "observed": true
+      },
+      {
+        "target": 31,
+        "ms": 552,
+        "observed": true
+      },
+      {
+        "target": 32,
+        "ms": 786,
+        "observed": true
+      },
+      {
+        "target": 33,
+        "ms": 401,
+        "observed": true
+      },
+      {
+        "target": 34,
+        "ms": 166,
+        "observed": true
+      },
+      {
+        "target": 35,
+        "ms": 647,
+        "observed": true
+      },
+      {
+        "target": 36,
+        "ms": 576,
+        "observed": true
+      },
+      {
+        "target": 37,
+        "ms": 473,
+        "observed": true
+      },
+      {
+        "target": 38,
+        "ms": 404,
+        "observed": true
+      },
+      {
+        "target": 39,
+        "ms": 753,
+        "observed": true
+      },
+      {
+        "target": 40,
+        "ms": 671,
+        "observed": true
+      },
+      {
+        "target": 41,
+        "ms": 596,
+        "observed": true
+      },
+      {
+        "target": 42,
+        "ms": 501,
+        "observed": true
+      },
+      {
+        "target": 43,
+        "ms": 497,
+        "observed": true
+      },
+      {
+        "target": 44,
+        "ms": 715,
+        "observed": true
+      },
+      {
+        "target": 45,
+        "ms": 719,
+        "observed": true
+      },
+      {
+        "target": 46,
+        "ms": 644,
+        "observed": true
+      },
+      {
+        "target": 47,
+        "ms": 479,
+        "observed": true
+      },
+      {
+        "target": 48,
+        "ms": 553,
+        "observed": true
+      },
+      {
+        "target": 49,
+        "ms": 411,
+        "observed": true
+      },
+      {
+        "target": 50,
+        "ms": 742,
+        "observed": true
+      }
+    ],
+    "p95Ms": 753,
+    "p95Method": "nearest-rank observed samples only; timeouts remain in observations",
+    "elapsedMs": 44673,
+    "cpuPercent": 0.3357732858773756,
+    "rssBytes": 65769472,
+    "rssMaxSampleBytes": 65769472,
+    "queryMs": [
+      1.1945510000005015,
+      0.8092509999987669,
+      0.7971959999995306,
+      1.0840509999979986,
+      0.7018820000012056,
+      1.2308819999998377,
+      1.4116499999981897,
+      0.7557799999995041,
+      0.6937200000029407,
+      0.967478000002302,
+      0.6887620000015886,
+      0.671184999999241,
+      0.7202959999995073,
+      0.6649219999999332,
+      0.7058560000004945,
+      1.1383230000064941,
+      1.510526000005484,
+      0.7351599999965401,
+      0.7367779999985942,
+      0.6957499999989523,
+      0.7245470000052592,
+      0.6716870000018389,
+      1.6692819999952917,
+      0.913247999997111,
+      0.6558949999962351,
+      1.3530900000041584,
+      0.7757070000006934,
+      0.9764250000007451,
+      0.9510389999995823,
+      0.7279080000007525,
+      0.8583009999929345,
+      0.7265269999988959,
+      0.9071440000043367,
+      1.2208790000004228,
+      0.7064859999954933,
+      0.8878709999989951,
+      0.762287000005017,
+      0.7456019999954151,
+      1.5057159999996657,
+      1.7565360000007786
+    ]
+  },
+  "firstPanel": {
+    "pid": 614,
+    "start": "7012",
+    "exited": true
+  },
+  "reopenedPanel": {
+    "pid": 1013,
+    "start": "12484",
+    "exited": true
+  },
+  "shellStillSame": true,
+  "cleanup": {
+    "ownedSessionClosed": true,
+    "server": "unavailable",
+    "monitor": {
+      "pid": 592,
+      "start": "7002",
+      "exited": true
+    },
+    "lockExists": false
+  }
+}
