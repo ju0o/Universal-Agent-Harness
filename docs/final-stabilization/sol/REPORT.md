@@ -4,7 +4,7 @@
 
 **사용자에게 무엇이 달라졌나:** ASUS의 원격 결과를 중앙에서 가져와 격리 통합했고, Project 6에서 UAH WBS #1~#9를 볼 수 있습니다.
 
-**직접 확인할 곳:** [Project 6](https://github.com/users/ju0o/projects/6), [짧은 선택 요청](https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7217507147), [ASUS 결과 브랜치](https://github.com/ju0o/Universal-Agent-Harness/tree/review/remote-asus-20261127-4d071803). 미배포.
+**직접 확인할 곳:** [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15), [Project 6](https://github.com/users/ju0o/projects/6), [짧은 선택 요청](https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7217507147), [ASUS 결과 브랜치](https://github.com/ju0o/Universal-Agent-Harness/tree/review/remote-asus-20261127-4d071803). 미배포.
 
 **왜 그 판정을 했나:** 원격 Git SHA 재조회, 중앙 fetch, 깨끗한 격리 통합 복제본, 실제 GitHub API 재조회와 제한된 회귀 검사 원본을 남겼습니다.
 
@@ -16,6 +16,7 @@
 
 - 작업 ID `task_4d071803483a`; 경로·브랜치·시작 상태는 [HANDOFF.md](HANDOFF.md)에 기록했습니다.
 - 기준 `e4ab42e43adb73670b7dbef97ddcd338d89303ae`, 시작 HEAD `a350297d0295f435a46a62349119b280e1941ee1`. 기존 추적 변경은 없었고 조정자 공통 Git sidecar는 수정하지 않았습니다.
+- 개발 커밋 `02fa2d3368e80a2b8d1472e79c54d7ab8de3a90d`을 승인된 `ju0o/uah-final-sol-20261127`에 push하고 [Draft PR #15](https://github.com/ju0o/Universal-Agent-Harness/pull/15)를 기준 `review/baseline-e4ab42e4`로 열었습니다. [Issue #8 결과 댓글](https://github.com/ju0o/Universal-Agent-Harness/issues/8#issuecomment-7217860611)을 남겼습니다.
 - 원격 기존 AI 수정의 원본은 [이전 bundle 검증](../../tmux-panels/remote-commit-return.json)입니다. 이번 모델 호출은 0회입니다. 이 커밋을 새 시험 복제본에만 옮겨 검증 파일로 만들었고 원본 `M app.cjs`는 두 호스트에서 그대로 확인했습니다.
 
 ## 실제 결과와 제한
