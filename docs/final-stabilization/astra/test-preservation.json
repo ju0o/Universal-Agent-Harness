@@ -1,0 +1,103 @@
+{
+  "Baseline": "e4ab42e43adb73670b7dbef97ddcd338d89303ae",
+  "Candidate": "032adb0f1e94671d4db291e61db79b8c1111a424",
+  "Note": "Static named-test inventory; actual executed counts are in TAP. Parameterized cases may expand.",
+  "Files": [
+    {
+      "File": "evals/accounts.test.ts",
+      "OriginalNamedTests": 22,
+      "CurrentNamedTests": 22,
+      "Missing": []
+    },
+    {
+      "File": "evals/cleanup-inspector.test.ts",
+      "OriginalNamedTests": 3,
+      "CurrentNamedTests": 3,
+      "Missing": []
+    },
+    {
+      "File": "evals/core.test.ts",
+      "OriginalNamedTests": 38,
+      "CurrentNamedTests": 38,
+      "Missing": []
+    },
+    {
+      "File": "evals/followup.test.ts",
+      "OriginalNamedTests": 13,
+      "CurrentNamedTests": 13,
+      "Missing": []
+    },
+    {
+      "File": "evals/github-decisions.test.ts",
+      "OriginalNamedTests": 5,
+      "CurrentNamedTests": 5,
+      "Missing": []
+    },
+    {
+      "File": "evals/inspectors.test.ts",
+      "OriginalNamedTests": 12,
+      "CurrentNamedTests": 12,
+      "Missing": []
+    },
+    {
+      "File": "evals/install-ownership.test.ts",
+      "OriginalNamedTests": 12,
+      "CurrentNamedTests": 12,
+      "Missing": []
+    },
+    {
+      "File": "evals/integration.test.ts",
+      "OriginalNamedTests": 7,
+      "CurrentNamedTests": 7,
+      "Missing": []
+    },
+    {
+      "File": "evals/managed.test.ts",
+      "OriginalNamedTests": 6,
+      "CurrentNamedTests": 6,
+      "Missing": []
+    },
+    {
+      "File": "evals/opencode-go.test.ts",
+      "OriginalNamedTests": 4,
+      "CurrentNamedTests": 4,
+      "Missing": []
+    },
+    {
+      "File": "evals/posix-review.test.ts",
+      "OriginalNamedTests": 4,
+      "CurrentNamedTests": 4,
+      "Missing": []
+    },
+    {
+      "File": "evals/posix.test.ts",
+      "OriginalNamedTests": 3,
+      "CurrentNamedTests": 3,
+      "Missing": []
+    },
+    {
+      "File": "evals/profile-executor.test.ts",
+      "OriginalNamedTests": 10,
+      "CurrentNamedTests": 10,
+      "Missing": []
+    },
+    {
+      "File": "evals/remote-worker.test.ts",
+      "OriginalNamedTests": 28,
+      "CurrentNamedTests": 28,
+      "Missing": []
+    },
+    {
+      "File": "evals/stabilization.test.ts",
+      "OriginalNamedTests": 6,
+      "CurrentNamedTests": 7,
+      "Missing": []
+    },
+    {
+      "File": "evals/tmux.test.ts",
+      "OriginalNamedTests": 24,
+      "CurrentNamedTests": 24,
+      "Missing": []
+    }
+  ]
+}

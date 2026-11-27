@@ -1,0 +1,26 @@
+901.87 8061.56
+2.73 1.80 1.02 1/246 1043
+some avg10=76.74 avg60=78.13 avg300=61.68 total=467909753
+full avg10=76.64 avg60=77.98 avg300=61.48 total=465876555
+none /usr/lib/modules/6.18.58.1-microsoft-standard-WSL2 overlay rw,nosuid,nodev,noatime,lowerdir=/modules/6.18.58.1-microsoft-standard-WSL2/modules,upperdir=/lib/modules/6.18.58.1-microsoft-standard-WSL2/rw/upper,workdir=/lib/modules/6.18.58.1-microsoft-standard-WSL2/rw/work,uuid=on 0 0
+/dev/sdb /usr/src/linux-headers-6.18.58.1-microsoft-standard-WSL2 ext4 ro,relatime 0 0
+none /mnt/wsl tmpfs rw,relatime 0 0
+drivers /usr/lib/wsl/drivers 9p ro,nosuid,nodev,noatime,aname=drivers;fmask=222;dmask=222,cache=0x5,access=client,msize=65536,trans=fd,rfd=8,wfd=8 0 0
+/dev/sdd / ext4 rw,relatime,discard,errors=remount-ro,data=ordered 0 0
+none /mnt/wslg tmpfs rw,relatime 0 0
+/dev/sdd /mnt/wslg/distro ext4 ro,relatime,discard,errors=remount-ro,data=ordered 0 0
+none /usr/lib/wsl/lib overlay rw,nosuid,nodev,noatime,lowerdir=/gpu_lib_packaged:/gpu_lib_inbox,upperdir=/gpu_lib/rw/upper,workdir=/gpu_lib/rw/work,uuid=on 0 0
+    419       1 Ss         05:17 systemd
+    422     419 S          05:17 (sd-pam)
+    457     307 S+         05:17 bash
+    502       2 Ss         05:06 SessionLeader
+    503     502 S          05:06 Relay(504)
+    504     503 Ss+        05:06 bash
+    651     504 Sl+        04:34 node
+    963     651 Dl+        01:02 node
+   1028     419 Ss         00:13 dbus-daemon
+   1034       2 Ss         00:03 SessionLeader
+   1035    1034 S          00:03 Relay(1036)
+   1036    1035 Ss+        00:03 bash
+   1047    1036 R+         00:01 ps
+   1048    1036 S+         00:01 tail

@@ -1,0 +1,76 @@
+From /mnt/c/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127/.qa/astra/diagnostics.bundle
+ * branch            ju0o/uah-final-astra-20261127 -> FETCH_HEAD
+Updating 2c0516e..dd9e62b
+Fast-forward
+ .../astra/baseline-focused-ready.txt               | 54 ++++++++++++++++++++++
+ .../final-stabilization/astra/baseline-focused.txt |  1 +
+ .../final-stabilization/astra/storage-initial.json |  1 +
+ .../astra/wsl-default-before.json                  |  5 ++
+ scripts/astra-focused.sh                           |  7 +++
+ scripts/astra-storage-probe.py                     | 30 ++++++++++++
+ scripts/astra-trace.mjs                            | 22 +++++++++
+ 7 files changed, 120 insertions(+)
+ create mode 100644 docs/final-stabilization/astra/baseline-focused-ready.txt
+ create mode 100644 docs/final-stabilization/astra/baseline-focused.txt
+ create mode 100644 docs/final-stabilization/astra/storage-initial.json
+ create mode 100644 docs/final-stabilization/astra/wsl-default-before.json
+ create mode 100644 scripts/astra-focused.sh
+ create mode 100644 scripts/astra-storage-probe.py
+ create mode 100644 scripts/astra-trace.mjs
+commit=dd9e62b5692a17b99947bd1122a64dc0034c93cf
+uptime=223.95 1960.38
+TAP version 13
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 1 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 12802.974874
+  type: 'test'
+  ...
+# ASTRA_TIMING {"pid":1080,"wallMs":12838,"cpu":{"user":874737,"system":217961},"timings":{"fsync":[113.374,139.808,204.061,116.225]}}
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+ok 2 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 1362.388935
+  type: 'test'
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+ok 3 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 2265.106408
+  type: 'test'
+  ...
+# ASTRA_TIMING {"pid":1124,"wallMs":3662,"cpu":{"user":56837,"system":21979},"timings":{}}
+# (node:1162) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision waiting has a finite deadline and never changes budgets
+not ok 4 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 6664.6389
+  type: 'test'
+  location: '/home/uah/src/uah-final-astra-81dfc8311bd5/dist/evals/stabilization.test.js:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(Date.now() - started < 1000)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/uah/src/uah-final-astra-81dfc8311bd5/dist/evals/stabilization.test.js:40:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# ASTRA_TIMING {"pid":1162,"wallMs":6693,"cpu":{"user":48389,"system":13594},"timings":{"event":[0.064,0.168,218.537,0.026,0.024],"acquireController":[195.247],"recover":[0.287],"claim":[177.323,0.417,0.316],"result":[311.91],"finishCleanup":[325.669],"releaseController":[359.369]}}
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23351.476461

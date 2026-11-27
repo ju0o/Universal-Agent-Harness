@@ -1,0 +1,38 @@
+commit=dd9e62b5692a17b99947bd1122a64dc0034c93cf
+uptime=359.66 3227.74
+TAP version 13
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 1 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 7141.185842
+  type: 'test'
+  ...
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+ok 2 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 1046.189964
+  type: 'test'
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+ok 3 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 1170.926594
+  type: 'test'
+  ...
+# (node:1548) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision waiting has a finite deadline and never changes budgets
+ok 4 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 3617.161152
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13192.523756

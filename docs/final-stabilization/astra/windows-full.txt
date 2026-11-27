@@ -1,0 +1,1283 @@
+
+> universal-agent-harness@0.1.0 test
+> npm run build && node --test --test-concurrency=1 dist/evals/*.test.js
+
+
+> universal-agent-harness@0.1.0 build
+> tsc -p tsconfig.json && node evals/build-host.mjs
+
+Windows containment host built locally (offline package sources).
+TAP version 13
+# Subtest: profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+ok 1 - profiles start unknown; auth-file existence and single-profile registration never imply readiness or selection
+  ---
+  duration_ms: 213.2464
+  type: 'test'
+  ...
+# Subtest: full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+ok 2 - full environment replacement isolates each provider and strips mixed-case inherited secrets and config overrides
+  ---
+  duration_ms: 538.9975
+  type: 'test'
+  ...
+# Subtest: two accounts of the same provider use disjoint native homes without reading or copying credentials
+ok 3 - two accounts of the same provider use disjoint native homes without reading or copying credentials
+  ---
+  duration_ms: 240.6181
+  type: 'test'
+  ...
+# Subtest: explicit selection, project-role, project, role and selected defaults have deterministic precedence
+ok 4 - explicit selection, project-role, project, role and selected defaults have deterministic precedence
+  ---
+  duration_ms: 746.0203
+  type: 'test'
+  ...
+# Subtest: execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+ok 5 - execution snapshots stay deeply immutable across selection, status, session and manager restart changes
+  ---
+  duration_ms: 524.6137
+  type: 'test'
+  ...
+# Subtest: session resume keeps its account despite default changes and rejects cross-account reassignment
+ok 6 - session resume keeps its account despite default changes and rejects cross-account reassignment
+  ---
+  duration_ms: 653.3405
+  type: 'test'
+  ...
+# Subtest: expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+ok 7 - expiry, quota and disabled blocks never switch to a healthy fallback or reset automatically
+  ---
+  duration_ms: 590.9704
+  type: 'test'
+  ...
+# Subtest: unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+ok 8 - unknown metadata fields and raw credentials are rejected without echo or serialization; identity is salted
+  ---
+  duration_ms: 216.4586
+  type: 'test'
+  ...
+# Subtest: safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+ok 9 - safe plans use isolated cwd/env, shell-free argv and no token-printing or purchase commands
+  ---
+  duration_ms: 434.6081
+  type: 'test'
+  ...
+# Subtest: explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+ok 10 - explicit provider checks parse different contracts and redact output; OpenCode inventory is never live auth
+  ---
+  duration_ms: 597.7514
+  type: 'test'
+  ...
+# Subtest: unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+ok 11 - unknown, failed, mismatched-home and foreign-provider auth responses fail closed
+  ---
+  duration_ms: 938.5474
+  type: 'test'
+  ...
+# Subtest: a delayed explicit check cannot overwrite a newer status observation
+ok 12 - a delayed explicit check cannot overwrite a newer status observation
+  ---
+  duration_ms: 293.154
+  type: 'test'
+  ...
+# Subtest: same-process parallel mutations preserve every profile and reject duplicate registration
+ok 13 - same-process parallel mutations preserve every profile and reject duplicate registration
+  ---
+  duration_ms: 719.049
+  type: 'test'
+  ...
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 14 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 1232.439
+  type: 'test'
+  ...
+# Subtest: stale lock is bounded and preserved without PID-based recovery or unsafe writes
+ok 15 - stale lock is bounded and preserved without PID-based recovery or unsafe writes
+  ---
+  duration_ms: 98.8367
+  type: 'test'
+  ...
+# Subtest: unsafe identifiers, native traversal and repository-owned auth roots are rejected
+ok 16 - unsafe identifiers, native traversal and repository-owned auth roots are rejected
+  ---
+  duration_ms: 125.8521
+  type: 'test'
+  ...
+# Subtest: Windows and POSIX path construction has no host-dependent separators or traversal normalization
+ok 17 - Windows and POSIX path construction has no host-dependent separators or traversal normalization
+  ---
+  duration_ms: 0.8993
+  type: 'test'
+  ...
+# Subtest: symlink/junction escapes in auth roots and provider directories are rejected and preserved
+ok 18 - symlink/junction escapes in auth roots and provider directories are rejected and preserved
+  ---
+  duration_ms: 183.8225
+  type: 'test'
+  ...
+# Subtest: credential hardlinks cannot point into another profile and metadata hardlinks are refused
+ok 19 - credential hardlinks cannot point into another profile and metadata hardlinks are refused
+  ---
+  duration_ms: 300.8645
+  type: 'test'
+  ...
+# Subtest: native cache tool aliases are allowed while nested credential path escapes remain blocked
+ok 20 - native cache tool aliases are allowed while nested credential path escapes remain blocked
+  ---
+  duration_ms: 299.2555
+  type: 'test'
+  ...
+# Subtest: unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+ok 21 - unknown auth homes, mismatched host/root markers and tampered registry schemas are never adopted
+  ---
+  duration_ms: 192.2834
+  type: 'test'
+  ...
+# Subtest: profile and explicit run model choices are immutable and never affect earlier executions
+ok 22 - profile and explicit run model choices are immutable and never affect earlier executions
+  ---
+  duration_ms: 479.6494
+  type: 'test'
+  ...
+# (node:52480) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: worktree review flag never removes a running task workspace
+ok 23 - worktree review flag never removes a running task workspace
+  ---
+  duration_ms: 1349.0176
+  type: 'test'
+  ...
+# Subtest: dirty completed worktree stays recoverable and returns resource slot
+ok 24 - dirty completed worktree stays recoverable and returns resource slot
+  ---
+  duration_ms: 1091.307
+  type: 'test'
+  ...
+# Subtest: reviewed clean published synthetic worktree is removed and rechecked
+ok 25 - reviewed clean published synthetic worktree is removed and rechecked
+  ---
+  duration_ms: 1322.4195
+  type: 'test'
+  ...
+# (node:52460) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: canonical issue unique across projects
+ok 26 - canonical issue unique across projects
+  ---
+  duration_ms: 30.1177
+  type: 'test'
+  ...
+# Subtest: controller fencing and project slots
+ok 27 - controller fencing and project slots
+  ---
+  duration_ms: 26.199
+  type: 'test'
+  ...
+# Subtest: global slots and priorities
+ok 28 - global slots and priorities
+  ---
+  duration_ms: 26.9827
+  type: 'test'
+  ...
+# Subtest: two SQLite connections cannot claim same issue
+ok 29 - two SQLite connections cannot claim same issue
+  ---
+  duration_ms: 59.7454
+  type: 'test'
+  ...
+# Subtest: durable result acknowledgement, replay, conflicting replay
+ok 30 - durable result acknowledgement, replay, conflicting replay
+  ---
+  duration_ms: 44.919
+  type: 'test'
+  ...
+# Subtest: expired result fenced; expired work not reassigned automatically
+ok 31 - expired result fenced; expired work not reassigned automatically
+  ---
+  duration_ms: 23.4417
+  type: 'test'
+  ...
+# Subtest: heartbeat cannot revive expired lease
+ok 32 - heartbeat cannot revive expired lease
+  ---
+  duration_ms: 24.0938
+  type: 'test'
+  ...
+# Subtest: cleanup is mandatory before next stage and completion
+ok 33 - cleanup is mandatory before next stage and completion
+  ---
+  duration_ms: 53.9561
+  type: 'test'
+  ...
+# Subtest: budget charged when usage unknown; no execution over reservation
+ok 34 - budget charged when usage unknown; no execution over reservation
+  ---
+  duration_ms: 26.3425
+  type: 'test'
+  ...
+# Subtest: repeated QA failure escalates after builder success without infinite retry
+ok 35 - repeated QA failure escalates after builder success without infinite retry
+  ---
+  duration_ms: 68.8346
+  type: 'test'
+  ...
+# Subtest: user pause is not a verification pass, resume is not completion
+ok 36 - user pause is not a verification pass, resume is not completion
+  ---
+  duration_ms: 27.2995
+  type: 'test'
+  ...
+# Subtest: cancel ready task and project pause
+ok 37 - cancel ready task and project pause
+  ---
+  duration_ms: 24.9841
+  type: 'test'
+  ...
+# Subtest: parallel independent tasks, QA repair relay, next dependency automatic
+ok 38 - parallel independent tasks, QA repair relay, next dependency automatic
+  ---
+  duration_ms: 262.322
+  type: 'test'
+  ...
+# Subtest: human waiting leaves other task progressing and decision audit retained
+ok 39 - human waiting leaves other task progressing and decision audit retained
+  ---
+  duration_ms: 246.4789
+  type: 'test'
+  ...
+# Subtest: controller restart recovers persistent queue
+ok 40 - controller restart recovers persistent queue
+  ---
+  duration_ms: 135.8919
+  type: 'test'
+  ...
+# Subtest: real provider is gated without affecting mock work
+ok 41 - real provider is gated without affecting mock work
+  ---
+  duration_ms: 98.5665
+  type: 'test'
+  ...
+# Subtest: evaluator cannot pass without evidence
+ok 42 - evaluator cannot pass without evidence
+  ---
+  duration_ms: 54.6874
+  type: 'test'
+  ...
+# Subtest: context project/task isolation, budget, path traversal
+ok 43 - context project/task isolation, budget, path traversal
+  ---
+  duration_ms: 18.1816
+  type: 'test'
+  ...
+# Subtest: unverified memory cannot become a common rule
+ok 44 - unverified memory cannot become a common rule
+  ---
+  duration_ms: 0.2092
+  type: 'test'
+  ...
+# Subtest: owned temp cleanup bounded; foreign path and root refused
+ok 45 - owned temp cleanup bounded; foreign path and root refused
+  ---
+  duration_ms: 36.5517
+  type: 'test'
+  ...
+# Subtest: dirty/unpublished git worktree is preserved
+ok 46 - dirty/unpublished git worktree is preserved
+  ---
+  duration_ms: 1216.6777
+  type: 'test'
+  ...
+# Subtest: provider arguments remain separate and permissions not bypassed
+ok 47 - provider arguments remain separate and permissions not bypassed
+  ---
+  duration_ms: 0.5254
+  type: 'test'
+  ...
+# Subtest: three provider event formats parse without invented cost
+ok 48 - three provider event formats parse without invented cost
+  ---
+  duration_ms: 1.0591
+  type: 'test'
+  ...
+# Subtest: real child launch, argument literal, timeout and handle cleanup
+ok 49 - real child launch, argument literal, timeout and handle cleanup
+  ---
+  duration_ms: 234.087
+  type: 'test'
+  ...
+# Subtest: process stdout bound enforced
+ok 50 - process stdout bound enforced
+  ---
+  duration_ms: 108.19
+  type: 'test'
+  ...
+# Subtest: GitHub write deny default and explicit test allowlist
+ok 51 - GitHub write deny default and explicit test allowlist
+  ---
+  duration_ms: 47.2532
+  type: 'test'
+  ...
+# Subtest: GitHub offline reconnect and duplicate prevention
+ok 52 - GitHub offline reconnect and duplicate prevention
+  ---
+  duration_ms: 21.8422
+  type: 'test'
+  ...
+# Subtest: GitHub ambiguous response reconciles without blind recreate
+ok 53 - GitHub ambiguous response reconciles without blind recreate
+  ---
+  duration_ms: 19.1139
+  type: 'test'
+  ...
+# Subtest: GitHub PR and card mock contracts; mismatched board refused
+ok 54 - GitHub PR and card mock contracts; mismatched board refused
+  ---
+  duration_ms: 51.8
+  type: 'test'
+  ...
+# Subtest: visual evidence needs before/after conditions and remote URLs
+ok 55 - visual evidence needs before/after conditions and remote URLs
+  ---
+  duration_ms: 0.5778
+  type: 'test'
+  ...
+# Subtest: real local worker process runs the structured protocol
+ok 56 - real local worker process runs the structured protocol
+  ---
+  duration_ms: 528.5197
+  type: 'test'
+  ...
+# Subtest: SSH protocol pins host, rejects command injection, does not bypass host key checking
+ok 57 - SSH protocol pins host, rejects command injection, does not bypass host key checking
+  ---
+  duration_ms: 0.4521
+  type: 'test'
+  ...
+# Subtest: case variants cannot duplicate a GitHub issue
+ok 58 - case variants cannot duplicate a GitHub issue
+  ---
+  duration_ms: 79.8365
+  type: 'test'
+  ...
+# Subtest: insufficient reservation becomes visible human decision
+ok 59 - insufficient reservation becomes visible human decision
+  ---
+  duration_ms: 47.6295
+  type: 'test'
+  ...
+# Subtest: controller loads only selected task context and previous handoff
+ok 60 - controller loads only selected task context and previous handoff
+  ---
+  duration_ms: 91.6037
+  type: 'test'
+  ...
+# Subtest: controller transitions enqueue only latest board status and repair drift
+ok 61 - controller transitions enqueue only latest board status and repair drift
+  ---
+  duration_ms: 113.4165
+  type: 'test'
+  ...
+# Subtest: simultaneous outbox flush serializes creation
+ok 62 - simultaneous outbox flush serializes creation
+  ---
+  duration_ms: 23.2744
+  type: 'test'
+  ...
+# Subtest: real transport also denies writes by default before invoking gh
+ok 63 - real transport also denies writes by default before invoking gh
+  ---
+  duration_ms: 0.7993
+  type: 'test'
+  ...
+# (node:46624) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all provider handoffs enforce assignment and use actual telemetry, not model cost
+ok 64 - all provider handoffs enforce assignment and use actual telemetry, not model cost
+  ---
+  duration_ms: 28.1434
+  type: 'test'
+  ...
+# Subtest: tool-only OpenCode output and malformed or failed completion cannot pass
+ok 65 - tool-only OpenCode output and malformed or failed completion cannot pass
+  ---
+  duration_ms: 49.4366
+  type: 'test'
+  ...
+# Subtest: OpenCode preceding commentary does not corrupt final message handoff
+ok 66 - OpenCode preceding commentary does not corrupt final message handoff
+  ---
+  duration_ms: 20.2437
+  type: 'test'
+  ...
+# Subtest: real worker classifies authentication, timeout, cleanup and protocol failures
+ok 67 - real worker classifies authentication, timeout, cleanup and protocol failures
+  ---
+  duration_ms: 91.5046
+  type: 'test'
+  ...
+# Subtest: setting provider opt-in alone never turns default mock into a real pass
+ok 68 - setting provider opt-in alone never turns default mock into a real pass
+  ---
+  duration_ms: 23.0546
+  type: 'test'
+  ...
+# Subtest: two projects run in parallel, slots respected, contexts isolated, human wait local
+ok 69 - two projects run in parallel, slots respected, contexts isolated, human wait local
+  ---
+  duration_ms: 454.6728
+  type: 'test'
+  ...
+# Subtest: old controller heartbeat cannot extend a replacement worker lease
+ok 70 - old controller heartbeat cannot extend a replacement worker lease
+  ---
+  duration_ms: 1168.214
+  type: 'test'
+  ...
+# Subtest: actual Git clean reviewed worktree returns its slot and keeps branch commit
+ok 71 - actual Git clean reviewed worktree returns its slot and keeps branch commit
+  ---
+  duration_ms: 1267.2848
+  type: 'test'
+  ...
+# Subtest: logical issue and PR identities prevent new-key duplicate creation
+ok 72 - logical issue and PR identities prevent new-key duplicate creation
+  ---
+  duration_ms: 19.6631
+  type: 'test'
+  ...
+# Subtest: card lost response with no remote effect retries and repairs state
+ok 73 - card lost response with no remote effect retries and repairs state
+  ---
+  duration_ms: 33.965
+  type: 'test'
+  ...
+# Subtest: uncertain Issue creation never blindly retries without remote proof
+ok 74 - uncertain Issue creation never blindly retries without remote proof
+  ---
+  duration_ms: 43.9428
+  type: 'test'
+  ...
+# Subtest: late error cannot resurrect superseded card state
+ok 75 - late error cannot resurrect superseded card state
+  ---
+  duration_ms: 28.1609
+  type: 'test'
+  ...
+# Subtest: sync lease stolen during network read prevents stale writer mutation
+ok 76 - sync lease stolen during network read prevents stale writer mutation
+  ---
+  duration_ms: 24.0993
+  type: 'test'
+  ...
+# (node:52760) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GitHub reply exact binding imports once without raising budget/attempts
+ok 77 - GitHub reply exact binding imports once without raising budget/attempts
+  ---
+  duration_ms: 31.8894
+  type: 'test'
+  ...
+# Subtest: GitHub bot, other user, old comment and prose instruction cannot answer
+ok 78 - GitHub bot, other user, old comment and prose instruction cannot answer
+  ---
+  duration_ms: 53.9934
+  type: 'test'
+  ...
+# Subtest: conflicting actual choices remain pending and wrong Issue is refused
+ok 79 - conflicting actual choices remain pending and wrong Issue is refused
+  ---
+  duration_ms: 25.7722
+  type: 'test'
+  ...
+# Subtest: one pending Issue decision accepts a plain human choice without an ID
+ok 80 - one pending Issue decision accepts a plain human choice without an ID
+  ---
+  duration_ms: 53.5468
+  type: 'test'
+  ...
+# Subtest: duplicate pending decisions on one Issue refuse ambiguous plain choices
+ok 81 - duplicate pending decisions on one Issue refuse ambiguous plain choices
+  ---
+  duration_ms: 31.8151
+  type: 'test'
+  ...
+# (node:48576) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: inspector refuses missing DB and never creates a replacement
+ok 82 - inspector refuses missing DB and never creates a replacement
+  ---
+  duration_ms: 72.7005
+  type: 'test'
+  ...
+# Subtest: read-only inspection does not acquire Controller or change DB rows
+ok 83 - read-only inspection does not acquire Controller or change DB rows
+  ---
+  duration_ms: 57.6077
+  type: 'test'
+  ...
+# Subtest: relay result ACK is not proof that the next executor started
+ok 84 - relay result ACK is not proof that the next executor started
+  ---
+  duration_ms: 92.1528
+  type: 'test'
+  ...
+# Subtest: actual Controller QA loop and two projects produce distinct graph relations
+ok 85 - actual Controller QA loop and two projects produce distinct graph relations
+  ---
+  duration_ms: 431.8478
+  type: 'test'
+  ...
+# Subtest: expired lease and unobserved old execution are not shown completed
+ok 86 - expired lease and unobserved old execution are not shown completed
+  ---
+  duration_ms: 84.283
+  type: 'test'
+  ...
+# Subtest: Sidebar switches projects and expands actual runs without scheduling
+ok 87 - Sidebar switches projects and expands actual runs without scheduling
+  ---
+  duration_ms: 61.6469
+  type: 'test'
+  ...
+# Subtest: terminal output strips control/clipboard sequences and credential patterns
+ok 88 - terminal output strips control/clipboard sequences and credential patterns
+  ---
+  duration_ms: 0.6298
+  type: 'test'
+  ...
+# Subtest: legacy execution has unknown model/account, not fabricated defaults
+ok 89 - legacy execution has unknown model/account, not fabricated defaults
+  ---
+  duration_ms: 56.6586
+  type: 'test'
+  ...
+# Subtest: profile metadata is joined by immutable execution ID
+ok 90 - profile metadata is joined by immutable execution ID
+  ---
+  duration_ms: 107.0396
+  type: 'test'
+  ...
+# Subtest: cleanup reconciles exact supervisor proof and rechecks released state
+ok 91 - cleanup reconciles exact supervisor proof and rechecks released state
+  ---
+  duration_ms: 102.0727
+  type: 'test'
+  ...
+# Subtest: cleanup refuses forged proof and live temp then preserves unrelated files
+ok 92 - cleanup refuses forged proof and live temp then preserves unrelated files
+  ---
+  duration_ms: 149.2741
+  type: 'test'
+  ...
+# Subtest: readonly log access is bounded and requires resource marker
+ok 93 - readonly log access is bounded and requires resource marker
+  ---
+  duration_ms: 90.0258
+  type: 'test'
+  ...
+# Subtest: first prepare creates private ownership; check and repeat are idempotent without installs
+ok 94 - first prepare creates private ownership; check and repeat are idempotent without installs # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 2.6379
+  type: 'test'
+  ...
+# Subtest: unmarked empty roots are never adopted or chmodded
+ok 95 - unmarked empty roots are never adopted or chmodded # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.3682
+  type: 'test'
+  ...
+# Subtest: unmarked nonempty roots are never adopted or chmodded
+ok 96 - unmarked nonempty roots are never adopted or chmodded # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.131
+  type: 'test'
+  ...
+# Subtest: wrong marker and unsafe owner-marker permissions reject before missing directories are created
+ok 97 - wrong marker and unsafe owner-marker permissions reject before missing directories are created # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.1151
+  type: 'test'
+  ...
+# Subtest: unknown env.sh is preserved before any layout change
+ok 98 - unknown env.sh is preserved before any layout change # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.2505
+  type: 'test'
+  ...
+# Subtest: only exact legacy generated env.sh can migrate atomically in an already owned root
+ok 99 - only exact legacy generated env.sh can migrate atomically in an already owned root # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.1019
+  type: 'test'
+  ...
+# Subtest: root and ancestor symlinks, including dangling links, cannot escape first-write checks
+ok 100 - root and ancestor symlinks, including dangling links, cannot escape first-write checks # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.1859
+  type: 'test'
+  ...
+# Subtest: relative, traversal and home-root destinations reject without modifications
+ok 101 - relative, traversal and home-root destinations reject without modifications # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0923
+  type: 'test'
+  ...
+# Subtest: unsafe writable ancestors reject a missing root before creation
+ok 102 - unsafe writable ancestors reject a missing root before creation # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.3363
+  type: 'test'
+  ...
+# Subtest: .uah-environment-owner symbolic link is rejected with its target intact
+ok 103 - .uah-environment-owner symbolic link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.512
+  type: 'test'
+  ...
+# Subtest: .uah-environment-owner hard link is rejected with its target intact
+ok 104 - .uah-environment-owner hard link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.1733
+  type: 'test'
+  ...
+# Subtest: env.sh symbolic link is rejected with its target intact
+ok 105 - env.sh symbolic link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0728
+  type: 'test'
+  ...
+# Subtest: env.sh hard link is rejected with its target intact
+ok 106 - env.sh hard link is rejected with its target intact # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.06
+  type: 'test'
+  ...
+# Subtest: every installer writable directory rejects linked destinations before first write
+ok 107 - every installer writable directory rejects linked destinations before first write # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.059
+  type: 'test'
+  ...
+# Subtest: existing native executable aliases inside owned toolchain remain compatible
+ok 108 - existing native executable aliases inside owned toolchain remain compatible # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0535
+  type: 'test'
+  ...
+# Subtest: nested external, dangling and directory aliases cannot redirect reused installer paths
+ok 109 - nested external, dangling and directory aliases cannot redirect reused installer paths # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0894
+  type: 'test'
+  ...
+# Subtest: group/world-writable roots and reused files reject without repairing permissions
+ok 110 - group/world-writable roots and reused files reject without repairing permissions # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.059
+  type: 'test'
+  ...
+# Subtest: install-user-tools.sh --check runs real Bash ownership preflight without installations or writes
+ok 111 - install-user-tools.sh --check runs real Bash ownership preflight without installations or writes # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0527
+  type: 'test'
+  ...
+# Subtest: install-user-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+ok 112 - install-user-tools.sh accepts its exact legacy environment and unchanged repeat preflight # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0527
+  type: 'test'
+  ...
+# Subtest: install-remote-tools.sh --check runs real Bash ownership preflight without installations or writes
+ok 113 - install-remote-tools.sh --check runs real Bash ownership preflight without installations or writes # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0512
+  type: 'test'
+  ...
+# Subtest: install-remote-tools.sh accepts its exact legacy environment and unchanged repeat preflight
+ok 114 - install-remote-tools.sh accepts its exact legacy environment and unchanged repeat preflight # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0508
+  type: 'test'
+  ...
+# Subtest: retired source overlay fails explicitly and preserves dirty source and manifests
+ok 115 - retired source overlay fails explicitly and preserves dirty source and manifests # SKIP Requires an actual non-root Linux filesystem; Windows results are not Linux evidence
+  ---
+  duration_ms: 0.0534
+  type: 'test'
+  ...
+# (node:23900) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: custom fields are independently superseded and reconciled alongside Status
+ok 116 - custom fields are independently superseded and reconciled alongside Status
+  ---
+  duration_ms: 173.1398
+  type: 'test'
+  ...
+# Subtest: custom field authorization never expands beyond approved repo and board
+ok 117 - custom field authorization never expands beyond approved repo and board
+  ---
+  duration_ms: 0.8157
+  type: 'test'
+  ...
+# Subtest: inspection shows task ownership, sequential predecessors, project scope and decisions
+ok 118 - inspection shows task ownership, sequential predecessors, project scope and decisions
+  ---
+  duration_ms: 148.2609
+  type: 'test'
+  ...
+# Subtest: running provider session and log access use owned markers; foreign log rejected
+ok 119 - running provider session and log access use owned markers; foreign log rejected
+  ---
+  duration_ms: 145.2206
+  type: 'test'
+  ...
+# Subtest: CLI project/tree/worker/session/board entry points work on isolated state
+ok 120 - CLI project/tree/worker/session/board entry points work on isolated state
+  ---
+  duration_ms: 4676.5213
+  type: 'test'
+  ...
+# Subtest: isolated runner rejects production mode, expired credentials and workspace mismatch without launch
+ok 121 - isolated runner rejects production mode, expired credentials and workspace mismatch without launch
+  ---
+  duration_ms: 191.4508
+  type: 'test'
+  ...
+# Subtest: isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers
+ok 122 - isolated runner rejects dot-prefixed child control paths, overlapping projects and cross-project verifiers
+  ---
+  duration_ms: 170.3646
+  type: 'test'
+  ...
+# (node:22332) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Windows suspended launch, literal argv, normal exit and descendants reclaimed
+ok 123 - Windows suspended launch, literal argv, normal exit and descendants reclaimed
+  ---
+  duration_ms: 1111.1617
+  type: 'test'
+  ...
+# Subtest: Windows timeout and cancellation terminate entire owned job
+ok 124 - Windows timeout and cancellation terminate entire owned job
+  ---
+  duration_ms: 1118.3654
+  type: 'test'
+  ...
+# Subtest: Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced
+ok 125 - Windows owner crash reclaims orphan job; restart reconciles lease; late result fenced
+  ---
+  duration_ms: 933.0476
+  type: 'test'
+  ...
+# Subtest: Windows job output limit is enforced
+ok 126 - Windows job output limit is enforced
+  ---
+  duration_ms: 502.8841
+  type: 'test'
+  ...
+# Subtest: Windows already cancelled job never starts target; fast exit still enforces output cap
+ok 127 - Windows already cancelled job never starts target; fast exit still enforces output cap
+  ---
+  duration_ms: 700.2807
+  type: 'test'
+  ...
+# Subtest: actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup
+ok 128 - actual parallel processes with MOCK provider streams: QA repair relay, other project waiting, cleanup
+  ---
+  duration_ms: 3737.9629
+  type: 'test'
+  ...
+# Subtest: Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+ok 129 - Go live auth requires all three valid allowance meters and never treats inventory or 403 as success
+  ---
+  duration_ms: 2.1531
+  type: 'test'
+  ...
+# Subtest: Go uses only the private native host credential and leaves the file unchanged
+ok 130 - Go uses only the private native host credential and leaves the file unchanged
+  ---
+  duration_ms: 32.5066
+  type: 'test'
+  ...
+# Subtest: Go rejects symlinked credentials before reading
+ok 131 - Go rejects symlinked credentials before reading # SKIP
+  ---
+  duration_ms: 0.2202
+  type: 'test'
+  ...
+# Subtest: explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+ok 132 - explicit Go profile uses live endpoint proof; exhausted allowance blocks binding without fallback
+  ---
+  duration_ms: 460.189
+  type: 'test'
+  ...
+# Subtest: POSIX pre-aborted request never launches child or writes sentinel
+ok 133 - POSIX pre-aborted request never launches child or writes sentinel # SKIP
+  ---
+  duration_ms: 3.0628
+  type: 'test'
+  ...
+# Subtest: POSIX fast output overflow is failed after exit and read is bounded
+ok 134 - POSIX fast output overflow is failed after exit and read is bounded # SKIP
+  ---
+  duration_ms: 0.3127
+  type: 'test'
+  ...
+# Subtest: POSIX monitor or started-record error still terminates the owned process group
+ok 135 - POSIX monitor or started-record error still terminates the owned process group # SKIP
+  ---
+  duration_ms: 0.1676
+  type: 'test'
+  ...
+# Subtest: native auth timeout and descendant cleanup retain no raw auth output on disk
+ok 136 - native auth timeout and descendant cleanup retain no raw auth output on disk # SKIP
+  ---
+  duration_ms: 0.1482
+  type: 'test'
+  ...
+# Subtest: POSIX supervisor reaps an owned child surviving a successful root
+ok 137 - POSIX supervisor reaps an owned child surviving a successful root # SKIP
+  ---
+  duration_ms: 1.5719
+  type: 'test'
+  ...
+# Subtest: POSIX timeout and cancellation return durable cleanup proofs
+ok 138 - POSIX timeout and cancellation return durable cleanup proofs # SKIP
+  ---
+  duration_ms: 0.3229
+  type: 'test'
+  ...
+# Subtest: POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group
+ok 139 - POSIX Controller SIGKILL closes supervisor pipe and reclaims owned process group # SKIP
+  ---
+  duration_ms: 0.2161
+  type: 'test'
+  ...
+# Subtest: native profile Codex resume preserves selected account model and explicit sandbox argv
+ok 140 - native profile Codex resume preserves selected account model and explicit sandbox argv
+  ---
+  duration_ms: 2.4847
+  type: 'test'
+  ...
+# Subtest: native profile rejects provider/account mismatch and OpenCode unspecified model
+ok 141 - native profile rejects provider/account mismatch and OpenCode unspecified model
+  ---
+  duration_ms: 1.1207
+  type: 'test'
+  ...
+# Subtest: test workspace marker and credential/control separation are mandatory
+ok 142 - test workspace marker and credential/control separation are mandatory
+  ---
+  duration_ms: 21.0272
+  type: 'test'
+  ...
+# Subtest: same profile cannot login or execute twice concurrently; another profile proceeds
+ok 143 - same profile cannot login or execute twice concurrently; another profile proceeds
+  ---
+  duration_ms: 31.9972
+  type: 'test'
+  ...
+# Subtest: normal model text cannot turn an account into exhausted or unauthenticated
+ok 144 - normal model text cannot turn an account into exhausted or unauthenticated
+  ---
+  duration_ms: 0.883
+  type: 'test'
+  ...
+# Subtest: unknown auth/process cleanup retains profile exclusion lock
+ok 145 - unknown auth/process cleanup retains profile exclusion lock
+  ---
+  duration_ms: 6.3624
+  type: 'test'
+  ...
+# Subtest: account preflight and execution preserve exclusion before receipt/event writes can fail
+ok 146 - account preflight and execution preserve exclusion before receipt/event writes can fail
+  ---
+  duration_ms: 48.201
+  type: 'test'
+  ...
+# Subtest: non-account error codes and free-text failures cannot disable a profile
+ok 147 - non-account error codes and free-text failures cannot disable a profile
+  ---
+  duration_ms: 0.8255
+  type: 'test'
+  ...
+# Subtest: external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+ok 148 - external verifier evidence precedes strict evaluator validation without accepting contradictory verdicts
+  ---
+  duration_ms: 3.3327
+  type: 'test'
+  ...
+# Subtest: OpenCode event JSON accepts one explicit fenced handoff but rejects ambiguous or mismatched contracts
+ok 149 - OpenCode event JSON accepts one explicit fenced handoff but rejects ambiguous or mismatched contracts
+  ---
+  duration_ms: 1.327
+  type: 'test'
+  ...
+# Subtest: remote actual local child: heartbeat transport completes while stdin stays open, persists receipt before return
+ok 150 - remote actual local child: heartbeat transport completes while stdin stays open, persists receipt before return
+  ---
+  duration_ms: 1074.35
+  type: 'test'
+  ...
+# Subtest: remote actual local child: same execution replay returns identical persisted receipt without running callback
+ok 151 - remote actual local child: same execution replay returns identical persisted receipt without running callback
+  ---
+  duration_ms: 471.1535
+  type: 'test'
+  ...
+# Subtest: remote actual local child: changed task payload or task/lease/workspace binding cannot replay
+ok 152 - remote actual local child: changed task payload or task/lease/workspace binding cannot replay
+  ---
+  duration_ms: 1138.8501
+  type: 'test'
+  ...
+# Subtest: remote actual local child: a new execution ID cannot rerun an already bound task lease
+ok 153 - remote actual local child: a new execution ID cannot rerun an already bound task lease
+  ---
+  duration_ms: 426.2837
+  type: 'test'
+  ...
+# Subtest: remote actual local child: EOF aborts callback, records cleanup and allows receipt-only replay
+ok 154 - remote actual local child: EOF aborts callback, records cleanup and allows receipt-only replay
+  ---
+  duration_ms: 369.6061
+  type: 'test'
+  ...
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+ok 155 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 383.0645
+  type: 'test'
+  ...
+# Subtest: remote actual local child: execution deadline is independent of continuing heartbeats
+ok 156 - remote actual local child: execution deadline is independent of continuing heartbeats
+  ---
+  duration_ms: 408.7422
+  type: 'test'
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+ok 157 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 922.9323
+  type: 'test'
+  ...
+# Subtest: remote actual local child: exception or missing cleanup proof cannot free workspace resources
+ok 158 - remote actual local child: exception or missing cleanup proof cannot free workspace resources
+  ---
+  duration_ms: 338.2481
+  type: 'test'
+  ...
+# Subtest: remote actual local child: invalid handoff is rejected even with verified process cleanup
+ok 159 - remote actual local child: invalid handoff is rejected even with verified process cleanup
+  ---
+  duration_ms: 311.9713
+  type: 'test'
+  ...
+# Subtest: remote actual local child: concurrent owner roots cannot acquire the same workspace
+ok 160 - remote actual local child: concurrent owner roots cannot acquire the same workspace
+  ---
+  duration_ms: 410.6206
+  type: 'test'
+  ...
+# Subtest: remote actual local child: abrupt worker death leaves durable incomplete execution, never a numeric PID takeover
+ok 161 - remote actual local child: abrupt worker death leaves durable incomplete execution, never a numeric PID takeover
+  ---
+  duration_ms: 507.5283
+  type: 'test'
+  ...
+# Subtest: remote actual local child: new lease runs after cleanup; old receipt replay cannot release the new lock
+ok 162 - remote actual local child: new lease runs after cleanup; old receipt replay cannot release the new lock
+  ---
+  duration_ms: 776.6354
+  type: 'test'
+  ...
+# Subtest: remote actual local child: cleanup refuses to unlink a workspace lock whose proof changed
+ok 163 - remote actual local child: cleanup refuses to unlink a workspace lock whose proof changed
+  ---
+  duration_ms: 523.6997
+  type: 'test'
+  ...
+# Subtest: remote actual local child: mismatched heartbeat fences execution immediately
+ok 164 - remote actual local child: mismatched heartbeat fences execution immediately
+  ---
+  duration_ms: 250.6781
+  type: 'test'
+  ...
+# Subtest: remote actual local child: foreign workspace lock is preserved and cannot be adopted
+ok 165 - remote actual local child: foreign workspace lock is preserved and cannot be adopted
+  ---
+  duration_ms: 203.487
+  type: 'test'
+  ...
+# Subtest: remote actual local child: unowned nonempty state root is never initialized
+ok 166 - remote actual local child: unowned nonempty state root is never initialized
+  ---
+  duration_ms: 219.1257
+  type: 'test'
+  ...
+# Subtest: remote POSIX state permissions: a public owner root is rejected before adoption
+ok 167 - remote POSIX state permissions: a public owner root is rejected before adoption # SKIP
+  ---
+  duration_ms: 0.2238
+  type: 'test'
+  ...
+# Subtest: remote actual local child: oversized or invalid initial frame never reaches callback
+ok 168 - remote actual local child: oversized or invalid initial frame never reaches callback
+  ---
+  duration_ms: 179.0566
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: returns handoff only after receipt hook and verified cleanup
+ok 169 - remote controller Executor: returns handoff only after receipt hook and verified cleanup
+  ---
+  duration_ms: 230.4392
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: unverified cleanup is recorded but cannot become a successful handoff
+ok 170 - remote controller Executor: unverified cleanup is recorded but cannot become a successful handoff
+  ---
+  duration_ms: 230.2659
+  type: 'test'
+  ...
+# Subtest: remote controller Executor: cancellation asks for cleanup and records an aborted receipt
+ok 171 - remote controller Executor: cancellation asks for cleanup and records an aborted receipt
+  ---
+  duration_ms: 186.807
+  type: 'test'
+  ...
+# Subtest: remote receipt validation: mismatched binding or invented cleanup cannot pass centrally
+ok 172 - remote receipt validation: mismatched binding or invented cleanup cannot pass centrally
+  ---
+  duration_ms: 227.3273
+  type: 'test'
+  ...
+# Subtest: remote actual local transport: an unresponsive peer hits a finite deadline without inventing cleanup
+ok 173 - remote actual local transport: an unresponsive peer hits a finite deadline without inventing cleanup
+  ---
+  duration_ms: 231.6486
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: valid final receipt survives input closing before stdout flush
+ok 174 - remote stdin-close race: valid final receipt survives input closing before stdout flush # SKIP POSIX stdin half-close capability; run with Linux Node
+  ---
+  duration_ms: 0.1534
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: missing final receipt fails within grace without a central release
+ok 175 - remote stdin-close race: missing final receipt fails within grace without a central release # SKIP POSIX stdin half-close capability; run with Linux Node
+  ---
+  duration_ms: 0.103
+  type: 'test'
+  ...
+# Subtest: remote stdin-close race: genuine early disconnect without assignment receipt still fails closed
+ok 176 - remote stdin-close race: genuine early disconnect without assignment receipt still fails closed
+  ---
+  duration_ms: 183.6332
+  type: 'test'
+  ...
+# Subtest: remote startup: real fsync plus injected latency cannot consume the heartbeat window before acceptance
+ok 177 - remote startup: real fsync plus injected latency cannot consume the heartbeat window before acceptance
+  ---
+  duration_ms: 1037.1404
+  type: 'test'
+  ...
+# (node:34048) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: human answer reaches resumed role automatically in the same bounded Controller run
+ok 178 - human answer reaches resumed role automatically in the same bounded Controller run
+  ---
+  duration_ms: 217.4615
+  type: 'test'
+  ...
+# Subtest: decision waiting has a finite deadline and never changes budgets
+ok 179 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 91.9514
+  type: 'test'
+  ...
+# Subtest: decision idle polling uses only the remaining wait budget despite a wall-clock rollback
+ok 180 - decision idle polling uses only the remaining wait budget despite a wall-clock rollback
+  ---
+  duration_ms: 34.1629
+  type: 'test'
+  ...
+# Subtest: resumption is explicit and isolated; untrusted session arguments are rejected
+ok 181 - resumption is explicit and isolated; untrusted session arguments are rejected
+  ---
+  duration_ms: 1.4585
+  type: 'test'
+  ...
+# Subtest: Codex auth cache excludes refresh tokens, rejects expiry/overwrite, and is removed
+ok 182 - Codex auth cache excludes refresh tokens, rejects expiry/overwrite, and is removed
+  ---
+  duration_ms: 60.412
+  type: 'test'
+  ...
+# Subtest: implementation and latest verification do not imply merge or deployment
+ok 183 - implementation and latest verification do not imply merge or deployment
+  ---
+  duration_ms: 118.7026
+  type: 'test'
+  ...
+# Subtest: actual Windows job metrics include owned child CPU and committed memory
+ok 184 - actual Windows job metrics include owned child CPU and committed memory
+  ---
+  duration_ms: 623.7258
+  type: 'test'
+  ...
+# Subtest: tmux registry: overlong POSIX socket paths remain rejected
+ok 185 - tmux registry: overlong POSIX socket paths remain rejected # SKIP
+  ---
+  duration_ms: 1.4085
+  type: 'test'
+  ...
+# Subtest: tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+ok 186 - tmux mock: create/list preserve metadata and use only the explicit dedicated socket
+  ---
+  duration_ms: 47.8784
+  type: 'test'
+  ...
+# Subtest: tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+ok 187 - tmux mock: log-monitor attach is read-only, guarded and never executed by the module
+  ---
+  duration_ms: 51.4288
+  type: 'test'
+  ...
+# Subtest: tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+ok 188 - tmux mock: interactive argv is POSIX-quoted without interpolation or tmux separators
+  ---
+  duration_ms: 35.9281
+  type: 'test'
+  ...
+# Subtest: tmux mock: strict IDs reject target matching, options and traversal before any process call
+ok 189 - tmux mock: strict IDs reject target matching, options and traversal before any process call
+  ---
+  duration_ms: 23.6733
+  type: 'test'
+  ...
+# Subtest: tmux mock: invalid mode/host/path/monitor command cannot start an agent
+ok 190 - tmux mock: invalid mode/host/path/monitor command cannot start an agent
+  ---
+  duration_ms: 19.2439
+  type: 'test'
+  ...
+# Subtest: tmux mock: close only the exact owned instance and preserve the second session
+ok 191 - tmux mock: close only the exact owned instance and preserve the second session
+  ---
+  duration_ms: 73.845
+  type: 'test'
+  ...
+# Subtest: tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+ok 192 - tmux mock: foreign nonce or recycled tmux ID refuses close and attach
+  ---
+  duration_ms: 77.6512
+  type: 'test'
+  ...
+# Subtest: tmux mock: ownership is rechecked at destructive command time
+ok 193 - tmux mock: ownership is rechecked at destructive command time
+  ---
+  duration_ms: 40.099
+  type: 'test'
+  ...
+# Subtest: tmux mock: external session collision is not adopted, replaced or killed
+ok 194 - tmux mock: external session collision is not adopted, replaced or killed
+  ---
+  duration_ms: 39.6495
+  type: 'test'
+  ...
+# Subtest: tmux mock: unrelated foreign session prevents reusing the dedicated server
+ok 195 - tmux mock: unrelated foreign session prevents reusing the dedicated server
+  ---
+  duration_ms: 27.5561
+  type: 'test'
+  ...
+# Subtest: tmux mock: stale registry stays visible and explicit close does not claim process exit
+ok 196 - tmux mock: stale registry stays visible and explicit close does not claim process exit
+  ---
+  duration_ms: 81.3748
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed create persists creating record, lost reply can be safely reconciled
+ok 197 - tmux mock: failed create persists creating record, lost reply can be safely reconciled
+  ---
+  duration_ms: 85.912
+  type: 'test'
+  ...
+# Subtest: tmux mock: failed queries and malformed inventory never mean an empty server
+ok 198 - tmux mock: failed queries and malformed inventory never mean an empty server
+  ---
+  duration_ms: 59.2518
+  type: 'test'
+  ...
+# Subtest: tmux mock: socket path impostor is preserved with no tmux invocation
+ok 199 - tmux mock: socket path impostor is preserved with no tmux invocation
+  ---
+  duration_ms: 26.433
+  type: 'test'
+  ...
+# Subtest: tmux registry: marker replacement and corrupted registry fail closed
+ok 200 - tmux registry: marker replacement and corrupted registry fail closed
+  ---
+  duration_ms: 33.9425
+  type: 'test'
+  ...
+# Subtest: tmux registry: lock never stolen on time or numeric PID assumptions
+ok 201 - tmux registry: lock never stolen on time or numeric PID assumptions
+  ---
+  duration_ms: 28.3507
+  type: 'test'
+  ...
+# Subtest: tmux registry: reopened manager retains ownership and rejects another host
+ok 202 - tmux registry: reopened manager retains ownership and rejects another host
+  ---
+  duration_ms: 43.7259
+  type: 'test'
+  ...
+# Subtest: tmux registry: concurrent managers cannot both mutate the registry
+ok 203 - tmux registry: concurrent managers cannot both mutate the registry
+  ---
+  duration_ms: 39.3559
+  type: 'test'
+  ...
+# Subtest: tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+ok 204 - tmux mock: closed history is not confused with a new server reusing numeric tmux IDs
+  ---
+  duration_ms: 96.7724
+  type: 'test'
+  ...
+# Subtest: tmux registry: preexisting unowned directory is not initialized or cleared
+ok 205 - tmux registry: preexisting unowned directory is not initialized or cleared
+  ---
+  duration_ms: 11.6644
+  type: 'test'
+  ...
+# Subtest: tmux registry: symlink directory is refused
+ok 206 - tmux registry: symlink directory is refused
+  ---
+  duration_ms: 4.7373
+  type: 'test'
+  ...
+# Subtest: tmux capability: unavailable executable is reported without starting a server
+ok 207 - tmux capability: unavailable executable is reported without starting a server
+  ---
+  duration_ms: 1.2542
+  type: 'test'
+  ...
+# Subtest: tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close
+ok 208 - tmux LIVE POSIX: dedicated socket, two sessions, literal argv, log monitor and exact close # SKIP
+  ---
+  duration_ms: 0.0998
+  type: 'test'
+  ...
+1..208
+# tests 208
+# suites 0
+# pass 173
+# fail 0
+# cancelled 0
+# skipped 35
+# todo 0
+# duration_ms 52640.3019

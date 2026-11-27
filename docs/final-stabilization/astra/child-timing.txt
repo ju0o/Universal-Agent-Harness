@@ -1,0 +1,282 @@
+From /mnt/c/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-astra-20261127/.qa/astra/diagnostics-final.bundle
+ * branch            ju0o/uah-final-astra-20261127 -> FETCH_HEAD
+Updating 032adb0..2788638
+Fast-forward
+ docs/final-stabilization/astra/REPORT.md           |  61 ++++++++++++
+ docs/final-stabilization/astra/storage-host.json   |  17 ++++
+ docs/final-stabilization/astra/storage-os.txt      |  26 ++++++
+ .../astra/test-preservation.json                   | 103 +++++++++++++++++++++
+ scripts/astra-diagnose.sh                          |  17 ++++
+ scripts/astra-trace.mjs                            |  10 +-
+ 6 files changed, 233 insertions(+), 1 deletion(-)
+ create mode 100644 docs/final-stabilization/astra/REPORT.md
+ create mode 100644 docs/final-stabilization/astra/storage-host.json
+ create mode 100644 docs/final-stabilization/astra/storage-os.txt
+ create mode 100644 docs/final-stabilization/astra/test-preservation.json
+ create mode 100644 scripts/astra-diagnose.sh
+ASTRA_TRACE_DIRECTORY=/home/uah/src/uah-final-astra-81dfc8311bd5/.qa/astra-trace-aRNIQz
+commit=2788638434be83b5e4fced05b680fdf4656e2af7
+commit=2788638434be83b5e4fced05b680fdf4656e2af7
+uptime=1141.45 10147.98
+TAP version 13
+# Subtest: independent OS processes share the concurrency lock without lost writes or partial JSON
+ok 1 - independent OS processes share the concurrency lock without lost writes or partial JSON
+  ---
+  duration_ms: 7923.86896
+  type: 'test'
+  ...
+# Subtest: remote actual local child: missing heartbeat aborts with durable cleanup receipt
+ok 2 - remote actual local child: missing heartbeat aborts with durable cleanup receipt
+  ---
+  duration_ms: 998.442478
+  type: 'test'
+  ...
+# Subtest: remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+ok 3 - remote actual local child: callback ignoring abort yields bounded unverified receipt and keeps workspace locked
+  ---
+  duration_ms: 1399.705762
+  type: 'test'
+  ...
+# (node:2521) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision waiting has a finite deadline and never changes budgets
+ok 4 - decision waiting has a finite deadline and never changes budgets
+  ---
+  duration_ms: 4884.361221
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15404.609691
+ASTRA_TEST_EXIT=0
+[
+  {
+    "pid": 2457,
+    "wallMs": 7949,
+    "cpu": {
+      "user": 433618,
+      "system": 111400
+    },
+    "timings": {
+      "fsync": [
+        125.195,
+        115.098,
+        125.758,
+        213.955
+      ]
+    }
+  },
+  {
+    "pid": 2464,
+    "wallMs": 6140,
+    "cpu": {
+      "user": 95124,
+      "system": 23207
+    },
+    "timings": {
+      "fsync": [
+        98.749,
+        107.258,
+        73.445,
+        91.924,
+        99.901,
+        128.439,
+        121.684,
+        95.404,
+        95.577,
+        77.301,
+        73.853,
+        646.177,
+        99.526,
+        88.733,
+        106.263,
+        129.649,
+        130.951
+      ]
+    }
+  },
+  {
+    "pid": 2465,
+    "wallMs": 7255,
+    "cpu": {
+      "user": 87679,
+      "system": 40216
+    },
+    "timings": {
+      "fsync": [
+        101.651,
+        110.087,
+        109.467,
+        99.632,
+        97.19,
+        73.947,
+        74.931,
+        88.274,
+        87.743,
+        90.804,
+        88.518,
+        280.245,
+        279.618,
+        263.667,
+        254.196,
+        267.088,
+        307.903
+      ]
+    }
+  },
+  {
+    "pid": 2466,
+    "wallMs": 5863,
+    "cpu": {
+      "user": 86526,
+      "system": 39728
+    },
+    "timings": {
+      "fsync": [
+        98.052,
+        94.414,
+        72.555,
+        118.627,
+        110.554,
+        99.045,
+        110.522,
+        123.365,
+        99.296,
+        74.493,
+        85.605,
+        78.813,
+        92.679,
+        126.794,
+        112.151,
+        312.453,
+        288.505
+      ]
+    }
+  },
+  {
+    "pid": 2486,
+    "wallMs": 2421,
+    "cpu": {
+      "user": 42898,
+      "system": 9879
+    },
+    "timings": {}
+  },
+  {
+    "pid": 2493,
+    "wallMs": 957,
+    "cpu": {
+      "user": 13689,
+      "system": 9189
+    },
+    "timings": {
+      "fsync": [
+        78.305,
+        0.006,
+        98.472,
+        0.008,
+        89.93,
+        0.004,
+        89.425,
+        0.006,
+        82.183,
+        99.41,
+        0.004,
+        90.817,
+        157.853
+      ],
+      "accepted": [
+        373.134
+      ],
+      "receipt": [
+        956.976
+      ]
+    }
+  },
+  {
+    "pid": 2500,
+    "wallMs": 1263,
+    "cpu": {
+      "user": 18899,
+      "system": 3667
+    },
+    "timings": {
+      "fsync": [
+        141.448,
+        0.005,
+        138.731,
+        0.008,
+        279.11,
+        0.006,
+        112.786,
+        0.007,
+        129.416,
+        0.006,
+        135.552,
+        126.271
+      ],
+      "accepted": [
+        688.168
+      ],
+      "receipt": [
+        1263.063
+      ]
+    }
+  },
+  {
+    "pid": 2507,
+    "wallMs": 13,
+    "cpu": {
+      "user": 13030,
+      "system": 134
+    },
+    "timings": {
+      "receipt": [
+        12.152
+      ]
+    }
+  },
+  {
+    "pid": 2521,
+    "wallMs": 4911,
+    "cpu": {
+      "user": 44494,
+      "system": 6356
+    },
+    "timings": {
+      "event": [
+        0.052,
+        0.024,
+        78.384,
+        0.014,
+        0.031
+      ],
+      "acquireController": [
+        110.605
+      ],
+      "recover": [
+        0.295
+      ],
+      "claim": [
+        78.487,
+        0.154,
+        0.285
+      ],
+      "result": [
+        97.111
+      ],
+      "finishCleanup": [
+        101.08
+      ],
+      "releaseController": [
+        89.226
+      ]
+    }
+  }
+]
