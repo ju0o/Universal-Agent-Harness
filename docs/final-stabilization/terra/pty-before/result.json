@@ -1,0 +1,83 @@
+{
+  "kind": "OWNED_PTY_AND_SYNTHETIC_MOCK",
+  "modelCalls": 0,
+  "expected": [
+    {
+      "task": "a-done",
+      "id": "67a27af7-a292-4074-94e4-2efbddf786a9",
+      "state": "completed"
+    },
+    {
+      "task": "b-wait",
+      "id": "5f793232-810b-4e85-8267-e76a6525084f",
+      "state": "waiting_human"
+    },
+    {
+      "task": "c-unknown",
+      "id": "6d353356-b755-4ac0-b21f-2912b974d567",
+      "state": "connection_unknown"
+    }
+  ],
+  "unknownExecution": "6d353356-b755-4ac0-b21f-2912b974d567",
+  "firstAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 3157,
+    "childReaped": true
+  },
+  "secondAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 3167,
+    "childReaped": true
+  },
+  "shellUnchanged": true,
+  "ownedSessions": [
+    {
+      "id": "uah-terra-pty",
+      "executionId": "ui-shell",
+      "mode": "interactive",
+      "status": "live"
+    },
+    {
+      "id": "uah-terra-monitor",
+      "executionId": "run-6d353356-b755-4ac0-b21f-2912b974d567",
+      "mode": "log-monitor",
+      "status": "live"
+    }
+  ],
+  "monitorAttach": {
+    "markerSeen": true,
+    "exitCode": 0,
+    "terminalBytes": 1289,
+    "childReaped": true
+  },
+  "performance": {
+    "observations": [],
+    "elapsedMs": 111,
+    "cpuPercent": 0,
+    "rssBytes": 63946752,
+    "queryMs": []
+  },
+  "firstPanel": {
+    "pid": 520,
+    "start": "14831",
+    "exited": true
+  },
+  "reopenedPanel": {
+    "pid": 570,
+    "start": "15552",
+    "exited": true
+  },
+  "shellStillSame": true,
+  "cleanup": {
+    "ownedSessionClosed": true,
+    "server": "unavailable",
+    "monitor": {
+      "pid": 498,
+      "start": "14825",
+      "exited": true
+    },
+    "lockExists": false
+  }
+}

@@ -8,12 +8,14 @@ import {invariant} from './types.js';
 import {inspectHost,registeredHosts} from './host-inspector.js';
 
 export type View='agents'|'projects'|'graph'|'relay'|'cleanup'|'inbox'|'logs'|'access'|'hosts';
+export const PANEL_REFRESH_MS=1000;
 export interface PanelState {view:View;project:number;selected:number;expanded:Set<string>;graphKind:GraphKind;graphMode:GraphMode;note:string;host:string;page:number}
 export function initialPanelState():PanelState{return {view:'agents',project:0,selected:0,expanded:new Set(),graphKind:'workflow',graphMode:'live',note:'Read-only; Controller keeps running when this pane closes',host:'all',page:0};}
+function taskStatus(s:InspectorSnapshot,t:InspectorSnapshot['tasks'][number]){const deps=s.dependencies.filter(d=>d.task===t.id).map(d=>d.dependency);return t.control==='pause'?'paused':s.runs.some(r=>r.id===t.lease&&r.state==='connection_unknown')?'connection_unknown':t.state==='ready'&&deps.some(d=>s.tasks.find(x=>x.id===d)?.state!=='done')?'dependency-wait':t.state;}
 export function panelRows(s:InspectorSnapshot,state:PanelState){
  const project=s.projects[state.project%s.projects.length],tasks=s.tasks.filter(t=>!project||t.project===project.id);
  const rows:{id:string;kind:'task'|'run';text:string}[]=[];
- for(const t of tasks){const deps=s.dependencies.filter(d=>d.task===t.id).map(d=>d.dependency),status=t.control==='pause'?'paused':t.state==='ready'&&deps.some(d=>s.tasks.find(x=>x.id===d)?.state!=='done')?'dependency-wait':t.state;
+ for(const t of tasks){const status=taskStatus(s,t);
   rows.push({id:t.id,kind:'task',text:`${state.expanded.has(t.id)?'v':'>'} ${t.id} [${status}] ${t.role}`});
   if(state.expanded.has(t.id))for(const r of s.runs.filter(r=>r.task===t.id&&(state.host==='all'||r.host===state.host)))rows.push({id:r.id,kind:'run',text:`  ${r.role} ${r.id.slice(0,8)} [${r.state}] ${r.provider}`});
  }return rows;
@@ -35,16 +37,19 @@ export function panelKey(state:PanelState,key:string,s:InspectorSnapshot){
  else if(key==='p')state.graphMode='planned';else if(key==='v')state.graphMode='live';else if(key==='h')state.graphMode='history';
  else if(key==='x'){const hosts=['all',...new Set(s.runs.map(r=>r.host))];state.host=hosts[(hosts.indexOf(state.host)+1)%hosts.length];}
 }
-function clipped(value:string,width:number){let out='',n=0;for(const ch of safeText(value,4096)){const w=(ch.codePointAt(0)??0)>=0x1100?2:1;if(n+w>width)break;out+=ch;n+=w;}return out;}
+const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+function cellWidth(cluster:string){const chars=[...cluster].filter(ch=>!/[\p{Mark}\p{Format}]/u.test(ch));if(!chars.length)return 0;const cp=chars[0].codePointAt(0)!;return /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(cluster)||cp>=0x1100&&(cp<=0x115f||cp===0x2329||cp===0x232a||cp>=0x2e80&&cp<=0xa4cf||cp>=0xac00&&cp<=0xd7a3||cp>=0xf900&&cp<=0xfaff||cp>=0xfe10&&cp<=0xfe19||cp>=0xfe30&&cp<=0xfe6f||cp>=0xff00&&cp<=0xff60||cp>=0xffe0&&cp<=0xffe6||cp>=0x20000&&cp<=0x3fffd)?2:1;}
+export function terminalLines(value:string,width:number){let line='',used=0;const lines:string[]=[];for(const {segment} of segmenter.segment(safeText(value,4096))){const w=cellWidth(segment);if(w>width)continue;if(used+w>width){lines.push(line);line='';used=0;}line+=segment;used+=w;}lines.push(line);return lines;}
+function clipped(value:string,width:number){return terminalLines(value,width)[0];}
 export function renderPanel(s:InspectorSnapshot,state:PanelState,columns=80,rows=30,extra:string[]=[]){
  const {rows:tree,run,task}=selectedPanel(s,state),project=s.projects[state.project%s.projects.length];
- const lines=[`UAH / ${state.view.toUpperCase()}   READ ONLY`,`Project: ${project?.id??'(none)'} (${state.project+1}/${s.projects.length}) Host: ${state.host}`,`DB events <= ${s.events.at(-1)?.id??0}  query ${s.queryMs.toFixed(1)}ms${s.truncated?' [TRUNCATED]':''}`,'a Agents  g Graph  r Relay  c Cleanup  i Inbox','P projects | Tab switch | j/k select | Enter expand','1/2/3 graph | p/v/h plan/live/history','l logs | o access | H hosts | x filter | f refresh | q close','-'.repeat(Math.max(1,columns-1))];
+ const lines=[`UAH / ${state.view.toUpperCase()}   READ ONLY`,`Project: ${project?.id??'(none)'} (${state.project+1}/${s.projects.length}) Host: ${state.host}`,`DB events <= ${s.events.at(-1)?.id??0}  query ${s.queryMs.toFixed(1)}ms${s.truncated?' [TRUNCATED]':''}`,'a Agents  g Graph  r Relay  c Cleanup  i Inbox','P projects | Tab switch | j/k select | Enter expand','1/2/3 graph | p/v/h plan/live/history','l logs | o access | H hosts | x | f refresh | q close','-'.repeat(Math.max(1,columns-1))];
  if(state.view==='projects')lines.push('j/k choose project; Enter opens agents',...s.projects.map((p,i)=>`${i===state.project?'*':' '} ${p.id} slots=${p.slots} priority=${p.priority} ${p.paused?'PAUSED':''} tasks=${s.tasks.filter(t=>t.project===p.id).length}`));
  else if(state.view==='agents'){
   const offset=Math.max(0,state.selected-Math.floor((rows-15)/2));
   lines.push(...tree.slice(offset,offset+Math.max(3,rows-16)).map((r,i)=>(offset+i===state.selected?'* ':'  ')+r.text));
   if(run)lines.push(`Run: ${run.id}`,`${run.provider} / ${run.model} / ${run.account}`,`Host: ${run.host} | last: ${run.lastEvent}`,`Parent Task: ${run.task}; relay prev: ${run.previousId?.slice(0,8)??'none'}`);
-  if(task)lines.push(`Issue: ${task.issue}`,`Task ${task.id}: ${task.role} / ${task.state}`,`Requires: ${s.dependencies.filter(d=>d.task===task.id).map(d=>d.dependency).join(', ')||'none'}`,`Next: ${s.relays.filter(r=>r.task===task.id).at(-1)?.toRole??'not recorded'}; failures route per handoff`,`Attempts ${task.attempt}/${task.max_attempts}; failure ${task.last_failure??'none'}`);
+  if(task)lines.push(`Issue: ${task.issue}`,`Task ${task.id}: ${task.role} / ${taskStatus(s,task)}`,`Requires: ${s.dependencies.filter(d=>d.task===task.id).map(d=>d.dependency).join(', ')||'none'}`,`Next: ${s.relays.filter(r=>r.task===task.id).at(-1)?.toRole??'not recorded'}; failures route per handoff`,`Attempts ${task.attempt}/${task.max_attempts}; failure ${task.last_failure??'none'}`);
  }else if(state.view==='graph'){
   const graph=graphView(s,state.graphKind,state.graphMode,project?.id);
   lines.push(`${graph.kind} / ${graph.mode}`,`Source: ${graph.source}`,...graph.nodes.map(n=>`${n.label} [${n.state}]`),'-- edges --',...graph.edges.map(e=>`${e.from.slice(0,14)} -> ${e.to.slice(0,14)} (${e.relation})`));
@@ -52,8 +57,8 @@ export function renderPanel(s:InspectorSnapshot,state:PanelState,columns=80,rows
   const relays=s.relays.filter(r=>r.task===task?.id);lines.push(`Task ${task?.id??'select one'} / actual handoffs`,...relays.flatMap(r=>[`#${r.attempt} ${r.from} -> ${r.toRole} [${r.route}]`,`${r.runId.slice(0,8)} -> ${r.toRun?.slice(0,8)??'not assigned'}  ${r.outcome}`,`ACK=${r.controllerAck?'stored':'NO'} next=${r.nextStarted?'entered':'NOT OBSERVED'}`,`At ${r.sentAt?new Date(r.sentAt).toISOString():'unknown'}`,r.failure??r.summary]));
  }else if(state.view==='inbox'){const waiting=s.decisions.filter(d=>s.tasks.find(t=>t.id===d.task)?.project===project?.id);lines.push(...(waiting.length?waiting.flatMap(d=>[`${d.task}: ${d.problem}`,`Decision ${d.id}`,d.options.join(' | '),'Use harness decide, or an exact choice comment on a bound Issue']):['No pending human decisions in this project.']));}
  else lines.push(...extra);
- const capacity=Math.max(1,rows-10),content=lines.slice(8),pages=Math.max(1,Math.ceil(content.length/capacity));state.page=Math.min(state.page,pages-1);
- const body=[...lines.slice(0,8),...content.slice(state.page*capacity,(state.page+1)*capacity)];body.push('-'.repeat(Math.max(1,columns-1)),`n/b page ${state.page+1}/${pages} | ${state.note}`);
+ const width=Math.max(1,columns-1),capacity=Math.max(1,rows-10),content=state.view==='agents'?lines.slice(8):lines.slice(8).flatMap(line=>terminalLines(line,width)),pages=Math.max(1,Math.ceil(content.length/capacity));state.page=Math.min(state.page,pages-1);
+ const body=[...lines.slice(0,8),...content.slice(state.page*capacity,(state.page+1)*capacity)];body.push('-'.repeat(width),`n/b ${state.page+1}/${pages} | ${state.note.startsWith('Observation failed')?state.note:'Read-only; q closes panel'}`);
  return body.map(line=>clipped(line,Math.max(1,columns-1))).join('\n');
 }
 export function scopedLogLines(s:InspectorSnapshot,runId:string){
@@ -67,7 +72,7 @@ export function scopedLogLines(s:InspectorSnapshot,runId:string){
 export async function runPanel(file:string,stateRoot:string){
  invariant(process.stdin.isTTY&&process.stdout.isTTY,'panel-view requires a terminal; use inspect --json or panel-snapshot');
  const state=initialPanelState(),abort=new AbortController();let snapshot=inspectDatabase(file),closed=false,timer:ReturnType<typeof setTimeout>|undefined,extra:string[]=[],busy=false,hostLines:string[]=[];
- let cleanupCache:{at:number;project:string|undefined;lines:string[]}|undefined;
+ let cleanupCache:{at:number;project:string|undefined;lines:string[]}|undefined,accessCache:{at:number;run:string;lines:string[]}|undefined;
  const refresh=async(explicit=false)=>{if(closed||busy)return;busy=true;try{
    snapshot=inspectDatabase(file);const selected=selectedPanel(snapshot,state);
    if(state.view==='logs')extra=scopedLogLines(snapshot,selected.run?.id??'');
@@ -84,11 +89,11 @@ export async function runPanel(file:string,stateRoot:string){
    }
    if(state.view==='access'){
     const run=selected.run;extra=run?[`Run ${run.id}`,`Native session ${run.session??'not observed'}`,'Noninteractive execution: l shows scoped logs.','Provider resume requires original profile + explicit resumeSessions.','Task resume changes scheduling; no model launch from this panel.']:['Select an execution for access.'];
-    if(run){const ui=new TmuxSessionManager({stateRoot});const tmux=(await ui.list()).sessions.filter(x=>x.executionId==='run-'+run.id||x.executionId===run.id);extra.push(...tmux.map(x=>`Live UI ${x.id}: harness attach ${x.id} (${x.status})`));}
+    if(run){if(explicit||!accessCache||accessCache.run!==run.id||Date.now()-accessCache.at>=5000){const ui=new TmuxSessionManager({stateRoot});const tmux=(await ui.list()).sessions.filter(x=>x.executionId==='run-'+run.id||x.executionId===run.id);accessCache={at:Date.now(),run:run.id,lines:tmux.map(x=>`tmux ${x.mode} ${x.id}: harness attach ${x.id} (${x.status})`)};}extra.push(...accessCache.lines);}
    }
    if(!closed)process.stdout.write('\x1b[H\x1b[2J'+renderPanel(snapshot,state,process.stdout.columns||80,process.stdout.rows||30,extra));
   }catch(e){state.note='Observation failed: '+safeText(e);if(!closed)process.stdout.write('\x1b[H\x1b[2J'+state.note);}finally{busy=false;}};
- const schedule=()=>{timer=setTimeout(async()=>{await refresh();if(!closed)schedule();},5000);};
+ const schedule=()=>{timer=setTimeout(async()=>{await refresh();if(!closed)schedule();},PANEL_REFRESH_MS);};
  await new Promise<void>(done=>{
   const close=()=>{if(closed)return;closed=true;abort.abort();clearTimeout(timer);process.stdin.removeListener('keypress',onKey);process.removeListener('SIGINT',close);process.removeListener('SIGTERM',close);process.removeListener('SIGHUP',close);process.stdout.removeListener('resize',resize);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\x1b[?25h\x1b[?1049l');done();};
   const onKey=(_str:string,key:{name?:string;sequence?:string;ctrl?:boolean})=>{if(key.name==='q'||key.ctrl&&key.name==='c'){close();return;}panelKey(state,['H','P'].includes(key.sequence??'')?key.sequence!:key.name??'',snapshot);void refresh(key.name==='f');};

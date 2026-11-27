@@ -19,6 +19,11 @@ function requireOwnership(store:Store,r:Resource) {
   invariant(recorded && recorded.status==='owned' && ['task','lease','kind','path','identity'].every(key=>recorded[key as keyof Resource]===r[key as keyof Resource]),'resource ownership mismatch');
   invariant(store.task(r.task).lease===r.lease,'resource lease no longer current');
 }
+function requireInactiveWorktree(store:Store,r:Resource) {
+  const task=store.task(r.task);
+  invariant(task.lease===r.lease&&['cleanup','recovering'].includes(task.state),'worktree task is not inactive for this lease');
+  invariant(!store.resources(r.task).some(x=>x.kind==='process'&&x.status==='owned'),'owned task processes remain');
+}
 
 export function cleanupFile(store:Store,r:Resource,ownedRoot:string) {
   requireOwnership(store,r);
@@ -54,6 +59,7 @@ export function cleanupWorktree(store:Store,r:Resource,repository:string,reviewe
   requireOwnership(store,r);
   invariant(r.kind==='worktree'&&r.status==='owned','not an owned worktree');
   invariant(reviewed,'review evidence required');
+  requireInactiveWorktree(store,r);
   const run=(args:string[])=>execFileSync('git',args,{cwd:repository,encoding:'utf8',windowsHide:true}).trim();
   invariant(realpathSync(r.path)===resolve(r.path),'canonical worktree path required');
   const head=execFileSync('git',['-C',r.path,'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true}).trim();
@@ -67,6 +73,7 @@ export function cleanupWorktree(store:Store,r:Resource,repository:string,reviewe
   const confirmed=worktreeIntegration(repository,r.path,head,integrationRef);
   invariant(confirmed.state==='integrated'&&confirmed.commit===integration.commit,'integration evidence changed; worktree preserved');
   requireOwnership(store,r);
+  requireInactiveWorktree(store,r);
   invariant(execFileSync('git',['-C',r.path,'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true}).trim()===head,'worktree commit changed; worktree preserved');
   invariant(!execFileSync('git',['-C',r.path,'status','--porcelain=v1','--untracked-files=all','--ignored'],{encoding:'utf8',windowsHide:true}).trim(),'worktree changed; worktree preserved');
   run(['worktree','remove',r.path]); invariant(!existsSync(r.path),'worktree still exists');store.releaseResource(r.id,r.identity,'released');return 'released';

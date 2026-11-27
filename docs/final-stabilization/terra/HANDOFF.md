@@ -1,5 +1,10 @@
 # Terra 최종 안정화 인계 — PARTIAL_FOR_REVIEW
 
+## 후속 사용자 시나리오 (진행 중)
+
+- 작업 `task_20c5778996db`, dispatch `ctx_7a87b327122e`. 같은 Terra Worktree와 브랜치에서 시작 HEAD `859fc1b62a114ce1474f8cff2eafac99fa0f6045`; 추적/스테이징/미추적 상태 깨끗함. 기존 ignored `.qa/`, `dist/`, `node_modules/`는 이 작업 이전 자료로 보존한다.
+- 소유 PTY attach/detach/재접속, 상태와 실행 매핑, Unicode/54열, PID 인스턴스 종료 및 충분한 지연·자원 표본을 재검증한다. 5초 폴링의 최소 안정화는 기존 단일 패널 안에서 수행하며 Host/30초 Cleanup 자원 캐시는 유지한다. 이 후속 작업은 Mock만 사용한다.
+
 - 작업: `task_daa370130d1d`, dispatch `ctx_c039c368f0ac`, Orca session `5d39ad0d-684f-4f11-9dc0-42297dbc56e8`.
 - 실제 경로: `C:\Users\user\orca\workspaces\Universal-Agent-Harness\uah-final-terra-20261127`.
 - 브랜치: `ju0o/uah-final-terra-20261127`; 시작 HEAD `a350297d0295f435a46a62349119b280e1941ee1`, 제품 기준 `e4ab42e43adb73670b7dbef97ddcd338d89303ae`.

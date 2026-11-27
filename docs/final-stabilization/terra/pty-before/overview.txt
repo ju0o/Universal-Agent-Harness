@@ -1,0 +1,24 @@
+UAH / AGENTS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 10  query 0.7ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x filter | f refresh |
+-----------------------------------------------------
+* > a-done [done] finish
+  > b-wait [waiting_human] planner
+  > c-unknown [running] planner
+Issue: mock:terra/a-done
+Task a-done: finish / done
+Requires: none
+Next: finish; failures route per handoff
+Attempts 1/12; failure none
+-----------------------------------------------------
+n/b page 1/1 | Read-only; Controller keeps running wh(
+node:520) ExperimentalWarning: SQLite is an experiment
+al feature and might change at any time
+(Use `node --trace-warnings ...` to show where the war
+ning was created)
+
+
