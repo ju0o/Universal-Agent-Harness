@@ -85,11 +85,11 @@ export class GitHubOutbox {
 }
 // gh retains credentials in its existing secure storage; no token is read or copied by this adapter.
 export class GhTransport implements Transport {
-  private readonly runner=new ProcessRunner();
-  constructor(readonly policy:GitHubPolicy={write:false,testRepositories:[],testProjects:[]}) {}
+  constructor(readonly policy:GitHubPolicy={write:false,testRepositories:[],testProjects:[]},private readonly environment?:NodeJS.ProcessEnv,
+    private readonly runner:{run(command:string,args:string[],options:{cwd:string;env?:NodeJS.ProcessEnv;stdin?:string;timeoutMs?:number;maxBytes?:number}):Promise<{code:number|null;stdout:string;timedOut:boolean;descendantPipes:boolean}>}=new ProcessRunner()) {}
   private async api(endpoint:string,body?:unknown):Promise<any> {
     const args=['api',endpoint,...(body?['--method','POST','--input','-']:['--paginate','--slurp'])];
-    const r=await this.runner.run('gh',args,{cwd:process.cwd(),stdin:body?JSON.stringify(body):undefined,timeoutMs:30_000,maxBytes:4*1024*1024});
+    const r=await this.runner.run('gh',args,{cwd:process.cwd(),env:this.environment,stdin:body?JSON.stringify(body):undefined,timeoutMs:30_000,maxBytes:4*1024*1024});
     invariant(r.code===0&&!r.timedOut&&!r.descendantPipes,'GitHub API request failed (details withheld to protect credentials)');
     const parsed=JSON.parse(r.stdout);invariant(!parsed.errors,'GraphQL returned errors');return parsed;
   }

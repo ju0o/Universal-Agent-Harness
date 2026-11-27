@@ -16,6 +16,9 @@ import {environmentCommand,environmentRoot} from './environment-cli.js';
 import {runProfiles} from './profile-executor.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {runHosts,reconcileRemote,remoteLogs} from './remote-run.js';
+import {randomUUID} from 'node:crypto';
+import {TmuxSessionManager} from './tmux.js';
+import {withGitHubProfile} from './profile-github.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -32,6 +35,8 @@ Usage: node dist/runtime/cli.js <command> [...arguments]
   hosts [add FILE|check]           registered local/SSH hosts and resources
   tmux [create FILE|close ID]      dedicated owned terminal sessions
   attach <uah-session-id>         foreground terminal or read-only log view
+  shell <project>                 create an isolated interactive project terminal
+  task <project> <provider> <goal> enqueue an explicit natural-language local task
   watch [seconds]                 bounded status view (1..300; default 30)
   stop <task>                     cancel this task; Controller aborts its owned worker
   agents|inbox|open               aliases for workers|decisions|board
@@ -73,6 +78,8 @@ Provider session resume probes are separate from task pause/resume and ordinary 
   const store=new Store(resolve(state,'state.db'));
   try {
     if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
+    else if(command==='task'){need(3);const id='task-'+randomUUID();store.add({id,project:args[0],issue:'mock:local/'+id,provider:args[1] as import('./types.js').Provider,prompt:args.slice(2).join(' ')});print({id,execution:'queued; start explicitly',githubIssueCreated:false});}
+    else if(command==='shell'){need(1);invariant(process.platform!=='win32','project shell runs in Linux/macOS');const project=store.projects().find(p=>p.id===args[0]);invariant(project,'unknown project');const ui=new TmuxSessionManager({stateRoot:state}),id='uah-'+randomUUID().slice(0,8);print(await ui.create({id,project:project.id,executionId:id,role:'interactive-shell',provider:'shell',account:'select-per-execution',host:ui.host,cwd:project.root,mode:'interactive',command:'/bin/bash',args:['--noprofile','--norc']}));print({next:['harness','attach',id],modelStarted:false});}
     else if(command==='task-add') {need(1);store.add(JSON.parse(readFileSync(args[0],'utf8')));print({added:true});}
     else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
     else if(command==='watch'){const seconds=Number(args[0]??30);invariant(Number.isFinite(seconds)&&seconds>=1&&seconds<=300,'watch duration must be 1..300 seconds');let stopped=false;const stop=()=>{stopped=true;};process.once('SIGINT',stop);try{const end=Date.now()+seconds*1000;while(!stopped&&Date.now()<end){print({at:new Date().toISOString(),projects:projectOverview(store),workers:workers(store),needsHuman:store.decisions()});await delay(1000);}}finally{process.removeListener('SIGINT',stop);}}
@@ -98,7 +105,7 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     else if(command==='recover')print({quarantined:store.recover(),resources:store.resources()});
     else if(command==='recover-jobs') {need(1);print({released:reconcileJobs(store,resolve(args[0])),resources:store.resources()});}
     else if(command==='cleanup') {need(1);store.finishCleanup(args[0]);print(store.task(args[0]));}
-    else if(command==='github-sync') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy};const box=new GitHubOutbox(store,config.policy,new GhTransport(config.policy));await box.flush();print(store.db.prepare('SELECT id,state,error FROM outbox').all());}
+    else if(command==='github-sync') {need(1);const config=JSON.parse(readFileSync(args[0],'utf8')) as {policy:GitHubPolicy;account?:string};invariant(!process.env.UAH_HOME||config.account,'new CLI environment requires an explicit GitHub account profile');if(config.account)await withGitHubProfile(config.account,config.policy,transport=>new GitHubOutbox(store,config.policy,transport).flush());else await new GitHubOutbox(store,config.policy,new GhTransport(config.policy)).flush();print(store.db.prepare('SELECT id,state,error FROM outbox').all());}
     else if(command==='run'||command==='demo'||command==='run-ssh') {
       if(command==='demo') {const id='demo-'+Date.now();const root=mkdtempSync(resolve(state,'demo-'));store.project(id,root,2);for(let i=1;i<=3;i++)store.add({id:id+'-'+i,project:id,issue:'mock:'+id+'/'+i,prompt:'isolated mock relay',dependencies:i===3?[id+'-1']:[]});}
       let box:GitHubOutbox|undefined, sync:((task:import('./types.js').Task)=>void)|undefined;

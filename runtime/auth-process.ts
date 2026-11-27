@@ -6,12 +6,12 @@ import {randomUUID} from 'node:crypto';
 import {invariant} from './types.js';
 export class UnverifiedAccountCleanup extends Error {readonly preserveAccountLock=true;}
 /** Native auth output goes only to the user's TTY or bounded memory, never an output file. */
-export async function runAuthProcess(command:string,args:readonly string[],options:{cwd:string;env:NodeJS.ProcessEnv;proofRoot:string;interactive?:boolean;timeoutMs:number;maxBytes:number;signal?:AbortSignal}){
+export async function runAuthProcess(command:string,args:readonly string[],options:{cwd:string;env:NodeJS.ProcessEnv;proofRoot:string;interactive?:boolean;stdin?:string;timeoutMs:number;maxBytes:number;signal?:AbortSignal}){
  invariant(process.platform!=='win32','new native auth supervisor is POSIX-only');
- invariant(options.timeoutMs>0&&options.timeoutMs<=300000&&options.maxBytes>0&&options.maxBytes<=1048576,'invalid auth process bounds');
+ invariant(options.timeoutMs>0&&options.timeoutMs<=300000&&options.maxBytes>0&&options.maxBytes<=4194304,'invalid auth process bounds');
  mkdirSync(options.proofRoot,{recursive:true,mode:0o700});const directory=mkdtempSync(join(options.proofRoot,'auth-')),token=randomUUID();writeFileSync(join(directory,'.uah-owner'),token,{flag:'wx',mode:0o600});
  return new Promise<{exitCode:number;stdout:string;stderr:string;allExited:true;reason:string}>((done,reject)=>{
-  const child=fork(fileURLToPath(new URL('./auth-supervisor.js',import.meta.url)),[],{cwd:options.cwd,env:options.env,detached:true,stdio:options.interactive?['inherit','inherit','inherit','ipc']:['ignore','pipe','pipe','ipc']});
+  const child=fork(fileURLToPath(new URL('./auth-supervisor.js',import.meta.url)),[],{cwd:options.cwd,env:options.env,detached:true,stdio:options.interactive?['inherit','inherit','inherit','ipc']:['pipe','pipe','pipe','ipc']});
   let stdout='',stderr='',bytes=0,settled=false;
   const cancel=()=>{if(child.connected)child.send({type:'cancel'});};
   const cleanup=()=>{clearTimeout(timer);options.signal?.removeEventListener('abort',cancel);process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);};
@@ -19,6 +19,7 @@ export async function runAuthProcess(command:string,args:readonly string[],optio
   const timer=setTimeout(()=>{cancel();fail();},options.timeoutMs+10000);
   const collect=(kind:'stdout'|'stderr',data:Buffer)=>{const take=Math.max(0,options.maxBytes-bytes);bytes+=data.length;if(kind==='stdout')stdout+=data.subarray(0,take).toString();else stderr+=data.subarray(0,take).toString();if(bytes>options.maxBytes)cancel();};
   child.stdout?.on('data',data=>collect('stdout',data));child.stderr?.on('data',data=>collect('stderr',data));
+  child.stdin?.on('error',()=>{});child.stdin?.end(options.stdin??'');
   options.signal?.addEventListener('abort',cancel,{once:true});process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
   child.once('error',fail);child.once('close',()=>{
    if(settled)return;const file=join(directory,'result.json');if(!existsSync(file)){fail();return;}

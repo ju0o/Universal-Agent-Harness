@@ -279,7 +279,7 @@ export function profileEnvironment(profile: Pick<AccountProfile, 'provider' | 'h
     XDG_STATE_HOME: path.join(home, 'state'), XDG_CACHE_HOME: path.join(home, 'cache'),
   });
   if (profile.provider === 'codex') env.CODEX_HOME = path.join(home, 'codex');
-  if (profile.provider === 'claude') Object.assign(env, { CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' });
+  if (profile.provider === 'claude') Object.assign(env, { CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', DISABLE_AUTOUPDATER:'1' });
   if (profile.provider === 'opencode') Object.assign(env, {
     OPENCODE_CONFIG_DIR: path.join(home, 'config', 'opencode'), OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_PROJECT_CONFIG: '1', OPENCODE_PURE: '1',
   });
@@ -608,6 +608,10 @@ export class AccountManager {
       const profile = this.profile(registry, profileId), login = action === 'login';
       const env = { ...profileEnvironment(profile, inherited) };
       if (login) delete env.GH_PROMPT_DISABLED;
+      if (login && process.platform==='linux' && existsSync('/usr/bin/wslview') && /^\/run\/WSL\/[0-9]+_interop$/.test(inherited.WSL_INTEROP??'')) {
+        env.BROWSER='/usr/bin/wslview';env.WSL_INTEROP=inherited.WSL_INTEROP!;
+        if(inherited.WSL_DISTRO_NAME)env.WSL_DISTRO_NAME=inherited.WSL_DISTRO_NAME;
+      }
       let command: string = profile.provider, args: string[], evidence: AuthCommandPlan['evidence'] = 'local-cli';
       if (profile.provider === 'codex') args = [...providerAccountArguments(profile.provider), 'login', ...(login ? ['--device-auth'] : ['status'])];
       else if (profile.provider === 'claude') args = ['auth', login ? 'login' : 'status', ...(login ? ['--claudeai'] : ['--json'])];
