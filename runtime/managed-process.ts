@@ -5,6 +5,7 @@ import { join, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { invariant } from './types.js';
 import type { Store } from './store.js';
+import {runPosixManaged} from './posix-managed.js';
 
 export interface ManagedResult {token:string;pid:number;exitCode:number;reason:string;allExited:boolean;remaining:number;error?:string;stdout:string;stderr:string;directory:string;cpuMs?:number|null;peakJobCommittedBytes?:number|null;wallMs?:number|null;totalProcesses?:number|null}
 export interface ManagedOptions {cwd:string;controlRoot:string;env?:NodeJS.ProcessEnv;stdin?:string;timeoutMs?:number;maxBytes?:number;signal?:AbortSignal;store?:Store;taskId?:string}
@@ -15,7 +16,7 @@ export function executablePath(name:string) {
   invariant(path,'native executable not found');return realpathSync(path);
 }
 export async function runManaged(command:string,args:string[],options:ManagedOptions):Promise<ManagedResult> {
-  invariant(process.platform==='win32','managed containment currently verified only on Windows');
+  if(process.platform!=='win32')return runPosixManaged(command,args,options);
   invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=300_000,'invalid execution deadline');
   mkdirSync(options.controlRoot,{recursive:true});
   const directory=mkdtempSync(join(realpathSync(options.controlRoot),'job-')),token=randomUUID();

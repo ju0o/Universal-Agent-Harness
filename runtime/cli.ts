@@ -12,13 +12,20 @@ import { reconcileJobs } from './managed-process.js';
 import {workers,projectOverview,projectTree,workerLogs} from './inspection.js';
 import {runIsolated} from './isolated-run.js';
 import {deliveryStatus} from './delivery.js';
+import {environmentCommand,environmentRoot} from './environment-cli.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
 const need=(n:number)=>invariant(args.length>=n,'missing arguments; run help');
 async function main() {
+  if(await environmentCommand(command,args,print))return;
   if(command==='help') {console.log(`Universal Agent Harness (isolated review build)
 Usage: node dist/runtime/cli.js <command> [...arguments]
+  accounts [list|add|select|model|default|check|login] ...  host-local profiles
+  hosts [add FILE|check]           registered local/SSH hosts and resources
+  tmux [create FILE|close ID]      dedicated owned terminal sessions
+  attach <uah-session-id>         foreground terminal or read-only log view
+  agents|inbox|open               aliases for workers|decisions|board
 Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLite over a network.
   project-add <id> <root> [slots] [priority] [board-url]
   task-add <JSON-file>             structured task + dependencies + budget
@@ -53,7 +60,7 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     const runner=new ProcessRunner();
     print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
   }
-  const state=resolve(process.env.UAH_STATE??'.harness');mkdirSync(state,{recursive:true});
+  const state=resolve(process.env.UAH_STATE??(process.env.UAH_HOME?resolve(environmentRoot(),'state'):'.harness'));mkdirSync(state,{recursive:true});
   const store=new Store(resolve(state,'state.db'));
   try {
     if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
@@ -61,17 +68,17 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     else if(command==='status') print({projects:store.projects(),tasks:store.tasks(args[0]),needsHuman:store.decisions()});
     else if(command==='projects')print(projectOverview(store));
     else if(command==='delivery')print(args[0]?deliveryStatus(store,args[0]):store.tasks().map(t=>deliveryStatus(store,t.id)));
-    else if(command==='workers')print(workers(store,args[0],args[1]));
+    else if(command==='workers'||command==='agents')print(workers(store,args[0],args[1]));
     else if(command==='tree'){need(1);print(projectTree(store,args[0]));}
     else if(command==='session'){need(1);print(workers(store,undefined,args[0]));}
     else if(command==='worker-logs'){need(1);print(workerLogs(store,args[0],Number(args[1]??20)));}
     else if(command==='run-isolated'){need(1);print(await runIsolated(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
     else if(command==='logs')print(store.logs(args[0]));
-    else if(command==='board') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
+    else if(command==='board'||command==='open') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
     else if(['pause','resume','cancel'].includes(command)) {need(1);store.control(args[0],command as 'pause'|'resume'|'cancel');print(store.task(args[0]));}
     else if(command==='project-pause'||command==='project-resume') {need(1);store.pauseProject(args[0],command==='project-pause');print(store.projects());}
-    else if(command==='decisions')print(store.decisions());
+    else if(command==='decisions'||command==='inbox')print(store.decisions());
     else if(command==='decide') {need(3);store.decide(args[0],args[1],args[2]);print({recorded:true});}
     else if(command==='recover')print({quarantined:store.recover(),resources:store.resources()});
     else if(command==='recover-jobs') {need(1);print({released:reconcileJobs(store,resolve(args[0])),resources:store.resources()});}
