@@ -255,7 +255,10 @@ test('remote controller Executor: unverified cleanup is recorded but cannot beco
 
 test('remote controller Executor: cancellation asks for cleanup and records an aborted receipt', async t => {
   const f = fixture(t); let saved: RemoteReceipt | undefined; const abort = new AbortController();
-  const executor = createRemoteExecutor({ ...f.transport('wait'), bind: () => f.assignment, onReceipt: r => { saved = r; } });
+  // This verifies the production cancellation/receipt contract. Use its default
+  // grace: the fixture's accelerated 1s bound can expire during real durable fsync.
+  // Separate disconnect tests still assert their explicit short deadline.
+  const executor = createRemoteExecutor({ ...f.transport('wait'), disconnectGraceMs: undefined, bind: () => f.assignment, onReceipt: r => { saved = r; } });
   const rejected = assert.rejects(executor(f.task, abort.signal), /not verified/);
   await waitForFile(join(f.workspace, 'runs.log')); abort.abort();
   await rejected;
