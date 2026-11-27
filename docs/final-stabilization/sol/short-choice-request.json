@@ -1,0 +1,16 @@
+{
+  "kind": "ACTUAL_GITHUB_REQUEST_WITH_MOCK_PENDING_TASK",
+  "at": "2026-11-27T11:48:58.847Z",
+  "db": "C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-sol-20261127\\.qa\\sol-short-choice-20261127-4d071803\\state.db",
+  "taskId": "sol-short-choice",
+  "requestId": "090cbdc1-f9b9-48f2-961f-75e838789dda",
+  "requestCommentId": 7217507147,
+  "requestUrl": "https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7217507147",
+  "choices": [
+    "파랑",
+    "초록"
+  ],
+  "allowedUserId": 209601732,
+  "taskState": "waiting_human",
+  "modelCalls": 0
+}

@@ -1,0 +1,47 @@
+TAP version 13
+# (node:43112) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: missing or unavailable first Issue request preserves it and imports independent second Issue
+not ok 1 - missing or unavailable first Issue request preserves it and imports independent second Issue
+  ---
+  duration_ms: 29.6879
+  type: 'test'
+  location: 'C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-sol-20261127\\dist\\evals\\github-decisions-old.test.js:69:1'
+  failureType: 'testCodeFailure'
+  error: 'bound request comment missing or mismatched'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    invariant (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/types.js:3:15)
+    importGitHubDecisions (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/github-decisions-old.js:15:9)
+    async TestContext.<anonymous> (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/evals/github-decisions-old.test.js:77:19)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: same Issue two bound pending decisions do not make a later plain reply unique within one import
+not ok 2 - same Issue two bound pending decisions do not make a later plain reply unique within one import
+  ---
+  duration_ms: 24.5771
+  type: 'test'
+  location: 'C:\\Users\\user\\orca\\workspaces\\Universal-Agent-Harness\\uah-final-sol-20261127\\dist\\evals\\github-decisions-old.test.js:87:1'
+  failureType: 'testCodeFailure'
+  error: 'task not waiting'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    invariant (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/types.js:3:15)
+    file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/store.js:205:13
+    Store.tx (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/store.js:32:19)
+    Store.decide (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/store.js:200:14)
+    importGitHubDecisions (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/runtime/github-decisions-old.js:28:15)
+    async TestContext.<anonymous> (file:///C:/Users/user/orca/workspaces/Universal-Agent-Harness/uah-final-sol-20261127/dist/evals/github-decisions-old.test.js:93:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.2512

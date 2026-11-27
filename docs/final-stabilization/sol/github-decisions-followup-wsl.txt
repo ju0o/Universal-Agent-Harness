@@ -1,0 +1,60 @@
+TAP version 13
+# (node:587) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GitHub reply exact binding imports once without raising budget/attempts
+ok 1 - GitHub reply exact binding imports once without raising budget/attempts
+  ---
+  duration_ms: 1666.539944
+  type: 'test'
+  ...
+# Subtest: GitHub bot, other user, old comment and prose instruction cannot answer
+ok 2 - GitHub bot, other user, old comment and prose instruction cannot answer
+  ---
+  duration_ms: 1761.029347
+  type: 'test'
+  ...
+# Subtest: conflicting actual choices remain pending and wrong Issue is refused
+ok 3 - conflicting actual choices remain pending and wrong Issue is refused
+  ---
+  duration_ms: 2386.497419
+  type: 'test'
+  ...
+# Subtest: one pending Issue decision accepts a plain human choice without an ID
+ok 4 - one pending Issue decision accepts a plain human choice without an ID
+  ---
+  duration_ms: 1593.922507
+  type: 'test'
+  ...
+# Subtest: duplicate pending decisions on one Issue refuse ambiguous plain choices
+ok 5 - duplicate pending decisions on one Issue refuse ambiguous plain choices
+  ---
+  duration_ms: 2568.246036
+  type: 'test'
+  ...
+# Subtest: missing or changed source request comment cannot bind a reply
+ok 6 - missing or changed source request comment cannot bind a reply
+  ---
+  duration_ms: 1536.559432
+  type: 'test'
+  ...
+# Subtest: missing or unavailable first Issue request preserves it and imports independent second Issue
+ok 7 - missing or unavailable first Issue request preserves it and imports independent second Issue
+  ---
+  duration_ms: 6308.453028
+  type: 'test'
+  ...
+# Subtest: same Issue two bound pending decisions do not make a later plain reply unique within one import
+ok 8 - same Issue two bound pending decisions do not make a later plain reply unique within one import
+  ---
+  duration_ms: 2999.186254
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20896.960474

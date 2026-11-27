@@ -1,0 +1,88 @@
+{
+  "kind": "ACTUAL_GITHUB_PROJECT6_API",
+  "at": "2026-11-27T11:46:56.491Z",
+  "project": "PVT_kwHODH5ExM4Btah1",
+  "title": "UAH Integration Test 2026-11-27",
+  "public": false,
+  "added": [],
+  "verified": [
+    {
+      "number": 1,
+      "content": "I_kwDOV9lF-88AAAABjAyS0g",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMG8",
+      "wbs": "UAH-CLI",
+      "status": "진행 중",
+      "wbsActual": "UAH-CLI"
+    },
+    {
+      "number": 2,
+      "content": "I_kwDOV9lF-88AAAABjAy9mw",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMIw",
+      "wbs": "LIVE-01",
+      "status": "진행 중",
+      "wbsActual": "LIVE-01"
+    },
+    {
+      "number": 3,
+      "content": "I_kwDOV9lF-88AAAABjAy_0A",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMKg",
+      "wbs": "LIVE-02",
+      "status": "진행 중",
+      "wbsActual": "LIVE-02"
+    },
+    {
+      "number": 4,
+      "content": "I_kwDOV9lF-88AAAABjAzB_w",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMMo",
+      "wbs": "LIVE-03",
+      "status": "진행 중",
+      "wbsActual": "LIVE-03"
+    },
+    {
+      "number": 5,
+      "content": "I_kwDOV9lF-88AAAABjAzEEA",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMO4",
+      "wbs": "LIVE-04",
+      "status": "진행 중",
+      "wbsActual": "LIVE-04"
+    },
+    {
+      "number": 6,
+      "content": "I_kwDOV9lF-88AAAABjAzF5g",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMQ4",
+      "wbs": "LIVE-05",
+      "status": "진행 중",
+      "wbsActual": "LIVE-05"
+    },
+    {
+      "number": 7,
+      "content": "I_kwDOV9lF-88AAAABjAzHtg",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMTI",
+      "wbs": "LIVE-06",
+      "status": "진행 중",
+      "wbsActual": "LIVE-06"
+    },
+    {
+      "number": 8,
+      "content": "I_kwDOV9lF-88AAAABjAzKUg",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMVc",
+      "wbs": "LIVE-07",
+      "status": "진행 중",
+      "wbsActual": "LIVE-07"
+    },
+    {
+      "number": 9,
+      "content": "I_kwDOV9lF-88AAAABjAzM_Q",
+      "item": "PVTI_lAHODH5ExM4Btah1zhMYMXY",
+      "wbs": "LIVE-08",
+      "status": "진행 중",
+      "wbsActual": "LIVE-08"
+    }
+  ],
+  "existingTestIssues": [
+    1,
+    2,
+    3
+  ],
+  "operatingProjectTouched": false
+}
