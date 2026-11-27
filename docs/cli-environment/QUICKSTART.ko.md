@@ -33,6 +33,8 @@ harness accounts list
 
 `harness task PROJECT codex "app.cjs의 sum을 덧셈으로 고치고 검증해줘"`는 명시적인 작업 등록입니다. 일반 채팅을 실행으로 간주하지 않습니다. 이어 `harness start APPROVED_TEST_CONFIG.json`이 새 테스트 환경의 실제 Agent를 실행합니다. `harness run`과 `harness demo`는 **Mock**입니다. 등록한 로컬 작업이 GitHub Issue로 자동 게시되지는 않습니다.
 
+격리 검증 실행은 서로 다른 DB를 사용합니다. 검증 기록에 나온 경로를 `harness --db /절대경로/controller.db projects`처럼 지정하면 해당 실행의 프로젝트를 볼 수 있습니다. 같은 앞부분에 `agents`, `status`, `inbox`, `logs`를 붙여 이동합니다. 존재하지 않는 DB 경로는 새 빈 작업 목록으로 바꾸지 않고 오류로 알립니다.
+
 계정 변경은 다음 실행부터 적용합니다. 기존 세션을 다른 계정에 옮기지 않습니다. 같은 계정의 로그인과 실행이 겹치면 차단합니다. 프로필 잠금이 남았다면 나이/PID만 보고 지우지 말고 소유 프로세스의 종료 증거부터 확인합니다.
 
 ## 터미널과 원격 컴퓨터

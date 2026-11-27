@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
-import { mkdirSync, readFileSync, mkdtempSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { mkdirSync, readFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { Store } from './store.js';
 import { Controller, mockExecutor } from './controller.js';
 import { invariant } from './types.js';
@@ -20,13 +20,16 @@ import {randomUUID} from 'node:crypto';
 import {TmuxSessionManager} from './tmux.js';
 import {withGitHubProfile} from './profile-github.js';
 
-const args=process.argv.slice(2), command=args.shift()??'help';
+const args=process.argv.slice(2);
+let explicitDb:string|undefined;
+if(args[0]==='--db'){args.shift();const file=args.shift();invariant(file,'--db needs an existing Controller database');explicitDb=resolve(file);invariant(existsSync(explicitDb),'Controller database does not exist; no empty database created');}
+const command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
 const need=(n:number)=>invariant(args.length>=n,'missing arguments; run help');
 async function main() {
   if(await environmentCommand(command,args,print))return;
   if(command==='help') {console.log(`Universal Agent Harness (isolated review build)
-Usage: node dist/runtime/cli.js <command> [...arguments]
+Usage: harness [--db EXISTING_CONTROLLER_DB] <command> [...arguments]
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
   start <config.json>              real POSIX agents in owned synthetic test workspaces
   run-hosts <config.json>          central leases, host slots, remote execution receipts
@@ -74,8 +77,8 @@ Native session resume uses explicit resumeSessions and the original account; tas
     const runner=new ProcessRunner();
     print(await Promise.all(['node','git','gh','codex','claude','opencode'].map(async p=>{try {const r=await runner.run(resolveExecutable(p),['--version'],{cwd:process.cwd(),timeoutMs:10_000});return {provider:p,code:r.code,version:r.stdout.trim(),timedOut:r.timedOut};}catch(e){return {provider:p,error:String(e),hint:p==='opencode'?'Windows npm shim requires native .exe path':undefined};}})));return;
   }
-  const state=resolve(process.env.UAH_STATE??(process.env.UAH_HOME?resolve(environmentRoot(),'state'):'.harness'));mkdirSync(state,{recursive:true});
-  const store=new Store(resolve(state,'state.db'));
+  const state=explicitDb?dirname(explicitDb):resolve(process.env.UAH_STATE??(process.env.UAH_HOME?resolve(environmentRoot(),'state'):'.harness'));mkdirSync(state,{recursive:true});
+  const store=new Store(explicitDb??resolve(state,'state.db'));
   try {
     if(command==='project-add') {need(2);store.project(args[0],args[1],Number(args[2]??1),Number(args[3]??0),args[4]);print({registered:args[0]});}
     else if(command==='task'){need(3);const id='task-'+randomUUID();store.add({id,project:args[0],issue:'mock:local/'+id,provider:args[1] as import('./types.js').Provider,prompt:args.slice(2).join(' ')});print({id,execution:'queued; start explicitly',githubIssueCreated:false});}
