@@ -1,5 +1,11 @@
 # Universal Agent Harness — 독립 검토 단계
 
+## 현재 작업 승인 — 최종 안정화 (2026-11-27)
+
+사용자의 최신 지시에 따라 `e4ab42e43adb73670b7dbef97ddcd338d89303ae`를 보존하고 신규 기능/아키텍처 확장 없이 안정화한다. `ju0o/Universal-Agent-Harness`의 비공개 `review/*` 기준·통합 브랜치와 이번 Orca 작업자의 `ju0o/uah-final-*` 개발 브랜치 push, 기존 Issue #1~#9 갱신, 관련 Bug Issue 및 Draft PR 등록은 승인되었다. 기존 테스트 저장소/Project 6의 승인된 합성 검증도 유지한다. 운영 보드·프로젝트 변경, main push/병합, 배포, Actions 실행은 금지한다. 아래 이전 단계의 push 제한보다 이 최신 승인이 우선한다.
+
+작업 범위와 소유권은 `docs/final-stabilization/HANDOFF.md`를 따른다. 실제 WSL 4개 실패를 timeout 확대·SKIP·내구성 약화로 숨기지 않는다. 각 작업자는 자기 Worktree와 명시적 소유 파일만 수정한다. 기존 보존 파일/캐시/검토 Worktree를 유지한다.
+
 최신 승인 범위(2026-11-27): 별도 `UAH-Ubuntu-24.04`와 ASUS/Mac 테스트 CLI 도구·Worker 설치는 허용된다. 기존 Windows/Orca 전역 환경과 운영 프로젝트는 유지한다. 상세 현황은 `docs/cli-environment/REPORT.md`와 `WBS.md`에 있다. 원격 push는 별도 사용자 승인 전 금지하며, 원격 SSH Git bundle 전달은 테스트 동기화로 승인되었다. 기존 70개 검사를 유지하고 실제/Mock/platform skip을 구분한다. 아래 이전 단계의 설치 제한을 이번 신규 테스트 환경 설치 승인까지 확대 해석하지 않는다.
 
 MainPC에서는 `C:\Users\user\AGENTS.md`를 사용자 정책의 정본으로 읽는다. 플랫폼 지침과 사용자의 현재 작업 범위가 우선한다.
