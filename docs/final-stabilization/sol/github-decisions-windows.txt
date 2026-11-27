@@ -1,0 +1,48 @@
+TAP version 13
+# (node:25504) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GitHub reply exact binding imports once without raising budget/attempts
+ok 1 - GitHub reply exact binding imports once without raising budget/attempts
+  ---
+  duration_ms: 26.1021
+  type: 'test'
+  ...
+# Subtest: GitHub bot, other user, old comment and prose instruction cannot answer
+ok 2 - GitHub bot, other user, old comment and prose instruction cannot answer
+  ---
+  duration_ms: 19.8891
+  type: 'test'
+  ...
+# Subtest: conflicting actual choices remain pending and wrong Issue is refused
+ok 3 - conflicting actual choices remain pending and wrong Issue is refused
+  ---
+  duration_ms: 20.4343
+  type: 'test'
+  ...
+# Subtest: one pending Issue decision accepts a plain human choice without an ID
+ok 4 - one pending Issue decision accepts a plain human choice without an ID
+  ---
+  duration_ms: 21.3283
+  type: 'test'
+  ...
+# Subtest: duplicate pending decisions on one Issue refuse ambiguous plain choices
+ok 5 - duplicate pending decisions on one Issue refuse ambiguous plain choices
+  ---
+  duration_ms: 21.7093
+  type: 'test'
+  ...
+# Subtest: missing or changed source request comment cannot bind a reply
+ok 6 - missing or changed source request comment cannot bind a reply
+  ---
+  duration_ms: 20.765
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 235.5546

@@ -1,0 +1,17 @@
+{
+  "kind": "ACTUAL_GITHUB_SHORT_REPLY_TO_MOCK_CONTROLLER",
+  "status": "WAITING_USER",
+  "at": "2026-11-27T12:04:35.694Z",
+  "requestUrl": "https://github.com/ju0o/uah-integration-test-20261127/issues/2#issuecomment-7217507147",
+  "beforeState": "waiting_human",
+  "afterState": "waiting_human",
+  "attemptBefore": 1,
+  "attemptAfterFirst": 1,
+  "attemptAfterRestart": 1,
+  "imports": [],
+  "duplicateImportCount": 0,
+  "plainShortReply": false,
+  "selected": null,
+  "ownedResources": 0,
+  "modelCalls": 0
+}

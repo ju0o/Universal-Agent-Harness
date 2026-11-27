@@ -1,0 +1,34 @@
+{
+  "kind": "HOST_LOCAL_AUTH_STATUS_WITHOUT_MODEL_CALLS",
+  "release": "e4ab42e43adb73670b7dbef97ddcd338d89303ae",
+  "firstCheckCorrection": "The first noninteractive SSH accounts check omitted each host's env.sh, so Claude command was not on PATH and AccountManager correctly recorded unknown. The first Mac gh auth status queried the existing global default profile, not the Harness profile; no global setting was changed.",
+  "asus": {
+    "env": "/home/skkse12/.local/share/uah/env.sh",
+    "claudeVersion": "2.1.318",
+    "claudeNativeCommand": "CLAUDE_CONFIG_DIR=<dedicated claude-personal/claude> claude auth status --json",
+    "claudeNativeExit": 1,
+    "claudeNativeSanitized": {"loggedIn": false, "authMethod": "none", "configDirectoryMatch": true},
+    "accountManagerCheckAfterEnv": "unauthenticated",
+    "opencodeProfileCheck": "unknown",
+    "opencodeVersion": "2.4.2",
+    "opencodeAdapter": "unsupported v1 adapter; not called",
+    "existingHostGhAccount": "ju0o",
+    "gitHubBaselineLsRemote": "e4ab42e43adb73670b7dbef97ddcd338d89303ae"
+  },
+  "mac": {
+    "env": "/Users/codeit/.local/share/uah/env.sh",
+    "claudeVersion": "2.1.331",
+    "claudeNativeCommand": "CLAUDE_CONFIG_DIR=<dedicated claude-personal/claude> claude auth status --json",
+    "claudeNativeExit": 1,
+    "claudeNativeSanitized": {"loggedIn": false, "authMethod": "none", "configDirectoryMatch": true},
+    "accountManagerCheckAfterEnv": "unauthenticated",
+    "opencodeProfileCheck": "unknown",
+    "githubProfile": "github-personal",
+    "githubProfileHome": "/Users/codeit/.local/share/uah/accounts/profiles/github/github-personal",
+    "githubProfileCheck": "unknown / no authenticated identity",
+    "globalGhInitialObservation": "existing default credential invalid; never used for Harness push and not modified"
+  },
+  "loginOrModelRetry": false,
+  "credentialCopy": false,
+  "globalConfigWrite": false
+}

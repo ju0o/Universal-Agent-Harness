@@ -9,6 +9,8 @@ export async function importGitHubDecisions(store:Store,transport:{issueComments
   const d=store.decisions().find(d=>d.id===b.decisionId);if(!d)continue;
   const task=store.task(String(d.task));invariant(task.issue===`https://github.com/${b.repo.toLowerCase()}/issues/${b.issue}`,'decision/Issue mismatch');
   const choices=JSON.parse(String(d.payload)).options as string[],comments=await transport.issueComments(b.repo,b.issue);invariant(comments.length<=1000,'too many comments');
+  const request=(comments as Comment[]).find(c=>c.id===b.requestCommentId);
+  invariant(request?.created_at===b.requestedAt&&request.html_url===`https://github.com/${b.repo}/issues/${b.issue}#issuecomment-${b.requestCommentId}`,'bound request comment missing or mismatched');
   // Plain choice is sufficient only when this Issue has exactly one pending decision,
   // including decisions not listed in the caller's bindings. No natural-language guessing.
   const unique=store.decisions().filter(row=>store.task(String(row.task)).issue===task.issue).length===1;

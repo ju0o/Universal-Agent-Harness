@@ -1,0 +1,40 @@
+{
+  "kind": "ACTUAL_REMOTE_PUSH_AND_BUNDLE_SEPARATED",
+  "baseline": "e4ab42e43adb73670b7dbef97ddcd338d89303ae",
+  "priorAIProof": "docs/tmux-panels/remote-commit-return.json",
+  "modelCalls": 0,
+  "asus": {
+    "originalAIFileSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+    "originalDirtyPreserved": true,
+    "commit": "e8602a66d93483da8305a6891ee5c82eacd350b9",
+    "ref": "review/remote-asus-20261127-4d071803",
+    "remotePush": "PASS",
+    "remoteLsRemoteSha": "e8602a66d93483da8305a6891ee5c82eacd350b9",
+    "changedPath": "evals/fixtures/sol-remote-asus-app.cjs"
+  },
+  "mac": {
+    "originalAIFileSha256": "35828d4e745d14c5f0c8220524e658a852d099108cf32c276d04a6e2a24a02e3",
+    "originalDirtyPreserved": true,
+    "commit": "42ff0436869506d935f670f2bcca4b939473b620",
+    "ref": "review/remote-mac-20261127-4d071803",
+    "remotePush": "BLOCKED_AUTH",
+    "bundle": "/home/uah/.local/share/uah/tests/sol-mac-return-4d071803.bundle",
+    "changedPath": "evals/fixtures/sol-remote-mac-app.cjs"
+  },
+  "central": {
+    "environment": "UAH-Ubuntu-24.04 /home/uah/.local/share/uah/tests/sol-central-4d071803-r4/repo",
+    "asusFetchSha": "e8602a66d93483da8305a6891ee5c82eacd350b9",
+    "macBundleFetchSha": "42ff0436869506d935f670f2bcca4b939473b620",
+    "integrationSha": "3d93362ccfbf9286c8af4cdde344b84a621ca0f3",
+    "clean": true,
+    "fixtureChecks": "PASS",
+    "npmCi": "PASS",
+    "build": "PASS",
+    "targetedTests": "33 PASS, 0 FAIL, 0 SKIP",
+    "rawBuild": "central-build.txt",
+    "rawTests": "central-targeted-tests.txt"
+  },
+  "operatingMerge": false,
+  "mainPush": false,
+  "actionsRun": false
+}
