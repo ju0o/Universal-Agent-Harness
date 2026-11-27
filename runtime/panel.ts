@@ -7,7 +7,7 @@ import {TmuxSessionManager} from './tmux.js';
 import {invariant} from './types.js';
 import {inspectHost,registeredHosts} from './host-inspector.js';
 
-export type View='agents'|'graph'|'relay'|'cleanup'|'inbox'|'logs'|'access'|'hosts';
+export type View='agents'|'projects'|'graph'|'relay'|'cleanup'|'inbox'|'logs'|'access'|'hosts';
 export interface PanelState {view:View;project:number;selected:number;expanded:Set<string>;graphKind:GraphKind;graphMode:GraphMode;note:string;host:string;page:number}
 export function initialPanelState():PanelState{return {view:'agents',project:0,selected:0,expanded:new Set(),graphKind:'workflow',graphMode:'live',note:'Read-only; Controller keeps running when this pane closes',host:'all',page:0};}
 export function panelRows(s:InspectorSnapshot,state:PanelState){
@@ -20,6 +20,10 @@ export function panelRows(s:InspectorSnapshot,state:PanelState){
 }
 export function selectedPanel(s:InspectorSnapshot,state:PanelState){const rows=panelRows(s,state);state.selected=Math.min(Math.max(0,state.selected),Math.max(0,rows.length-1));const selected=rows[state.selected],run=s.runs.find(r=>r.id===selected?.id),task=s.tasks.find(t=>t.id===(run?.task??selected?.id));return {rows,selected,run,task};}
 export function panelKey(state:PanelState,key:string,s:InspectorSnapshot){
+ if(key==='P'){state.view=state.view==='projects'?'agents':'projects';state.page=0;return;}
+ if(state.view==='projects'&&['j','down','k','up','return'].includes(key)){
+  if(key==='return'){state.view='agents';state.selected=0;}else state.project=(state.project+(['j','down'].includes(key)?1:-1)+Math.max(1,s.projects.length))%Math.max(1,s.projects.length);return;
+ }
  const selected=selectedPanel(s,state);
  if(key==='tab'){state.project=(state.project+1)%Math.max(1,s.projects.length);state.selected=0;state.page=0;}
  else if(key==='n')state.page++;else if(key==='b')state.page=Math.max(0,state.page-1);
@@ -34,8 +38,9 @@ export function panelKey(state:PanelState,key:string,s:InspectorSnapshot){
 function clipped(value:string,width:number){let out='',n=0;for(const ch of safeText(value,4096)){const w=(ch.codePointAt(0)??0)>=0x1100?2:1;if(n+w>width)break;out+=ch;n+=w;}return out;}
 export function renderPanel(s:InspectorSnapshot,state:PanelState,columns=80,rows=30,extra:string[]=[]){
  const {rows:tree,run,task}=selectedPanel(s,state),project=s.projects[state.project%s.projects.length];
- const lines=[`UAH / ${state.view.toUpperCase()}   READ ONLY`,`Project: ${project?.id??'(none)'}  Host: ${state.host}`,`DB events <= ${s.events.at(-1)?.id??0}  query ${s.queryMs.toFixed(1)}ms${s.truncated?' [TRUNCATED]':''}`,'a Agents  g Graph  r Relay  c Cleanup  i Inbox','Tab project | j/k select | Enter expand','1/2/3 graph | p/v/h plan/live/history','l logs | o access | H hosts | x filter | f refresh | q close','-'.repeat(Math.max(1,columns-1))];
- if(state.view==='agents'){
+ const lines=[`UAH / ${state.view.toUpperCase()}   READ ONLY`,`Project: ${project?.id??'(none)'} (${state.project+1}/${s.projects.length}) Host: ${state.host}`,`DB events <= ${s.events.at(-1)?.id??0}  query ${s.queryMs.toFixed(1)}ms${s.truncated?' [TRUNCATED]':''}`,'a Agents  g Graph  r Relay  c Cleanup  i Inbox','P projects | Tab switch | j/k select | Enter expand','1/2/3 graph | p/v/h plan/live/history','l logs | o access | H hosts | x filter | f refresh | q close','-'.repeat(Math.max(1,columns-1))];
+ if(state.view==='projects')lines.push('j/k choose project; Enter opens agents',...s.projects.map((p,i)=>`${i===state.project?'*':' '} ${p.id} slots=${p.slots} priority=${p.priority} ${p.paused?'PAUSED':''} tasks=${s.tasks.filter(t=>t.project===p.id).length}`));
+ else if(state.view==='agents'){
   const offset=Math.max(0,state.selected-Math.floor((rows-15)/2));
   lines.push(...tree.slice(offset,offset+Math.max(3,rows-16)).map((r,i)=>(offset+i===state.selected?'* ':'  ')+r.text));
   if(run)lines.push(`Run: ${run.id}`,`${run.provider} / ${run.model} / ${run.account}`,`Host: ${run.host} | last: ${run.lastEvent}`,`Parent Task: ${run.task}; relay prev: ${run.previousId?.slice(0,8)??'none'}`);
@@ -45,7 +50,7 @@ export function renderPanel(s:InspectorSnapshot,state:PanelState,columns=80,rows
   lines.push(`${graph.kind} / ${graph.mode}`,`Source: ${graph.source}`,...graph.nodes.map(n=>`${n.label} [${n.state}]`),'-- edges --',...graph.edges.map(e=>`${e.from.slice(0,14)} -> ${e.to.slice(0,14)} (${e.relation})`));
  }else if(state.view==='relay'){
   const relays=s.relays.filter(r=>r.task===task?.id);lines.push(`Task ${task?.id??'select one'} / actual handoffs`,...relays.flatMap(r=>[`#${r.attempt} ${r.from} -> ${r.toRole} [${r.route}]`,`${r.runId.slice(0,8)} -> ${r.toRun?.slice(0,8)??'not assigned'}  ${r.outcome}`,`ACK=${r.controllerAck?'stored':'NO'} next=${r.nextStarted?'entered':'NOT OBSERVED'}`,`At ${r.sentAt?new Date(r.sentAt).toISOString():'unknown'}`,r.failure??r.summary]));
- }else if(state.view==='inbox')lines.push(...s.decisions.filter(d=>s.tasks.find(t=>t.id===d.task)?.project===project?.id).flatMap(d=>[`${d.task}: ${d.problem}`,`Decision ${d.id}`,d.options.join(' | '),'Use harness decide; this view never answers for you']));
+ }else if(state.view==='inbox'){const waiting=s.decisions.filter(d=>s.tasks.find(t=>t.id===d.task)?.project===project?.id);lines.push(...(waiting.length?waiting.flatMap(d=>[`${d.task}: ${d.problem}`,`Decision ${d.id}`,d.options.join(' | '),'Use harness decide, or an exact choice comment on a bound Issue']):['No pending human decisions in this project.']));}
  else lines.push(...extra);
  const capacity=Math.max(1,rows-10),content=lines.slice(8),pages=Math.max(1,Math.ceil(content.length/capacity));state.page=Math.min(state.page,pages-1);
  const body=state.view==='agents'?lines.slice(0,Math.max(1,rows-2)):[...lines.slice(0,8),...content.slice(state.page*capacity,(state.page+1)*capacity)];body.push('-'.repeat(Math.max(1,columns-1)),`n/b page ${state.page+1}/${pages} | ${state.note}`);
@@ -86,7 +91,7 @@ export async function runPanel(file:string,stateRoot:string){
  const schedule=()=>{timer=setTimeout(async()=>{await refresh();if(!closed)schedule();},5000);};
  await new Promise<void>(done=>{
   const close=()=>{if(closed)return;closed=true;abort.abort();clearTimeout(timer);process.stdin.removeListener('keypress',onKey);process.removeListener('SIGINT',close);process.removeListener('SIGTERM',close);process.removeListener('SIGHUP',close);process.stdout.removeListener('resize',resize);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\x1b[?25h\x1b[?1049l');done();};
-  const onKey=(_str:string,key:{name?:string;sequence?:string;ctrl?:boolean})=>{if(key.name==='q'||key.ctrl&&key.name==='c'){close();return;}panelKey(state,key.sequence==='H'?'H':key.name??'',snapshot);void refresh(key.name==='f');};
+  const onKey=(_str:string,key:{name?:string;sequence?:string;ctrl?:boolean})=>{if(key.name==='q'||key.ctrl&&key.name==='c'){close();return;}panelKey(state,['H','P'].includes(key.sequence??'')?key.sequence!:key.name??'',snapshot);void refresh(key.name==='f');};
   const resize=()=>{void refresh();};
   emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write('\x1b[?1049h\x1b[?25l');process.stdin.on('keypress',onKey);process.once('SIGINT',close);process.once('SIGTERM',close);process.once('SIGHUP',close);process.stdout.on('resize',resize);void refresh();schedule();
  });
