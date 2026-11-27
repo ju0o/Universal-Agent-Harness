@@ -1,9 +1,17 @@
 # Terra 최종 안정화 인계 — PARTIAL_FOR_REVIEW
 
-## 후속 사용자 시나리오 (진행 중)
+## 후속 사용자 시나리오 — 결과
 
 - 작업 `task_20c5778996db`, dispatch `ctx_7a87b327122e`. 같은 Terra Worktree와 브랜치에서 시작 HEAD `859fc1b62a114ce1474f8cff2eafac99fa0f6045`; 추적/스테이징/미추적 상태 깨끗함. 기존 ignored `.qa/`, `dist/`, `node_modules/`는 이 작업 이전 자료로 보존한다.
 - 소유 PTY attach/detach/재접속, 상태와 실행 매핑, Unicode/54열, PID 인스턴스 종료 및 충분한 지연·자원 표본을 재검증한다. 5초 폴링의 최소 안정화는 기존 단일 패널 안에서 수행하며 Host/30초 Cleanup 자원 캐시는 유지한다. 이 후속 작업은 Mock만 사용한다.
+- 기준 `859fc1b`의 [실제 54열 화면](pty-before/overview.txt)은 만료 실행의 접힌 Task를 `running`으로 보이고, [접근 안내](pty-before/access.txt)와 [긴 로그](pty-before/logs.txt)는 뒤가 잘렸다. 이전 PTY probe 두 번은 입력을 너무 빨리 보내 detach 확인에 실패했고 자체 소유 자식과 두 tmux 세션을 종료한 뒤 준비 시간을 두어 재실행했다. 사용자의 입력 장치는 건드리지 않았다.
+- 수정은 만료 lease를 `connection_unknown`으로 표시하고, 결합 문자와 한글 폭을 고려해 로그/접근 내용을 줄바꿈하며, 54열에 `l/o/f/q` 도움말을 보이게 한다. [최종 화면](pty-after/overview.txt), [로그](pty-after/logs.txt), [접근](pty-after/access.txt), [한글·결합 문자 Inbox](pty-after/inbox.txt), [완료](pty-after/done-run.txt), [사람 대기](pty-after/waiting-run.txt), [연결 불명](pty-after/unknown-tree.txt), [실제 tmux 프레임 cast](pty-after/terminal.cast)는 독립 소유 소켓의 합성 Mock 기록이다. 화면 캡처는 물리 스크린샷이 아니다.
+- 최종 기능 코드 `8c5b4c7612a0610023e411a42a66153ebfee6d96`을 별도 Linux clone에서 빌드하고 전용 PTY의 공개 attach 계획으로 두 차례 attach→`Ctrl+B d` detach를 실행했다. 같은 셸 PID/시작 인스턴스와 같은 소유 tmux 세션을 확인했다. 합성 실행 ID와 tmux `log-monitor`의 executionId가 일치하고 해당 모니터를 읽기 전용으로 attach했다. 이는 실제 모델의 대화형 세션 재개 증거가 아니다. [원본](pty-after/result.json).
+- 최초 패널 PID `595`/시작 tick `26706`, 재개 패널 `664`/`27609`, 합성 shell `566`/`26689`, log-monitor `572`/`26700`, tmux 서버 `565`/`26689` 각각 같은 인스턴스가 종료됐음을 확인했다. 소유 세션은 closed, 서버 unavailable, 정확한 `mutation.lock` 없음이다. 소유 closed socket, 합성 DB·clone과 검토 Worktree는 증거로 보존하며 별도 모델 프로세스는 만들지 않았다. PID는 이 시험 당시 Linux namespace의 값이다.
+- 추가로 WSL의 `ps -eo pid,ppid,stat,args`에서 이번 `t20b/`, `t20c/`, `t20d/`, `t20-final/`, `t20-last/` 및 `terra-pty-probe`, `terra-pty.py` 명령 경로를 조회해 일치 0건이었다. 이는 해당 표식에 한정된 확인이지 전체 OS 프로세스 census가 아니다.
+- 패널 DB 갱신을 직전 조회 완료 후 1초로 조정했고 Host probe는 명시 요청, Cleanup 자원은 30초 캐시, 접근 화면 tmux 목록은 5초 캐시를 유지한다. 기능 코드 `4ba222cc58094eb2cf0f38fa516894e4662f8eb5`의 작은 합성 DB에서 40건 모두 반영, nearest-rank p95 **753ms**, 최대 **1037ms**였다. 44.673초 동안 패널 CPU 평균 **0.336%**, RSS 관측 최대 **65,769,472 bytes**, 별도 DB 조회 40회 평균 **0.935ms**, 최대 **1.757ms**였다. [원본](pty-performance/result.json). 동일 기계의 제한된 단일 실험이며 표본 간 간격은 의도적으로 달리했지만 독립적인 사용자 부하 표본은 아니고, 최종 기능 SHA에서는 접근 안내 문구만 이후에 바뀌었다. 2초 목표를 보편적 또는 통합 후보 전체 PASS로 주장하지 않는다. 패널이 살아 있는 동안 분리된 tmux 클라이언트가 없어도 이 주기로 조회한다.
+- Astra 독립 검토는 `859fc1b`에서 직접 Cleanup API가 실행 중 Task 또는 소유 프로세스가 있는 Task의 Worktree를 지우는 P1을 재현했다. `4ba222c`에서 진입 및 제거 직전 같은 lease·cleanup/recovering 상태·소유 프로세스 부재를 재확인하고 재현 회귀를 추가했다. Astra의 별도 `4ba222c` 검토는 관련 선택 검사 13/13 및 보존 조건 14건을 통과했다는 결과다. `8c5b4c7`에서 Cleanup 코드는 변경하지 않았다. 원격 기본 ref의 진위·최신성은 여전히 검토자가 확인해야 한다.
+- Windows 빌드와 Cleanup/Core/Followup/Inspector 76/76, skip 0; 이후 접근 안내 문구 변경에 대한 Inspector 14/14, skip 0. Linux `8c5b4c7`의 Cleanup/Inspector는 **25/25, skip 0, exit 0**, [원본 TAP](pty-linux-tests.txt). 독립 리뷰는 위 Cleanup 한정이며 전체 후보 검토·실제 모델 E2E·다른 터미널의 복합 이모지 폭은 남았다.
 
 - 작업: `task_daa370130d1d`, dispatch `ctx_c039c368f0ac`, Orca session `5d39ad0d-684f-4f11-9dc0-42297dbc56e8`.
 - 실제 경로: `C:\Users\user\orca\workspaces\Universal-Agent-Harness\uah-final-terra-20261127`.
@@ -12,7 +20,7 @@
 - 소유: panel, tmux, inspector, cleanup-inspector, host-inspector, environment-cli 및 해당 검사, terra 전용 probe와 이 디렉터리. 조정자가 추가 승인한 `runtime/cleanup.ts`, `runtime/cli.ts`의 Cleanup 분기/도움말과 `evals/followup.test.ts`의 해당 합성 검사도 포함한다. 다른 작업자 변경과 보존 자료를 건드리지 않음.
 - 상태: `PARTIAL_FOR_REVIEW`. 기능 코드/검사 기준 커밋 `e673a823a65f750ab950de4b99bd14980b276887`, 이후 변경은 Terra 보고서와 증거다. 최종 제출 SHA는 브랜치 HEAD와 PR을 확인한다. 기존 증거는 `docs/tmux-panels`에 보존되어 있으며 새 결과와 구분한다.
 
-## 확인된 결함과 수정
+## 이전 작업에서 확인된 결함과 수정 (후속 작업 전)
 
 - [Bug #11](https://github.com/ju0o/Universal-Agent-Harness/issues/11): 80×24 터미널의 54열 사이드바에서 Agent 이력을 펼친 뒤 `n`을 누르면 페이지 표시만 1/2→2/2로 바뀌고 본문은 변하지 않았다. [수정 전 1페이지](before/agents.txt), [수정 전 2페이지](before/agents-page-2.txt).
 - `0c17253bf82b8db6eba6b359569c15f4e0621844`에서 Agent에도 동일한 페이지 분할을 적용하고 선택 이동/펼치기 시 첫 페이지로 돌아가게 했다. [수정 후 1페이지](after/agents.txt), [수정 후 2페이지](after/agents-page-2.txt)는 같은 기록의 `Next`와 `Attempts`가 표시되는 것을 보여준다.
@@ -21,7 +29,7 @@
 - 최종 코드 `e673a823a65f750ab950de4b99bd14980b276887`를 새 Linux clone에 빌드한 뒤, **합성 DB와 in-process Mock executor**로 Controller를 실행했다. 실제 tmux [실행 중 Tree](live/running.txt), [Graph](live/graph-live.txt), [Relay](live/relay-live.txt), [완료 Graph](live/graph-history.txt)에서 QA 실패→Builder 수정→Evaluator 통과→Finish를 확인했다. 패널을 닫고 다시 여는 동안 Controller owner는 같았고, Controller는 완료 뒤 lease를 반환했다. 새 모델 호출은 0회다. [결과](live/result.json), [capture-pane 프레임 cast](live/terminal.cast), [정리](live/cleanup.json).
 - 이벤트 DB 기록 완료부터 화면의 이벤트 번호 반영까지 세 번 관측한 지연은 5,312ms, 3,931ms, 4,952ms였다. tmux 화면을 약 100ms마다 확인한 소규모 표본이며 p95를 계산하거나 일반 성능으로 확장할 수 없다. 기본 5초 주기와 함께 WBS의 p95 2초 목표는 통과로 보지 않는다.
 
-## 검사와 제한
+## 이전 작업의 검사와 제한 (후속 결과는 위 참조)
 
 - Windows `npm run build` 및 `node --test dist/evals/inspectors.test.js`: 13개 통과, 0 실패, 0 skip. WSL의 새 격리 clone `/home/uah/.local/share/uah/tests/terra-daa/clone`에서 정확한 `0c17253bf82b8db6eba6b359569c15f4e0621844`를 빌드해 같은 검사 13개 통과, 0 실패, 0 skip. Mock Controller 검사와 실제 tmux 읽기 관측을 실제 모델 호출로 표현하지 않는다. 전체 회귀는 이번 작업자가 실행하지 않았다.
 - Windows `node --test --test-concurrency=1 dist/evals/cleanup-inspector.test.js dist/evals/tmux.test.js`: 27개 중 25 통과, 0 실패, 2 skip. skip은 Windows에서 POSIX socket 경로 검사와 실제 POSIX tmux 검사를 실행하지 않은 것이다. 나머지 tmux 검사는 Mock이며 Cleanup은 격리 Git fixture로 실행 중 보존·dirty 보존·검토된 clean 제거를 확인했다.

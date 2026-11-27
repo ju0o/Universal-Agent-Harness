@@ -1,0 +1,24 @@
+UAH / AGENTS   READ ONLY
+Project: terra (1/1) Host: all
+DB events <= 10  query 0.9ms
+a Agents  g Graph  r Relay  c Cleanup  i Inbox
+P projects | Tab switch | j/k select | Enter expand
+1/2/3 graph | p/v/h plan/live/history
+l logs | o access | H hosts | x | f refresh | q close
+-----------------------------------------------------
+  > a-done [done] finish
+  v b-wait [waiting_human] planner
+*   planner cab9fb9f [waiting_human] mock
+  v c-unknown [connection_unknown] planner
+    planner 74741fa7 [connection_unknown] mock
+Run: cab9fb9f-6633-42a2-b6c2-09b96e582a38
+mock / unknown / unknown
+Host: local-unverified | last: cleanup_complete
+Parent Task: b-wait; relay prev: none
+Issue: mock:terra/b-wait
+Task b-wait: planner / waiting_human
+Requires: none
+Next: planner; failures route per handoff
+Attempts 1/12; failure none
+-----------------------------------------------------
+n/b 1/1 | Read-only; q closes panel
