@@ -41,7 +41,7 @@ async function main() {
     else if(command==='relay')print(snapshot.relays.filter(r=>!args[0]||r.task===args[0]));
     else if(command==='cleanup-inspect'){
       if(args[0]==='host'){need(2);const host=registeredHosts(environmentRoot()).find(h=>h.id===args[1]);invariant(host,'unknown registered host');print(await inspectHost(host));}
-      else if(args[0]==='worktree'){need(4);invariant(args[3]==='--reviewed','explicit review required; dirty/unpublished worktrees are preserved');print(applyCleanup(database,[args[1]],{repository:resolve(args[2]),reviewed:true}));}
+      else if(args[0]==='worktree'){need(4);invariant(['--inspect','--reviewed'].includes(args[3])&&(args.length===4||(args.length===6&&args[4]==='--integrated-ref')),'use worktree ID REPO --inspect|--reviewed [--integrated-ref ORIGIN_DEFAULT_REF]');const options={repository:resolve(args[2]),integrationRef:args[5]};if(args[3]==='--inspect'){const item=cleanupSnapshot(snapshot,undefined,options).items.find(x=>x.id===args[1]);invariant(item?.kind==='worktree','unknown worktree resource');print({readOnly:true,item});}else print(applyCleanup(database,[args[1]],{...options,reviewed:true}));}
       else if(args[0]==='apply'){need(2);const ids=args.slice(1).filter(x=>!x.startsWith('--'));print(applyCleanup(database,ids));}
       else if(args[0]==='auto'){const candidates=cleanupSnapshot(snapshot,args[1]).items.filter(x=>x.eligible).map(x=>x.id);print(candidates.length?applyCleanup(database,candidates):{actions:[],note:'No proven safe candidates'});}
       else print({...cleanupSnapshot(snapshot,args[0]),metrics:await hostMetrics()});
@@ -67,7 +67,7 @@ Usage: harness [--db EXISTING_CONTROLLER_DB] <command> [...arguments]
   cleanup-inspect [project]       read-only owned resources and CPU/RAM sample
   cleanup-inspect apply <IDs...>  reconcile proven exits or owned temps; never kill PIDs
   cleanup-inspect auto [project]  only proven eligible resources; others preserved
-  cleanup-inspect worktree ID REPO --reviewed  preserve dirty/unpublished changes
+  cleanup-inspect worktree ID REPO --inspect|--reviewed [--integrated-ref REF]  inspect/review origin default ancestry
   cleanup-inspect host HOST_ID    one read-only SSH probe; unknown never means exited
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
   start <config.json>              real POSIX agents in owned synthetic test workspaces

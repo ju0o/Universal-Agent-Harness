@@ -1,6 +1,6 @@
 # 한 장 사용 설명서 — 검토용
 
-승인된 UAH Ubuntu 테스트 환경에서 기존 Controller의 DB를 지정합니다. 아직 운영 전환이나 통합 승인은 아닙니다.
+승인된 UAH Ubuntu 테스트 환경에서 기존 Controller의 DB를 지정합니다. 아래 명령은 현재 설치된 release를 실행하므로 이 검토 브랜치의 페이지 수정은 통합·설치 전까지 포함되지 않습니다. 아직 운영 전환이나 통합 승인은 아닙니다.
 
 ```bash
 source ~/.local/share/uah/env.sh
@@ -25,6 +25,13 @@ harness panel
 
 다시 연결할 때는 같은 `UAH_STATE` 또는 `UAH_PANEL_STATE`에서 `harness tmux`로 ID를 확인하고 `harness attach <ID>`를 사용합니다. 비대화형 실행의 로그 조회, 모델의 native session 재개, 대화형 tmux attach는 서로 다릅니다. `o`에 표시된 관측 정보와 기존 프로필을 확인하며, 패널 조회나 attach가 새 모델을 시작하지 않습니다. 작업 중단은 별도 `harness stop <task-id>`입니다.
 
-Cleanup은 `harness cleanup-inspect`로 먼저 읽고, 대상과 소유권·종료 증거를 검토한 뒤 필요한 경우 `harness cleanup-inspect apply <resource-id>`를 사용합니다. Worktree는 `harness cleanup-inspect worktree <resource-id> <repository> --reviewed`로 명시적 검토가 필요하며 미커밋·미발행 내용은 보존됩니다. PID만 보고 종료하지 않습니다. UI 세션이 더 이상 필요 없을 때만 `harness tmux close <ID>`를 실행합니다.
+Cleanup은 `harness cleanup-inspect`로 먼저 읽고, 대상과 소유권·종료 증거를 검토한 뒤 필요한 경우 `harness cleanup-inspect apply <resource-id>`를 사용합니다. Worktree는 다음과 같이 별도의 통합 기준으로 읽기 조회한 뒤 내용을 검토하고, 정리할 때만 두 번째 명령을 사용합니다. 기준 없이 `--reviewed`만 주면 보존합니다.
+
+```bash
+harness cleanup-inspect worktree <resource-id> <repository> --inspect --integrated-ref refs/remotes/origin/main
+harness cleanup-inspect worktree <resource-id> <repository> --reviewed --integrated-ref refs/remotes/origin/main
+```
+
+여기서 예의 `origin/main`은 Git의 `refs/remotes/origin/HEAD`가 가리키는 기본 브랜치여야 합니다. 현재는 `origin/main` 또는 `origin/master`만 허용하고, 소유 커밋이 그 기준의 조상이어야 합니다. 기본 ref가 없거나 다른 이름이면 보존합니다. 로컬 원격 추적 ref가 최신이며 진짜 통합 기준인지는 검토자가 확인해야 합니다. dirty·미발행·미병합 또는 불명인 작업은 보존하고 PID만 보고 종료하지 않습니다. UI 세션이 더 이상 필요 없을 때만 `harness tmux close <ID>`를 실행합니다.
 
 5초 자동 갱신으로 변경이 바로 나타나지 않을 수 있습니다. `f`는 즉시 조회 요청이며 이 설정은 p95 2초 목표 달성 증거가 아닙니다. 좁은 화면의 긴 줄은 잘리고, 한글과 복합 Unicode 전반의 표시 폭은 아직 충분히 검증하지 못했습니다. 관련 제한과 실행 증거는 [인계](HANDOFF.md)를 확인하세요.
