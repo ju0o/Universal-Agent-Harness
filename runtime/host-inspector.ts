@@ -44,9 +44,9 @@ export async function localHostInspection(){
  let sessions:unknown[]=[];const registry=join(base,'ui/tmux/registry.json');if(existsSync(registry))try{sessions=(privateJson(registry).sessions??[]).map((s:{id:string;lifecycle:string})=>({id:s.id,lifecycle:s.lifecycle,liveness:'registry-only; use harness tmux to confirm'}));}catch{sessions=[{state:'unreadable-preserved'}];}
  return {at:Date.now(),scope:base,metrics:await hostMetrics(),jobs,worktrees,locks,sessions,temp,visited,truncated,limitation:'Only marked synthetic tests. Zombies require parent reaping; unknown is preserved. No deletion or signals issued.'};
 }
-export async function inspectHost(host:WorkerHost){
+export async function inspectHost(host:WorkerHost,signal?:AbortSignal){
  const call=hostCommand(host,[join(host.root,'dist/runtime/host-inspector.js'),'--local']);
- try{const r=await new ProcessRunner().run(call.command,call.args,{cwd:resolve('.'),timeoutMs:30000,maxBytes:1048576});invariant(r.code===0&&!r.timedOut,'host unavailable');return {host:host.id,connection:'observed',...JSON.parse(r.stdout)};}
+ try{const r=await new ProcessRunner().run(call.command,call.args,{cwd:resolve('.'),timeoutMs:30000,maxBytes:1048576,signal});invariant(r.code===0&&!r.timedOut&&!r.descendantPipes,'host unavailable');return {host:host.id,connection:'observed',...JSON.parse(r.stdout)};}
  catch{return {host:host.id,connection:'unknown',at:Date.now(),reason:'SSH/query failed; no process exit inferred'};}
 }
 export function registeredHosts(root:string):WorkerHost[]{const file=join(root,'hosts/hosts.json');if(!existsSync(file))return [];const data=privateJson(file);invariant(Array.isArray(data)&&data.length<=100,'bounded host inventory required');return data;}

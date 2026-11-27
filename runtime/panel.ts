@@ -5,6 +5,7 @@ import {inspectDatabase,graphView,safeText,type InspectorSnapshot,type GraphKind
 import {cleanupSnapshot,hostMetrics} from './cleanup-inspector.js';
 import {TmuxSessionManager} from './tmux.js';
 import {invariant} from './types.js';
+import {inspectHost,registeredHosts} from './host-inspector.js';
 
 export type View='agents'|'graph'|'relay'|'cleanup'|'inbox'|'logs'|'access'|'hosts';
 export interface PanelState {view:View;project:number;selected:number;expanded:Set<string>;graphKind:GraphKind;graphMode:GraphMode;note:string;host:string;page:number}
@@ -60,7 +61,7 @@ export function scopedLogLines(s:InspectorSnapshot,runId:string){
 }
 export async function runPanel(file:string,stateRoot:string){
  invariant(process.stdin.isTTY&&process.stdout.isTTY,'panel-view requires a terminal; use inspect --json or panel-snapshot');
- const state=initialPanelState();let snapshot=inspectDatabase(file),closed=false,timer:ReturnType<typeof setTimeout>|undefined,extra:string[]=[],busy=false;
+ const state=initialPanelState(),abort=new AbortController();let snapshot=inspectDatabase(file),closed=false,timer:ReturnType<typeof setTimeout>|undefined,extra:string[]=[],busy=false,hostLines:string[]=[];
  let cleanupCache:{at:number;project:string|undefined;lines:string[]}|undefined;
  const refresh=async(explicit=false)=>{if(closed||busy)return;busy=true;try{
    snapshot=inspectDatabase(file);const selected=selectedPanel(snapshot,state);
@@ -69,7 +70,13 @@ export async function runPanel(file:string,stateRoot:string){
     const project=snapshot.projects[state.project%snapshot.projects.length]?.id;
     if(explicit||!cleanupCache||cleanupCache.project!==project||Date.now()-cleanupCache.at>=30000){const x=cleanupSnapshot(snapshot,project),metrics=await hostMetrics();cleanupCache={at:Date.now(),project,lines:[`${x.hostScope}: CPU ${metrics.cpuPercent?.toFixed(1)??'?'}%`, `RAM free ${Math.round(metrics.ramFree/1048576)} MiB / ${Math.round(metrics.ramTotal/1048576)} MiB`,...x.items.flatMap(i=>[`${i.kind} ${i.id.slice(0,8)} [${i.observed}]`,i.reason]),...x.locks.map(l=>`${l.task}: lease ${l.expired?'EXPIRED':'held'} (${l.state})`),'Cleanup: harness cleanup-inspect apply RESOURCE_ID','No PID/name/idle based kill. Dirty worktrees stay.']};}extra=cleanupCache.lines;
    }
-   if(state.view==='hosts')extra=['Recorded execution hosts (not an SSH probe):',...new Set(snapshot.runs.map(r=>r.host)), 'Use cleanup-inspect host HOST for a live probe.','Network unknown is never interpreted as process exit.'];
+   if(state.view==='hosts'){
+    const registered=registeredHosts(process.env.UAH_HOME??join(stateRoot,'..'));
+    const latest=[...new Map(registered.map(h=>[h.alias??'local',h])).values()].slice(-4);
+    if(explicit){hostLines=['Host probe in progress (q cancels only observation)...'];process.stdout.write('\x1b[H\x1b[2J'+renderPanel(snapshot,state,process.stdout.columns||80,process.stdout.rows||30,hostLines));
+     const probes=await Promise.all(latest.map(h=>inspectHost(h,abort.signal)));hostLines=probes.flatMap(p=>[`${p.host}: ${p.connection}`,`CPU ${p.metrics?.cpuPercent?.toFixed(1)??'?'}% RAM free ${p.metrics?Math.round(p.metrics.ramFree/1048576):'?'} MiB`,`Jobs ${p.jobs?.length??'?'} / worktrees ${p.worktrees?.length??'?'} / locks ${p.locks?.length??'?'}`,`Observed ${new Date(p.at).toISOString()}`]);}
+    extra=['f: one explicit probe of newest registered local/SSH hosts',...latest.map(h=>`${h.id} (${h.kind})`),...hostLines,'Network unknown is never interpreted as process exit.'];
+   }
    if(state.view==='access'){
     const run=selected.run;extra=run?[`Run ${run.id}`,`Native session ${run.session??'not observed'}`,'Noninteractive execution: l shows scoped logs.','Provider resume requires original profile + explicit resumeSessions.','Task resume changes scheduling; no model launch from this panel.']:['Select an execution for access.'];
     if(run){const ui=new TmuxSessionManager({stateRoot});const tmux=(await ui.list()).sessions.filter(x=>x.executionId==='run-'+run.id||x.executionId===run.id);extra.push(...tmux.map(x=>`Live UI ${x.id}: harness attach ${x.id} (${x.status})`));}
@@ -78,9 +85,9 @@ export async function runPanel(file:string,stateRoot:string){
   }catch(e){state.note='Observation failed: '+safeText(e);if(!closed)process.stdout.write('\x1b[H\x1b[2J'+state.note);}finally{busy=false;}};
  const schedule=()=>{timer=setTimeout(async()=>{await refresh();if(!closed)schedule();},5000);};
  await new Promise<void>(done=>{
-  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);process.stdin.removeListener('keypress',onKey);process.removeListener('SIGINT',close);process.removeListener('SIGTERM',close);process.stdout.removeListener('resize',resize);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\x1b[?25h\x1b[?1049l');done();};
+  const close=()=>{if(closed)return;closed=true;abort.abort();clearTimeout(timer);process.stdin.removeListener('keypress',onKey);process.removeListener('SIGINT',close);process.removeListener('SIGTERM',close);process.removeListener('SIGHUP',close);process.stdout.removeListener('resize',resize);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\x1b[?25h\x1b[?1049l');done();};
   const onKey=(_str:string,key:{name?:string;sequence?:string;ctrl?:boolean})=>{if(key.name==='q'||key.ctrl&&key.name==='c'){close();return;}panelKey(state,key.sequence==='H'?'H':key.name??'',snapshot);void refresh(key.name==='f');};
   const resize=()=>{void refresh();};
-  emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write('\x1b[?1049h\x1b[?25l');process.stdin.on('keypress',onKey);process.once('SIGINT',close);process.once('SIGTERM',close);process.stdout.on('resize',resize);void refresh();schedule();
+  emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write('\x1b[?1049h\x1b[?25l');process.stdin.on('keypress',onKey);process.once('SIGINT',close);process.once('SIGTERM',close);process.once('SIGHUP',close);process.stdout.on('resize',resize);void refresh();schedule();
  });
 }
