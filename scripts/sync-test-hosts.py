@@ -10,5 +10,5 @@ setup=(root/'scripts/sync-release.sh').read_text().replace('\r\n','\n')
 for host in ['asus','mac']:
     subprocess.run(prefix+['/usr/bin/scp','-F',config,bundle,host+':.local/share/uah/downloads/cli-release.bundle'],check=True,timeout=60)
     script='bundle="$HOME/.local/share/uah/downloads/cli-release.bundle"\n'+setup.replace('bundle="${1:?local bundle path}"; sha="${2:?full commit SHA}"','sha="'+sha+'"')
-    script+='\nharness accounts add codex-personal codex\nharness accounts add claude-personal claude\nharness accounts add opencode-personal opencode\n'
+    script+='\nfor provider in codex claude opencode; do if ! harness accounts list | jq -e --arg id "$provider-personal" \'any(.profiles[]; .id == $id)\' >/dev/null; then harness accounts add "$provider-personal" "$provider"; fi; done\n'
     subprocess.run(prefix+['/usr/bin/ssh','-F',config,host,'bash -s'],input=script.encode(),check=True,timeout=180)

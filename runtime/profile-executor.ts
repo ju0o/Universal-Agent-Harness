@@ -10,6 +10,17 @@ import {handoffSchema} from './handoff-schema.js';
 import {Controller} from './controller.js';
 import {Store} from './store.js';
 import {invariant,type Task,type Handoff} from './types.js';
+import {UnverifiedAccountCleanup} from './auth-process.js';
+
+export function providerAccountFailure(raw:string):'quota'|'auth'|null{
+ for(const line of raw.split(/\r?\n/)){let event;try{event=JSON.parse(line);}catch{continue;}
+  const failed=event.type==='error'||event.type==='turn.failed'||(event.type==='result'&&event.is_error===true);if(!failed)continue;
+  const error=event.error??event.result??event.errors??{};
+  const text=JSON.stringify(error);
+  if(/usage_limit_reached|rate_limit_exceeded|insufficient_quota|quota.exceeded|free usage exceeded|usage limit|rate limit/i.test(text))return 'quota';
+  if(/invalid_api_key|authentication_error|authentication_failed|not logged in|401 Unauthorized/i.test(text))return 'auth';
+ }return null;
+}
 
 export interface ProfileRunConfig {
  mode:'new-cli-test'; workspaces:Record<string,string>; accounts?:Record<string,string>;
@@ -65,13 +76,16 @@ export async function executeProfileTask(task:Task,config:ProfileRunConfig,signa
    const permission={'*':'deny',read:'allow',edit:task.role==='builder'?'allow':'deny',external_directory:'deny'};
    callEnv.OPENCODE_PERMISSION=JSON.stringify(permission);callEnv.OPENCODE_CONFIG_CONTENT=JSON.stringify({plugin:[],mcp:{},instructions:[],permission});
   }
-  const run=await runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id});
+  let run;
+  try{run=await runManaged(call.command,call.args,{cwd:root,controlRoot:join(config.controlRoot,'jobs'),env:callEnv,stdin:call.stdin,timeoutMs:120000,maxBytes:1048576,signal,store,taskId:task.id});}
+  catch{throw new UnverifiedAccountCleanup('provider cleanup proof missing; account lock retained');}
   const receipt={executionId,task:task.id,provider:task.provider,profile:profile,model:binding.model,code:run.exitCode,reason:run.reason,allExited:run.allExited,remaining:run.remaining,wallMs:run.wallMs};
   writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2),{mode:0o600});store?.event(task.id,'agent_process',receipt);
-  const diagnostic=run.stdout+'\n'+run.stderr;
-  if(/usage limit|quota.exceeded|rate.limit|insufficient.quota/i.test(diagnostic)){await auth.setAvailability(profile,{quota:'exhausted'});throw new Error('provider usage limit reached; profile blocked without automatic retry');}
-  if(/authentication_failed|not logged in|401 Unauthorized/i.test(diagnostic)){await auth.recordCheck(profile,{authentication:'unauthenticated',source:'local-cli'});throw new Error('profile authentication failed; explicit login required');}
-  invariant(run.allExited&&run.remaining===0&&run.reason==='exit'&&run.exitCode===0,'provider execution/cleanup failed; inspect private scoped receipt');
+  if(!run.allExited||run.remaining!==0)throw new UnverifiedAccountCleanup('provider cleanup not proven; account lock retained');
+  const accountFailure=providerAccountFailure(run.stdout);
+  if(accountFailure==='quota'){await auth.setAvailability(profile,{quota:'exhausted'});throw new Error('provider usage limit reached; profile blocked without automatic retry');}
+  if(accountFailure==='auth'){await auth.recordCheck(profile,{authentication:'unauthenticated',source:'local-cli'});throw new Error('profile authentication failed; explicit login required');}
+  invariant(run.reason==='exit'&&run.exitCode===0,'provider execution failed; inspect private scoped receipt');
   const handoff=collectHandoff(task.provider as 'codex'|'claude'|'opencode',task,run.stdout);
   if(handoff.session)await auth.bindSession(executionId,handoff.session);
   if(verifier){invariant(handoff.outcome===(verifier.exitCode===0?'pass':'fail'),'model verdict contradicts verifier');handoff.checks=[{command:'node pinned-verifier',result:verifier.exitCode===0?'PASS':'FAIL',artifact:join(verifier.directory,'result.json')}];}

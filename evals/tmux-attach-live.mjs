@@ -8,20 +8,21 @@ const root=mkdtempSync(join(tmpdir(),'uah-attach-')),ui=new TmuxSessionManager({
 try{
  await ui.create({id:'uah-attach-test',project:'synthetic',executionId:'attach-test',role:'test',provider:'synthetic-node',account:'none',host:ui.host,cwd:resolve(root),mode:'interactive',command:process.execPath,args:['-e','setInterval(()=>{},1000)']});
  const plan=await ui.attachCommand('uah-attach-test');
- const python=`import os,pty,sys,json,time,select,signal
+ const python=`import os,pty,sys,json,time,select,signal,fcntl,termios,struct
 p=json.load(sys.stdin);pid,fd=pty.fork()
 if pid==0:
+ fcntl.ioctl(0,termios.TIOCSWINSZ,struct.pack('HHHH',24,80,0,0))
  os.environ['TERM']='xterm-256color'
  for k in p['unsetEnv']:os.environ.pop(k,None)
  os.execvp(p['command'],[p['command']]+p['args'])
 data=b'';status=None
 try:
- end=time.monotonic()+5;sent=False
+ started=time.monotonic();end=started+5;sent=False
  while time.monotonic()<end:
   if select.select([fd],[],[],0.1)[0]:
    try:data+=os.read(fd,65536)
    except OSError:pass
-  if not sent and data:os.write(fd,b'\\x02d');sent=True
+  if not sent and data and time.monotonic()-started>1:os.write(fd,b'\\x02d');sent=True
   got,status=os.waitpid(pid,os.WNOHANG)
   if got:break
  else:

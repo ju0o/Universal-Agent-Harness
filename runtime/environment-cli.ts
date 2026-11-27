@@ -7,8 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {AccountManager,type AccountProvider} from './accounts.js';
 import {HostRegistry,type WorkerHost} from './hosts.js';
 import {TmuxSessionManager} from './tmux.js';
-import {ProcessRunner} from './process.js';
 import {invariant,type Role} from './types.js';
+import {runAuthProcess,UnverifiedAccountCleanup} from './auth-process.js';
 
 export const environmentRoot=()=>resolve(process.env.UAH_HOME??join(homedir(),'.local/share/uah'));
 export async function accounts(){const root=environmentRoot();return AccountManager.open({registryPath:join(root,'accounts/registry.json'),managedHomeRoot:join(root,'accounts/profiles'),repositoryRoot:fileURLToPath(new URL('../../',import.meta.url))});}
@@ -18,7 +18,8 @@ export async function withAccountLock<T>(id:string,action:()=>Promise<T>):Promis
  const root=join(environmentRoot(),'account-locks');mkdirSync(root,{recursive:true,mode:0o700});
  const path=join(root,id+'.lock'),token=randomUUID();
  writeFileSync(path,JSON.stringify({token,pid:process.pid,at:Date.now()}),{flag:'wx',mode:0o600});
- try{return await action();}finally{invariant(JSON.parse(readFileSync(path,'utf8')).token===token,'account lock owner changed');unlinkSync(path);}
+ let preserve=false;
+ try{return await action();}catch(error){preserve=error instanceof UnverifiedAccountCleanup;throw error;}finally{if(!preserve){invariant(JSON.parse(readFileSync(path,'utf8')).token===token,'account lock owner changed');unlinkSync(path);}}
 }
 export async function foreground(command:string,args:readonly string[],cwd:string,env:NodeJS.ProcessEnv,timeoutMs?:number){
  return new Promise<number>((done,reject)=>{const child=spawn(command,args,{cwd,env,stdio:'inherit',shell:false});
@@ -40,10 +41,12 @@ export async function environmentCommand(command:string,args:string[],print:(val
    if(action==='login'){
     invariant(process.stdin.isTTY&&process.stdout.isTTY,'login requires your interactive terminal; no credential capture');
     const plan=await manager.authPlan(id,'login');
-    const code=await foreground(plan.command,plan.args,plan.cwd,plan.env,plan.timeoutMs);
-    invariant(code===0,'native login did not complete; no automatic retry');
+    const result=await runAuthProcess(plan.command,plan.args,{cwd:plan.cwd,env:plan.env,proofRoot:join(environmentRoot(),'auth-proofs'),interactive:true,timeoutMs:plan.timeoutMs,maxBytes:plan.maxOutputBytes});
+    invariant(result.exitCode===0&&result.reason==='exit','native login did not complete; no automatic retry');
    }
-    print(await manager.check(id,async plan=>{const r=await new ProcessRunner().run(plan.command,[...plan.args],{cwd:plan.cwd,env:plan.env,timeoutMs:plan.timeoutMs,maxBytes:plan.maxOutputBytes});return {exitCode:r.timedOut?null:r.code,stdout:r.stdout,stderr:r.stderr};}));
+   let unsafe=false;
+   try{print(await manager.check(id,async plan=>{try{const r=await runAuthProcess(plan.command,plan.args,{cwd:plan.cwd,env:plan.env,proofRoot:join(environmentRoot(),'auth-proofs'),timeoutMs:plan.timeoutMs,maxBytes:plan.maxOutputBytes});return {exitCode:r.reason==='exit'?r.exitCode:null,stdout:r.stdout,stderr:r.stderr};}catch(error){unsafe=error instanceof UnverifiedAccountCleanup;throw error;}}));}
+   catch(error){if(unsafe)throw new UnverifiedAccountCleanup('auth cleanup not proven; account lock retained');throw error;}
   });else throw new Error('accounts: list | add ID PROVIDER | select ID | model ID MODEL | default ID [PROJECT] [ROLE] | login ID | check ID');
  }else if(command==='hosts'){
   const registry=new HostRegistry(join(environmentRoot(),'hosts'));

@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {mkdirSync,mkdtempSync,realpathSync,writeFileSync,readFileSync,existsSync,openSync,closeSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,realpathSync,writeFileSync,readFileSync,existsSync,openSync,closeSync,readSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -10,6 +10,7 @@ import type {ManagedOptions,ManagedResult} from './managed-process.js';
 export async function runPosixManaged(command:string,args:string[],options:ManagedOptions):Promise<ManagedResult> {
   invariant(process.platform==='linux'||process.platform==='darwin','unsupported POSIX host');
   invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=300_000,'invalid execution deadline');
+  invariant(Number.isInteger(options.maxBytes??1048576)&&(options.maxBytes??1048576)>0&&(options.maxBytes??1048576)<=10485760,'invalid output limit');
   mkdirSync(options.controlRoot,{recursive:true,mode:0o700});
   const directory=mkdtempSync(join(realpathSync(options.controlRoot),'job-')),token=randomUUID();
   writeFileSync(join(directory,'.uah-owner'),token,{flag:'wx',mode:0o600});
@@ -31,7 +32,7 @@ export async function runPosixManaged(command:string,args:string[],options:Manag
     const result=JSON.parse(readFileSync(join(directory,'result.json'),'utf8'));
     invariant(result.token===token&&typeof result.allExited==='boolean'&&Number.isInteger(result.remaining),'invalid POSIX exit proof');
     if(options.store&&result.allExited&&result.remaining===0)options.store.releaseResource(token,token,'released');
-    const read=(name:string)=>readFileSync(join(directory,name),'utf8').slice(0,config.maxBytes);
+    const read=(name:string)=>{const fd=openSync(join(directory,name),'r');try{const buffer=Buffer.alloc(config.maxBytes);return buffer.subarray(0,readSync(fd,buffer,0,buffer.length,0)).toString('utf8');}finally{closeSync(fd);}};
     return {...result,directory,stdout:read('stdout.txt'),stderr:read('stderr.txt')};
   }finally{options.signal?.removeEventListener('abort',cancel);}
 }

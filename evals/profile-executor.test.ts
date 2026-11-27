@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {nativeProfileCall,validateProfileWorkspace} from '../runtime/profile-executor.js';
+import {nativeProfileCall,validateProfileWorkspace,providerAccountFailure} from '../runtime/profile-executor.js';
+import {UnverifiedAccountCleanup} from '../runtime/auth-process.js';
 import {withAccountLock} from '../runtime/environment-cli.js';
 import type {Task} from '../runtime/types.js';
 import type {ExecutionAccount} from '../runtime/accounts.js';
@@ -32,4 +33,16 @@ test('same profile cannot login or execute twice concurrently; another profile p
  t.after(()=>{if(old===undefined)delete process.env.UAH_HOME;else process.env.UAH_HOME=old;rmSync(base,{recursive:true});});
  await withAccountLock('personal',async()=>{await assert.rejects(withAccountLock('personal',async()=>{}));assert.equal(await withAccountLock('team',async()=>42),42);});
  assert.equal(await withAccountLock('personal',async()=>43),43);
+});
+test('normal model text cannot turn an account into exhausted or unauthenticated',()=>{
+ assert.equal(providerAccountFailure(JSON.stringify({type:'item.completed',item:{text:'test rate limit handling; not logged in; 401 Unauthorized'}})),null);
+ assert.equal(providerAccountFailure(JSON.stringify({type:'result',is_error:false,result:'rate_limit_exceeded'})),null);
+ assert.equal(providerAccountFailure(JSON.stringify({type:'error',error:{code:'usage_limit_reached'}})),'quota');
+ assert.equal(providerAccountFailure(JSON.stringify({type:'turn.failed',error:{code:'authentication_error'}})),'auth');
+});
+test('unknown auth/process cleanup retains profile exclusion lock',async t=>{
+ const base=mkdtempSync(join(tmpdir(),'uah-auth-lock-')),old=process.env.UAH_HOME;process.env.UAH_HOME=base;
+ t.after(()=>{if(old===undefined)delete process.env.UAH_HOME;else process.env.UAH_HOME=old;rmSync(base,{recursive:true});});
+ await assert.rejects(withAccountLock('personal',async()=>{throw new UnverifiedAccountCleanup('synthetic unverified');}),/unverified/);
+ await assert.rejects(withAccountLock('personal',async()=>{}));
 });

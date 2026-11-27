@@ -354,6 +354,9 @@ export class AccountManager {
       keys(owner, ['token', 'pid', 'createdAt']);
       invariant(owner.token === token, 'account lock ownership changed; preserved');
       unlinkSync(ownerPath); rmdirSync(lockPath);
+      // Yield after releasing, before the caller can reacquire in a tight loop.
+      // Waiting OS processes use the same interval; keep the existing bounded timeout.
+      await delay(10);
     }
   }
 

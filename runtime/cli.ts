@@ -15,6 +15,7 @@ import {deliveryStatus} from './delivery.js';
 import {environmentCommand,environmentRoot} from './environment-cli.js';
 import {runProfiles} from './profile-executor.js';
 import {setTimeout as delay} from 'node:timers/promises';
+import {runHosts,reconcileRemote,remoteLogs} from './remote-run.js';
 
 const args=process.argv.slice(2), command=args.shift()??'help';
 const print=(x:unknown)=>process.stdout.write(JSON.stringify(x,null,2)+'\n');
@@ -25,6 +26,9 @@ async function main() {
 Usage: node dist/runtime/cli.js <command> [...arguments]
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
   start <config.json>              real POSIX agents in owned synthetic test workspaces
+  run-hosts <config.json>          central leases, host slots, remote execution receipts
+  remote-reconcile <config.json>   read cleanup proof; never applies expired results
+  remote-logs <config.json> <run>  read bounded logs from the registered worker host
   hosts [add FILE|check]           registered local/SSH hosts and resources
   tmux [create FILE|close ID]      dedicated owned terminal sessions
   attach <uah-session-id>         foreground terminal or read-only log view
@@ -80,6 +84,9 @@ Provider session resume probes are separate from task pause/resume and ordinary 
     else if(command==='worker-logs'){need(1);print(workerLogs(store,args[0],Number(args[1]??20)));}
     else if(command==='run-isolated'){need(1);print(await runIsolated(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='start'){need(1);print(await runProfiles(store,JSON.parse(readFileSync(args[0],'utf8'))));}
+    else if(command==='run-hosts'){need(1);print(await runHosts(store,JSON.parse(readFileSync(args[0],'utf8'))));}
+    else if(command==='remote-reconcile'){need(1);print(await reconcileRemote(store,JSON.parse(readFileSync(args[0],'utf8'))));}
+    else if(command==='remote-logs'){need(2);print(await remoteLogs(JSON.parse(readFileSync(args[0],'utf8')),args[1]));}
     else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
     else if(command==='logs')print(store.logs(args[0]));
     else if(command==='board'||command==='open') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
