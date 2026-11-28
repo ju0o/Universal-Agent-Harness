@@ -1,5 +1,8 @@
 # 구조와 데이터 흐름
 
+> **기존 구현/검증 단계의 문서.** 2026-11-28 이후 신규 제품 방향은 [제품 정의](PRODUCT_DEFINITION.md)와 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)이 기준이다. 아래 기존 범위·기술 계약·검증 부채를 보존하며 #19에서 재사용 여부를 분류한다. 신규 설계의 완료 상태로 해석하지 않는다.
+
+
 Node.js 22.22+ / TypeScript / 내장 SQLite / Git / gh / 선택적 SSH를 사용한다. 런타임 npm 의존성은 없고 개발 의존성만 TypeScript와 Node 타입이다. Node 22의 SQLite experimental 경고는 알려진 제약이다.
 
 ```mermaid

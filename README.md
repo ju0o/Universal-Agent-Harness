@@ -1,5 +1,8 @@
 # Universal Agent Harness
 
+> **신규 제품 방향 (2026-11-28) — 설계 확정, 구현 미착수.** 기존 CLI에 기본 적용되는 Passive Harness와 명시적으로 호출하는 Active Orchestration Skill을 한 저장소에서 독립 설치 가능하도록 분리합니다. 새 기준: [제품 정의](docs/PRODUCT_DEFINITION.md) · [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18) · [첫 작업 #19](https://github.com/ju0o/Universal-Agent-Harness/issues/19). 아래 내용은 기존 실행 구현 및 검증 기록이며 신규 기능의 완료를 의미하지 않습니다.
+
+
 CLI와 중앙 상태 저장소로 작업 배정·릴레이·검증·정리를 관리하는 독립 검토용 구현입니다. **현재 상태: PARTIAL_FOR_REVIEW.** 새 WSL의 Codex·Claude 실제 수정 릴레이와 세션 재개, MainPC·ASUS·Mac의 실제 Codex 병렬 개발을 확인했습니다. 이전 승인 GitHub 연동과 새 WSL 인증 상태는 구분합니다. 전체 소스 독립 승인과 운영 적용은 별도입니다.
 
 Node.js 22.22 이상에서 저장소 내부만 사용합니다.

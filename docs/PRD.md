@@ -1,5 +1,8 @@
 # Universal Agent Harness 요구사항과 범위
 
+> **기존 구현/검증 단계의 문서.** 2026-11-28 이후 신규 제품 방향은 [제품 정의](PRODUCT_DEFINITION.md)와 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)이 기준이다. 아래 기존 범위·기술 계약·검증 부채를 보존하며 #19에서 재사용 여부를 분류한다. 신규 설계의 완료 상태로 해석하지 않는다.
+
+
 목적: Codex, Claude Code, OpenCode를 공통 CLI에서 관리하고 GitHub를 관제 화면으로 사용한다. 사용자는 여러 프로젝트를 등록하고 진행 상태와 판단 대기 작업을 확인한다. AI 지침은 짧게 두고 잠금·전이·검증·정리는 런타임이 강제한다.
 
 이번 납품은 독립 저장소의 구현·검증·검토 요청이다. 기존 Orca, 프로젝트, 에이전트, 전역 설정, 서비스, 실제 보드는 적용 대상이 아니다. 전역 설치, 배포, push, 원격 보드 쓰기는 하지 않는다. GitHub 쓰기는 명시적 테스트 allowlist가 있어야 한다.

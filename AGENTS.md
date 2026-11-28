@@ -1,5 +1,8 @@
 # Universal Agent Harness — 독립 검토 단계
 
+> **2026-11-28 제품 방향:** 새 작업은 [제품 정의](docs/PRODUCT_DEFINITION.md)와 [#18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)을 먼저 확인한다. #19가 첫 설계/코드 분류 작업이다. Passive Harness와 Active Orchestration의 독립 설치 및 선택 호출을 기준으로 한다. 아래 기존 정책과 증거는 보존하며, 과거 설치·실행 승인을 신규 작업 승인으로 확대하지 않는다. 이번 문서 정리는 구현/병합/배포 승인이 아니다.
+
+
 최신 승인 범위(2026-11-27): 별도 `UAH-Ubuntu-24.04`와 ASUS/Mac 테스트 CLI 도구·Worker 설치는 허용된다. 기존 Windows/Orca 전역 환경과 운영 프로젝트는 유지한다. 상세 현황은 `docs/cli-environment/REPORT.md`와 `WBS.md`에 있다. 원격 push는 별도 사용자 승인 전 금지하며, 원격 SSH Git bundle 전달은 테스트 동기화로 승인되었다. 기존 70개 검사를 유지하고 실제/Mock/platform skip을 구분한다. 아래 이전 단계의 설치 제한을 이번 신규 테스트 환경 설치 승인까지 확대 해석하지 않는다.
 
 MainPC에서는 `C:\Users\user\AGENTS.md`를 사용자 정책의 정본으로 읽는다. 플랫폼 지침과 사용자의 현재 작업 범위가 우선한다.
