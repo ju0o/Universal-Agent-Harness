@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { performance } from 'node:perf_hooks';
 import { Store } from './store.js';
 import { context, type ContextItem } from './context.js';
 import { invariant, type Task, type Handoff } from './types.js';
@@ -30,7 +31,8 @@ export class Controller {
   stop(cancel=false) {this.stopping=true;if(cancel)for(const r of this.running.values())r.abort.abort();}
   async run(maxTicks=1000) {
     invariant(this.options.waitForDecisionsMs===undefined||(Number.isFinite(this.options.waitForDecisionsMs)&&this.options.waitForDecisionsMs>=0&&this.options.waitForDecisionsMs<=300_000),'decision wait must be bounded to five minutes');
-    const idleDeadline=Date.now()+(this.options.waitForDecisionsMs??0);
+    // Waiting budgets are elapsed time, independent of wall-clock corrections.
+    const idleDeadline=performance.now()+(this.options.waitForDecisionsMs??0);
     invariant(this.store.acquireController(this.owner),'another controller holds the lease');
     let timer:ReturnType<typeof setInterval>|undefined;
     try {
@@ -57,7 +59,8 @@ export class Controller {
           }
         }
         if(!this.running.size) {
-          if(!this.stopping&&Date.now()<idleDeadline&&this.store.decisions().length){await delay(100);tick--;continue;}
+          const remaining=idleDeadline-performance.now();
+          if(!this.stopping&&remaining>0&&this.store.decisions().length){await delay(Math.min(100,remaining));tick--;continue;}
           break;
         }
         await Promise.race([...this.running.values()].map(x=>x.promise));
