@@ -1,1 +1,1 @@
-{"records": [{"keywords": ["relay", "ack", "handoff"], "path": "records/demo-relay.md", "project": "demo", "role": "builder", "verified": true}]}
+{"records": [{"keywords": ["relay", "ack", "handoff"], "path": "records/demo-relay.md", "project": "demo", "role": "builder", "verified": true}, {"keywords": ["sum", "합산", "정수", "read-then-add"], "path": "records/mem-sum-loop.md", "project": "mem", "role": "builder", "verified": true}]}

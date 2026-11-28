@@ -33,6 +33,22 @@ node orchestration/relay/run.mjs --verify --task demo-001 --dir ./.orchestration
 node orchestration/relay/run.mjs --spawn --provider codex --prompt "repo 상태만 읽고 보고" --dir ./.orchestration
 ```
 
+## 전체 모드 (기존 런타임 재사용, repo checkout + build 필요)
+
+`relay/full-run.mjs`는 기존 `runtime/` (Store, Controller, agentExecutor,
+runManaged)를 그대로 import해 사용한다. 중복 런타임이 없다.
+독립 checkout에서는 최소 파일 릴레이(`run.mjs`)만 동작한다.
+
+```sh
+node orchestration/relay/full-run.mjs --dir C:/Temp/uah-fullrun      # mock + real
+node orchestration/relay/full-run.mjs --mock-only --dir C:/Temp/uah-m # 의존·병렬·복구·정리만
+```
+
+- 실제 단계는 명시 승인된 무료 모델로만 실행하고, 인증은 실사용자 설정을
+  그 자리에서 상속한다 (자격 파일 읽기·복사·출력 없음).
+- 수신자는 실행 전 `message_delivered` ACK를 기록하며, 이는 `result_stored`(완료)와
+  순서로 구분된다. 한도·인증 실패 시 자동 전환 없이 중단·기록한다.
+
 ## 구성
 
 - `SKILL.md`: 호출 조건·ACK·릴레이 규율.

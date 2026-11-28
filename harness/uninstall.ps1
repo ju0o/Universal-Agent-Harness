@@ -9,16 +9,13 @@ $line = "@$bootstrap"
 
 function Remove-ImportLine($file) {
   if (-not (Test-Path -LiteralPath $file)) { return 'missing' }
-  $content = Get-Content -LiteralPath $file -Raw -Encoding utf8
-  if ($content -notmatch [regex]::Escape($line)) { return 'not-present' }
-  $backup = Get-ChildItem -LiteralPath (Split-Path -Parent $file) -Filter "$(Split-Path -Leaf $file).uah-backup-*" | Sort-Object Name -Descending | Select-Object -First 1
-  if ($backup) {
-    Copy-Item -LiteralPath $backup.FullName -Destination $file -Force
-    return "restored-from-backup:$($backup.Name)"
-  }
-  $updated = $content -replace [regex]::Escape("`r`n$line"), '' -replace [regex]::Escape($line), ''
-  Set-Content -LiteralPath $file -Value $updated.TrimEnd() -Encoding utf8
-  return 'removed'
+  $lines = @(Get-Content -LiteralPath $file -Encoding utf8)
+  $kept = @($lines | Where-Object { $_ -ne $line })
+  if ($kept.Count -eq $lines.Count) { return 'not-present' }
+  # Strip only the import line; everything the user added afterwards is preserved.
+  # A pre-existing backup is kept as a safety copy and never auto-restored over user edits.
+  Set-Content -LiteralPath $file -Value $kept -Encoding utf8
+  return 'removed-line-kept-rest'
 }
 
 @(

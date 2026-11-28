@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-28T13:58:38.059Z",
+  "root": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\uah-fullrun3",
+  "phases": {
+    "mock": {
+      "m1state": "done",
+      "m1role": "finish",
+      "m2state": "done",
+      "m2role": "finish",
+      "recovery": {
+        "recovered": 1,
+        "stateAfterRecover": "recovering"
+      },
+      "ownedResourcesRemaining": 0,
+      "pass": true
+    },
+    "real": {
+      "exe": "C:\\Users\\user\\AppData\\Roaming\\npm\\node_modules\\opencode-ai\\bin\\opencode.exe",
+      "states": {
+        "b1": "done",
+        "b2": "done",
+        "e1": "waiting_human"
+      },
+      "ackBeforeCompletion": true,
+      "usage": {
+        "b1": {
+          "outcome": "pass",
+          "cost": 0,
+          "session": true
+        },
+        "b2": {
+          "outcome": "pass",
+          "cost": 0,
+          "session": true
+        },
+        "e1": {
+          "outcome": "human",
+          "cost": null,
+          "session": false
+        }
+      },
+      "ownedResourcesRemaining": 0,
+      "pass": false
+    }
+  }
+}

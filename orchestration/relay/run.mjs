@@ -16,8 +16,16 @@ const ackPath = (who) => join(dir, 'ack', `${task}.${who}.json`);
 for (const d of ['outbox', 'inbox', 'ack', 'runs']) mkdirSync(join(dir, d), { recursive: true });
 
 function cliVersion(command) {
-  const probe = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 15000, windowsHide: true });
-  return { command, status: probe.status, stdout: (probe.stdout ?? '').slice(0, 500), stderr: (probe.stderr ?? '').slice(0, 500) };
+  // Windows npm shims (.cmd/.ps1/extensionless) cannot be exec'd directly;
+  // route through cmd.exe so PATH resolution applies. No model call involved.
+  const spawn = (cmd, cmdArgs) => spawnSync(cmd, cmdArgs, { encoding: 'utf8', timeout: 15000, windowsHide: true });
+  if (command === 'opencode' && process.platform === 'win32') {
+    const probe = spawn('cmd.exe', ['/d', '/s', '/c', 'opencode --version']);
+    if (probe.status === 0) return { command: 'opencode (via cmd.exe)', requested: command, status: 0, stdout: (probe.stdout ?? '').slice(0, 500), stderr: '' };
+    return { command: 'opencode', requested: command, status: probe.status, stdout: (probe.stdout ?? '').slice(0, 500), stderr: (probe.error ? String(probe.error) : (probe.stderr ?? '')).slice(0, 500) };
+  }
+  const probe = spawn(command, ['--version']);
+  return { command, requested: command, status: probe.status, stdout: (probe.stdout ?? '').slice(0, 500), stderr: (probe.error ? String(probe.error) : (probe.stderr ?? '')).slice(0, 500) };
 }
 
 if (args.includes('--spawn')) {
