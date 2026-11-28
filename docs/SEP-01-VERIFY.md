@@ -37,11 +37,14 @@
 - **실패했던 시도(기록)**: codex MCP OAuth 간섭 1회(`--ignore-user-config` 재시도 후
   크레딧 고갈 확인), opencode 모델명 오기 1회(`beam-free` → `opencode/big-pickle`로 해결),
   e1 90초 타임아웃 1회(실행기로 240초 상향) + tool 후 stall 1회(무도구 직접응답 지시로 해결).
-- **토큰·품질 비교(#24)**: Native vs Passive 동일모델 비교 미실행. 비교용 fixtures와
-  절차는 full-run이 겸함. 성능 향상 보장 없음.
-- **결합 자연어 호출**: SKILL 규약·트리거 문구 정의, 본 세션이 자연어 요청으로 실행됨.
-  공급자별 스킬 자동탑재 여부는 환경별로 미검증.
-- **sparse-checkout 단독 취득(#23)**, **실제 HOME 설치**: 승인 후 별도.
+- **#23 단독 취득 (부분 증명)**: 로컬 sparse-checkout(harness+orchestration만)으로
+  양 verify·memory 검색 PASS. 전체 모드(full-run.mjs)는 `dist/`가 없어
+  `ERR_MODULE_NOT_FOUND`로 실패 — 전체 모드는 전체 checkout+build가 필요하다는
+  경계가 그대로 증명됨. 3조합 E2E·실제 HOME 설치는 별도 승인 후.
+- **#24 비교 (단일 표본, 벤치마크 아님)**: 동일 과제(vals 합산) Native vs
+  Passive-컨텍스트. 둘 다 정답(60), 비용 0. Native input 275·wall 10.1s,
+  Passive input 310(+35)·wall 8.6s. 자명 과제라 품질 차이 없음이 정상.
+  비자명 과제 반복 비교는 미실행. 성능 향상 보장 없음.
 
 ## 다음 작업 (작은 단위)
 
