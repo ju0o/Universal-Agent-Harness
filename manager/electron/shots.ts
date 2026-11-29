@@ -1,0 +1,172 @@
+// Headless UI verification: drives the real renderer through DOM selectors,
+// captures PNG screenshots, and (uitest) asserts the full edit/restore flow.
+// Hidden window (show:false) so the user's foreground is never touched.
+import { app, BrowserWindow } from 'electron';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+async function boot(): Promise<BrowserWindow> {
+  await app.whenReady();
+  const win = new BrowserWindow({
+    width: 430, height: 760, show: false, backgroundColor: '#0e0e11',
+    webPreferences: { preload: join(here, 'preload.cjs') },
+  });
+  await win.loadFile(join(here, '..', '..', 'dist-ui', 'index.html'));
+  return win;
+}
+
+async function shot(win: BrowserWindow, outDir: string, name: string) {
+  mkdirSync(outDir, { recursive: true });
+  const img = await win.capturePage();
+  writeFileSync(join(outDir, `${name}.png`), img.toPNG());
+}
+
+function byId(testid: string): string {
+  return `document.querySelector('[data-testid="' + CSS.escape(${JSON.stringify(testid)}) + '"]')`;
+}
+
+async function waitFor(win: BrowserWindow, testid: string, ms = 15000): Promise<void> {
+  const t0 = Date.now();
+  for (;;) {
+    const found = await win.webContents.executeJavaScript(`!!(${byId(testid)})`);
+    if (found) return;
+    if (Date.now() - t0 > ms) throw new Error(`timeout waiting ${testid}`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+async function click(win: BrowserWindow, testid: string) {
+  await waitFor(win, testid);
+  await win.webContents.executeJavaScript(`${byId(testid)}.click()`);
+  await new Promise((r) => setTimeout(r, 1200));
+}
+
+async function text(win: BrowserWindow, testid: string): Promise<string> {
+  await waitFor(win, testid);
+  return win.webContents.executeJavaScript(`${byId(testid)}.innerText`);
+}
+
+/** Read-only tour on the real environment: select → home → detail → projects → roles → diag. */
+export async function shotTour(outDir: string) {
+  const win = await boot();
+  const steps: string[] = [];
+  await waitFor(win, 'ai-claude');
+  await shot(win, outDir, '01-select');
+  steps.push('select');
+  await click(win, 'ai-claude');
+  await waitFor(win, 'cli-status');
+  await shot(win, outDir, '02-home');
+  steps.push('home');
+  await click(win, 'file-user-claude-md');
+  await waitFor(win, 'detail-content');
+  await shot(win, outDir, '03-detail');
+  steps.push('detail');
+  await click(win, 'btn-back');
+  await click(win, 'tab-projects');
+  await new Promise((r) => setTimeout(r, 800));
+  await shot(win, outDir, '04-projects');
+  steps.push('projects');
+  await click(win, 'tab-roles');
+  await new Promise((r) => setTimeout(r, 800));
+  await shot(win, outDir, '05-roles');
+  steps.push('roles');
+  await click(win, 'tab-diag');
+  await new Promise((r) => setTimeout(r, 800));
+  await shot(win, outDir, '06-diag');
+  steps.push('diag');
+  console.log(JSON.stringify({ shots: 'ok', steps }));
+  process.exit(0);
+}
+
+export interface UiTestReport {
+  uitest: string;
+  pass: boolean;
+  steps: { name: string; ok: boolean; detail?: string }[];
+}
+
+/**
+ * Full edit flow on an isolated fixture project (temp dir with Claude-format
+ * files). Drives the UI: add project → open settings → edit → preview →
+ * save → reopen → restore. Verifies file contents on disk at each stage.
+ * Never touches the real HOME.
+ */
+export async function uiTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const settingsPath = join(projectDir, '.claude', 'settings.json');
+  const original = readFileSync(settingsPath, 'utf8');
+  try {
+    await waitFor(win, 'ai-claude');
+    await shot(win, outDir, 't01-select');
+    step('select-visible', true);
+    await click(win, 'ai-claude');
+    await click(win, 'tab-projects');
+    // type project path via native setter + input event (React controlled input)
+    await waitFor(win, 'project-input');
+    await win.webContents.executeJavaScript(`
+      (() => { const el = document.querySelector('[data-testid="project-input"]');
+        const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        s.call(el, ${JSON.stringify(projectDir)});
+        el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await click(win, 'btn-add-project');
+    await waitFor(win, `project-${projectDir}`, 20000);
+    await shot(win, outDir, 't02-project-added');
+    step('project-added', true);
+
+    await click(win, 'file-project-settings');
+    await waitFor(win, 'detail-content');
+    const shown = await text(win, 'detail-content');
+    if (!shown.includes('"model"')) throw new Error('detail content missing fixture key');
+    await shot(win, outDir, 't03-detail');
+    step('detail-shows-content', true);
+
+    await click(win, 'btn-edit');
+    await waitFor(win, 'edit-area');
+    await win.webContents.executeJavaScript(`
+      (() => { const el = document.querySelector('[data-testid="edit-area"]');
+        const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        s.call(el, el.value.replace(/"model": "sonnet"/, '"model": "sonnet", "uahEdited": true'));
+        el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await click(win, 'btn-preview');
+    await waitFor(win, 'diff-preview');
+    const diff = await text(win, 'diff-preview');
+    if (!diff.includes('uahEdited')) throw new Error('preview missing change');
+    await shot(win, outDir, 't04-preview');
+    step('preview-shows-diff', true, diff.slice(0, 120));
+
+    await click(win, 'btn-save');
+    await waitFor(win, 'detail-msg', 20000);
+    const msg = await text(win, 'detail-msg');
+    if (!msg.includes('저장됨')) throw new Error(`unexpected save msg: ${msg}`);
+    const onDisk = readFileSync(settingsPath, 'utf8');
+    if (!onDisk.includes('"uahEdited": true')) throw new Error('disk content mismatch after save');
+    await shot(win, outDir, 't05-saved');
+    step('save-and-disk-match', true);
+
+    // Reopen proves persistence through a fresh read.
+    await click(win, 'btn-back');
+    await click(win, 'file-project-settings');
+    await waitFor(win, 'detail-content');
+    const reopened = await text(win, 'detail-content');
+    if (!reopened.includes('uahEdited')) throw new Error('reopened content missing edit');
+    step('reopen-shows-edit', true);
+
+    await click(win, 'btn-restore');
+    await waitFor(win, 'detail-msg', 20000);
+    const msg2 = await text(win, 'detail-msg');
+    if (!msg2.includes('복구됨')) throw new Error(`unexpected restore msg: ${msg2}`);
+    const restored = readFileSync(settingsPath, 'utf8');
+    if (restored !== original) throw new Error('restore content mismatch');
+    await shot(win, outDir, 't06-restored');
+    step('restore-verified-on-disk', true);
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    if (existsSync(outDir)) await shot(win, outDir, 't99-error').catch(() => {});
+  }
+  const pass = steps.length > 0 && steps.every((s) => s.ok);
+  return { uitest: projectDir, pass, steps };
+}

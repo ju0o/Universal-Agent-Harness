@@ -88,4 +88,26 @@ describe('restore verifies content', () => {
     assert.throws(() => restoreBackup(join(root, 'settings.json'), join(tmpdir(), 'other.json')), /backup-outside-dir|backup-missing/);
     rmSync(root, { recursive: true, force: true });
   });
+  it('restore with a stale hash is refused (simultaneous change)', () => {
+    const root = fixture();
+    const orig = readManaged(join(root, 'settings.json'));
+    writeManaged(join(root, 'settings.json'), JSON.stringify({ a: 9 }), orig.hash);
+    const backups = listBackups(join(root, 'settings.json'));
+    writeFileSync(join(root, 'settings.json'), JSON.stringify({ a: 7 }));
+    assert.throws(() => restoreBackup(join(root, 'settings.json'), backups[0], orig.hash), /simultaneous-change/);
+    assert.equal(readFileSync(join(root, 'settings.json'), 'utf8'), JSON.stringify({ a: 7 }));
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe('unknown fields are preserved', () => {
+  it('round-trips keys the app does not understand', () => {
+    const root = fixture();
+    const orig = readManaged(join(root, 'settings.json'));
+    const withUnknown = JSON.stringify({ a: 1, futureKey: { nested: [1, 2] }, custom: 'x' });
+    writeManaged(join(root, 'settings.json'), withUnknown, orig.hash);
+    const after = JSON.parse(readFileSync(join(root, 'settings.json'), 'utf8'));
+    assert.deepEqual(after, { a: 1, futureKey: { nested: [1, 2] }, custom: 'x' });
+    rmSync(root, { recursive: true, force: true });
+  });
 });

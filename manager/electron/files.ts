@@ -6,7 +6,7 @@
 //   a mismatch refuses instead of overwriting.
 // - New files only for known official names in proper scopes.
 // - JSON settings must parse; a validation failure never touches the original.
-import { existsSync, statSync, readFileSync, writeFileSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { existsSync, statSync, readFileSync, writeFileSync, copyFileSync, readdirSync, mkdirSync, renameSync, unlinkSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -53,6 +53,18 @@ export function createManaged(path: string, text: string): { hash: string; backu
 
 export interface WriteResult { hash: string; backup: string; bytes: number }
 
+// Atomic replace: original untouched until rename. Crash before rename
+// leaves the original intact; the temp file is removed best-effort.
+function atomicReplace(path: string, text: string): void {
+  const tmp = `${path}.uah-tmp-${process.pid}-${Date.now()}`;
+  try {
+    writeFileSync(tmp, text, 'utf8');
+    renameSync(tmp, path);
+  } finally {
+    try { if (existsSync(tmp)) unlinkSync(tmp); } catch { /* ignore */ }
+  }
+}
+
 export function writeManaged(path: string, text: string, expectedHash: string): WriteResult {
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
@@ -62,7 +74,7 @@ export function writeManaged(path: string, text: string, expectedHash: string): 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backup = `${path}.uah-backup-${stamp}`;
   copyFileSync(path, backup);
-  writeFileSync(path, text, 'utf8');
+  atomicReplace(path, text);
   return { hash: sha256(text), backup, bytes: Buffer.byteLength(text) };
 }
 
@@ -78,17 +90,21 @@ export function listBackups(path: string): string[] {
   return entries.filter((e) => e.startsWith(`${base}.uah-backup-`)).map((e) => join(dir, e)).sort();
 }
 
-export function restoreBackup(path: string, backupPath: string): { hash: string } {
+export function restoreBackup(path: string, backupPath: string, expectedHash?: string): { hash: string } {
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
   const resolved = resolve(backupPath);
   if (!resolved.startsWith(resolve(dirname(path)))) throw new Error('backup-outside-dir');
   if (!existsSync(resolved)) throw new Error('backup-missing');
+  if (expectedHash !== undefined) {
+    const current = readManaged(path);
+    if (current.hash !== expectedHash) throw new Error('simultaneous-change');
+  }
+  const want = readFileSync(resolved, 'utf8');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   copyFileSync(path, `${path}.uah-backup-${stamp}`);
-  copyFileSync(resolved, path);
+  atomicReplace(path, want);
   const after = readFileSync(path, 'utf8');
-  const want = readFileSync(resolved, 'utf8');
   if (after !== want) throw new Error('restore-unverified');
   return { hash: sha256(after) };
 }

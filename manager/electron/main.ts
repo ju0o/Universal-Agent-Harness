@@ -5,20 +5,43 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { scanClaude } from './scan.js';
+import { shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } from './files.js';
+import { buildPolicy, checkEdit, checkCreate, type EditPolicy } from './policy.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[]) =>
-  scanClaude(home ?? homedir(), Array.isArray(projects) ? projects : []),
-);
-ipcMain.handle('manager:read', (_e, path: string) => readManaged(String(path)));
-ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) =>
-  writeManaged(String(path), String(text), String(expectedHash)),
-);
-ipcMain.handle('manager:create', (_e, path: string, text: string) => createManaged(String(path), String(text)));
-ipcMain.handle('manager:backups', (_e, path: string) => listBackups(String(path)));
-ipcMain.handle('manager:restore', (_e, path: string, backup: string) => restoreBackup(String(path), String(backup)));
+// Path allowlist from the latest scan. Reads/writes/creates/restores are
+// refused unless the path was discovered as an editable official file/dir.
+let policy: EditPolicy = { files: new Set(), dirs: new Set() };
+function gateEdit(path: string) {
+  const c = checkEdit(String(path), policy);
+  if (!c.ok) throw new Error(c.reason);
+}
+function gateCreate(path: string) {
+  const c = checkCreate(String(path), policy);
+  if (!c.ok) throw new Error(c.reason);
+}
+
+ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[]) => {
+  const r = scanClaude(home ?? homedir(), Array.isArray(projects) ? projects : []);
+  policy = buildPolicy(r);
+  return r;
+});
+ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return readManaged(String(path)); });
+ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
+  gateEdit(path);
+  return writeManaged(String(path), String(text), String(expectedHash));
+});
+ipcMain.handle('manager:create', (_e, path: string, text: string) => {
+  gateCreate(path);
+  return createManaged(String(path), String(text));
+});
+ipcMain.handle('manager:backups', (_e, path: string) => { gateEdit(path); return listBackups(String(path)); });
+ipcMain.handle('manager:restore', (_e, path: string, backup: string, expectedHash: string | undefined) => {
+  gateEdit(path);
+  return restoreBackup(String(path), String(backup), expectedHash === undefined ? undefined : String(expectedHash));
+});
 
 function smoke() {
   // electron . --scan-test [--project-dir <path> ...]  -> scan JSON on stdout, exit.
@@ -44,14 +67,13 @@ async function createWindow(headless = false) {
     backgroundColor: '#0e0e11',
     title: 'Harness Manager',
     autoHideMenuBar: true,
-    webPreferences: { preload: join(here, 'preload.js') },
+    webPreferences: { preload: join(here, 'preload.cjs') },
   });
-  await win.loadFile(join(here, '..', 'dist-ui', 'index.html'));
+  await win.loadFile(join(here, '..', '..', 'dist-ui', 'index.html'));
   return win;
 }
 
-async function smokeGui() {
-  // Creates a hidden window and loads the built renderer.
+async function smokeGui() {  // Creates a hidden window and loads the built renderer.
   // Verifies the full main path (window + preload + loadFile). React runtime
   // rendering itself needs a human visual check.
   try {
@@ -71,6 +93,22 @@ if (process.argv.includes('--scan-test')) {
   smoke();
 } else if (process.argv.includes('--smoke-gui')) {
   smokeGui();
+} else if (process.argv.includes('--shots')) {
+  const i = process.argv.indexOf('--shots');
+  shotTour(process.argv[i + 1] ?? join(here, '..', 'shots')).then(
+    () => process.exit(0),
+    (e) => { console.error(JSON.stringify({ shots: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--uitest')) {
+  const i = process.argv.indexOf('--uitest');
+  uiTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'uitest-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ uitest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--idle-hold')) {
+  // Hidden window that stays alive for resource measurement (no foreground steal).
+  app.whenReady().then(() => createWindow(true));
+  app.on('window-all-closed', () => {});
 } else {
   app.whenReady().then(() => createWindow(false));
   app.on('window-all-closed', () => app.quit());

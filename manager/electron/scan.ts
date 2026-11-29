@@ -15,9 +15,13 @@ export interface ScannedFile {
   key: string;
   path: string;
   scope: 'install' | 'user' | 'project';
-  kind: 'cli' | 'settings' | 'memory' | 'agents' | 'skills' | 'hooks-config' | 'mcp-config' | 'auth' | 'config-sensitive' | 'dir' | 'other';
+  kind: 'settings' | 'memory' | 'agents' | 'skills' | 'hooks-config' | 'mcp-config' | 'auth' | 'config-sensitive' | 'dir' | 'other';
   status: FileStatus;
   note?: string;
+  /** Sub-items actually discovered (skill/agent files, settings top-level sections). */
+  children?: ScannedFile[];
+  /** For settings-section children: top-level key inside the parent JSON file. */
+  section?: string;
 }
 
 export interface ProjectScan {
@@ -112,14 +116,37 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
 
   // User-level known files. Credentials/config-sensitive: existence only.
-  add('user-settings', join(claudeDir, 'settings.json'), 'user', 'settings', statFile(join(claudeDir, 'settings.json'), { parseJson: true }), '공식 사용자 설정. JSON 파싱 상태만 확인.');
+  // Settings, agents, skills are explored down to actually supported items.
+  const settingsPath = join(claudeDir, 'settings.json');
+  const settingsStatus = statFile(settingsPath, { parseJson: true });
+  add('user-settings', settingsPath, 'user', 'settings', settingsStatus, '공식 사용자 설정. JSON 파싱 상태만 확인.');
+  if (settingsStatus.exists === true && settingsStatus.readable && settingsStatus.parse === 'json-ok') {
+    try {
+      const obj = JSON.parse(readFileSync(settingsPath, 'utf8'));
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        files[files.length - 1].children = Object.keys(obj).slice(0, 50).map((k) => ({
+          key: `settings:${k}`, path: settingsPath, scope: 'user', kind: 'settings',
+          status: { exists: true, size: 0, readable: true } as FileStatus,
+          note: '설정 섹션 값은 상세에서 확인합니다 (비밀값 마스킹).', section: k,
+        }));
+      }
+    } catch { /* keep parent status only */ }
+  }
   add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'memory', statFile(join(claudeDir, 'CLAUDE.md')), '공식 사용자 메모리 진입점.');
   add('credentials', join(claudeDir, '.credentials.json'), 'user', 'auth', existsSync(join(claudeDir, '.credentials.json')) ? { exists: true, size: 0, readable: false, error: 'auth-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
   add('main-config', join(home, '.claude.json'), 'user', 'config-sensitive', existsSync(join(home, '.claude.json')) ? { exists: true, size: 0, readable: false, error: 'sensitive-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
+  const listChildren = (dir: string, kind: ScannedFile['kind'], entries: string[] | null): ScannedFile[] | undefined => {
+    if (!entries) return undefined;
+    return entries.slice(0, 100).map((name) => ({
+      key: name, path: join(dir, name), scope: 'user', kind, status: statFile(join(dir, name)), note: '발견된 실제 항목.',
+    }));
+  };
   const agents = listDir(join(claudeDir, 'agents'));
   add('agents-dir', join(claudeDir, 'agents'), 'user', 'agents', agents ? { exists: true, size: agents.length, readable: true } : { exists: false }, agents ? `${agents.length}개 항목` : '없으면 빈 상태.');
+  if (agents) files[files.length - 1].children = listChildren(join(claudeDir, 'agents'), 'agents', agents);
   const skills = listDir(join(claudeDir, 'skills'));
   add('skills-dir', join(claudeDir, 'skills'), 'user', 'skills', skills ? { exists: true, size: skills.length, readable: true } : { exists: false }, skills ? `${skills.length}개 항목` : '없으면 빈 상태.');
+  if (skills) files[files.length - 1].children = listChildren(join(claudeDir, 'skills'), 'skills', skills);
   const projectsDir = listDir(join(claudeDir, 'projects'));
   add('projects-dir', join(claudeDir, 'projects'), 'user', 'dir', projectsDir ? { exists: true, size: projectsDir.length, readable: true } : { exists: false }, projectsDir ? `${projectsDir.length}개 항목` : '없으면 빈 상태.');
 

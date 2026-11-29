@@ -4,11 +4,11 @@
   "private": true,
   "description": "Native-first local desktop app to explore and manage official AI harness environments (Claude Code first).",
   "type": "module",
-  "main": "dist-electron/main.js",
+  "main": "dist-electron/electron/main.js",
   "scripts": {
     "install-deps": "npm install --no-audit --no-fund",
     "build-core": "tsc -p tsconfig.json",
-    "test": "npm run build-core && node --test dist-electron/*.test.js",
+    "test": "npm run build-core && node --test \"dist-electron/electron/*.test.js\"",
     "build-ui": "vite build",
     "build": "npm run build-core && npm run build-ui",
     "smoke": "npm run build-core && electron . --scan-test",

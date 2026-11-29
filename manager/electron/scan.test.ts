@@ -62,6 +62,17 @@ describe('fixture: populated home', () => {
     }
     assert.ok(!JSON.stringify(r).includes('fake'), 'credential content must never appear');
   });
+  it('enumerates children: agent files, skill files, settings sections', () => {
+    writeFileSync(join(fullHome, '.claude', 'skills', 's1.md'), 's');
+    const r = scanClaude(fullHome);
+    const byKey = Object.fromEntries(r.files.map((f) => [f.key, f]));
+    const agentKids = byKey['agents-dir'].children ?? [];
+    assert.ok(agentKids.some((c) => c.key === 'a.md' && c.kind === 'agents' && c.status.exists));
+    const skillKids = byKey['skills-dir'].children ?? [];
+    assert.ok(skillKids.some((c) => c.key === 's1.md' && c.kind === 'skills'));
+    const secs = (byKey['user-settings'].children ?? []).map((c) => c.section);
+    assert.ok(secs.includes('hooks'), `settings sections: ${secs.join(',')}`);
+  });
 });
 
 describe('fixture: malformed and odd paths', () => {
