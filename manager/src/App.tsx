@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, FUNC_CARDS, type ClaudeScan, type ScannedFile, type FuncId, type FuncItem } from './api.js';
+import {
+  loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
+  settingHelp, parseSkillMd, parseAgentFrontmatter,
+  setJsonKey, addPermissionRule, removePermissionRule,
+  FUNC_CARDS, type ClaudeScan, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer,
+} from './api.js';
 
 type Screen =
   | { name: 'select' }
@@ -11,138 +16,19 @@ type Screen =
 
 const KIND_LABEL: Record<string, string> = {
   cli: '실행 파일', settings: '설정', memory: '기억', agents: '에이전트',
-  skills: '스킬', 'hooks-config': '훅 설정', 'mcp-config': 'MCP 설정',
+  skills: '스킬', context: '지침', rules: '규칙', tools: '도구',
+  'hooks-config': '훅 설정', 'mcp-config': 'MCP 설정',
   auth: '인증', 'config-sensitive': '민감 설정', dir: '폴더', other: '기타',
+};
+
+const MCP_STATUS_KO: Record<string, string> = {
+  connected: '연결됨', 'auth-needed': '인증 필요', pending: '승인 대기', failed: '연결 실패', unknown: '상태 미확인',
 };
 
 function Badge({ file }: { file: ScannedFile }) {
   const t = statusText(file.status);
   const cls = !file.status.exists ? '' : file.status.readable === false || file.status.parse === 'json-error' ? 'warn' : 'ok';
   return <span className={`badge ${cls}`}>{t}</span>;
-}
-
-function DetailView({ file: f, onBack }: { file: ScannedFile; back: Screen; onBack: () => void }) {
-  const [text, setText] = useState<string | null>(null);
-  const [hash, setHash] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [preview, setPreview] = useState(false);
-  const [backups, setBackups] = useState<string[]>([]);
-  const [msg, setMsg] = useState('');
-  const [isErr, setIsErr] = useState(false);
-  // Sections (settings sub-keys) are read-only views of the parent file.
-  const editable = !f.section && f.status.exists && (f.kind === 'settings' || f.kind === 'memory' || f.kind === 'skills' || f.kind === 'agents');
-
-  useEffect(() => {
-    if (!window.manager) { setMsg('앱 다리가 없습니다'); setIsErr(true); return; }
-    if (f.section) {
-      window.manager.read(f.path).then((r) => {
-        try {
-          const obj = JSON.parse(r.text);
-          setText(JSON.stringify(redactSecrets(obj[f.section!]), null, 2));
-        } catch { setText('(JSON 파싱 실패: 원본을 읽을 수 없음)'); }
-      }).catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
-      return;
-    }
-    if (!editable) return;
-    window.manager.read(f.path).then((r) => { setText(r.text); setDraft(r.text); setHash(r.hash); })
-      .catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
-    window.manager.backups(f.path).then(setBackups).catch(() => {});
-  }, [f.path]);
-
-  const save = async () => {
-    if (!window.manager) return;
-    try {
-      const r = await window.manager.write(f.path, draft, hash);
-      setText(draft); setHash(r.hash); setEditing(false); setPreview(false);
-      setBackups(await window.manager.backups(f.path));
-      setMsg('저장됨 · 백업 보관됨'); setIsErr(false);
-    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
-  };
-
-  const restore = async (b: string) => {
-    if (!window.manager) return;
-    try {
-      await window.manager.restore(f.path, b, hash);
-      const cur = await window.manager.read(f.path);
-      setText(cur.text); setDraft(cur.text); setHash(cur.hash); setEditing(false); setPreview(false);
-      setMsg('복구됨 · 내용 확인됨'); setIsErr(false);
-    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
-  };
-
-  return (
-    <div className="app">
-      <div className="header">
-        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
-        <h1>상세</h1>
-      </div>
-      <div className="detail" data-testid="detail-pane">
-        <div className="row"><span>이름</span><span>{f.key}</span></div>
-        <div className="row"><span>종류</span><span>{KIND_LABEL[f.kind] ?? f.kind}</span></div>
-        <div className="row"><span>범위</span><span>{f.scope === 'user' ? '사용자 전역' : f.scope === 'project' ? '프로젝트' : '설치'}</span></div>
-        <div className="row"><span>상태</span><Badge file={f} /></div>
-        <div className="path" style={{ marginTop: 8 }}>{f.path}{f.section ? ` · 섹션: ${f.section}` : ''}</div>
-        {f.note && <div className="note">{f.note}</div>}
-        {f.section && <div className="note">섹션 보기는 읽기 전용입니다. 바꾸려면 상위 파일 전체에서 편집하세요. 비밀값은 ***로 가려집니다.</div>}
-        {!f.section && !editable && <div className="note">이 항목은 여기서 바꾸지 않습니다.{f.kind === 'auth' || f.kind === 'config-sensitive' ? ' 인증·민감 파일은 존재만 확인합니다.' : ''}</div>}
-        {(editable || f.section) && text === null && !msg && <div className="note">읽는 중…</div>}
-        {text !== null && !editing && (
-          <>
-            <pre className="path" data-testid="detail-content" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>
-            {editable && <button className="btn" data-testid="btn-edit" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>}
-          </>
-        )}
-        {editable && editing && !preview && (
-          <>
-            <textarea className="input" data-testid="edit-area" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <button className="btn" data-testid="btn-preview" onClick={() => setPreview(true)}>미리보기</button>
-            <button className="back" style={{ marginLeft: 6 }} onClick={() => { setEditing(false); setDraft(text ?? ''); }}>취소</button>
-          </>
-        )}
-        {editable && editing && preview && text !== null && (
-          <>
-            <div className="detail" data-testid="diff-preview" style={{ marginTop: 8 }}>
-              {lineDiff(text, draft).slice(0, 60).map((d, i) => (
-                <div key={i} className="path" style={{ color: d.type === 'add' ? '#7ddba0' : d.type === 'del' ? '#e88' : '#9a9aa3' }}>
-                  {d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  '}{d.text.slice(0, 120)}
-                </div>
-              ))}
-            </div>
-            <button className="btn" data-testid="btn-save" onClick={save}>이대로 저장 (백업 후)</button>
-            <button className="back" style={{ marginLeft: 6 }} onClick={() => setPreview(false)}>돌아가기</button>
-          </>
-        )}
-        {msg && <div className={isErr ? 'error' : 'note'} data-testid="detail-msg">{msg}</div>}
-        {editable && backups.length > 0 && (
-          <>
-            <div className="note" style={{ marginTop: 12 }}>백업 ({backups.length}개) — 골라서 되돌릴 수 있습니다.</div>
-            {backups.slice(-3).map((b) => (
-              <div key={b} className="row"><span className="path">{b.split(/[/\\]/).pop()}</span><button className="back" data-testid="btn-restore" onClick={() => restore(b)}>복구</button></div>
-            ))}
-          </>
-        )}
-        <div className="note">파일이 있다고 실제 AI에 적용된다는 뜻은 아닙니다.</div>
-        {f.kind === 'settings' && <div className="note">Hook·권한·MCP 값은 표시되지만, 실행 효과와 다를 수 있습니다. 적용 판단은 다음 단계에서 다룹니다.</div>}
-      </div>
-    </div>
-  );
-}
-
-function FileCard({ f, back, onOpen, testid }: { f: ScannedFile; back: Screen; onOpen: (f: ScannedFile) => void; testid?: string }) {
-  return (
-    <div key={f.key}>
-      <div className="card" data-testid={testid ?? `file-${f.key}`} onClick={() => onOpen(f)}>
-        <div className="title">{f.key} <Badge file={f} /></div>
-        <div className="path">{f.path}</div>
-      </div>
-      {(f.children ?? []).map((c) => (
-        <div key={c.key} className="card" data-testid={`file-${f.key}-${c.section ?? c.key}`} style={{ marginLeft: 12 }} onClick={() => onOpen(c)}>
-          <div className="title">↳ {c.section ?? c.key} <Badge file={c} /></div>
-          <div className="path">{c.section ? f.path : c.path}</div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function scopeLabel(scope: string): string {
@@ -155,8 +41,20 @@ function filesOf(scan: ClaudeScan | null, scope: 'user' | 'project', projectInpu
   return scan.projects.find((p) => p.input === projectInput)?.files ?? [];
 }
 
-function memFiles(files: ScannedFile[]): ScannedFile[] {
-  return files.filter((f) => f.kind === 'memory' && f.status.exists);
+function contextFiles(files: ScannedFile[]): ScannedFile[] {
+  return files.filter((f) => f.kind === 'context' && f.status.exists);
+}
+
+function rulesFiles(files: ScannedFile[]): ScannedFile[] {
+  const out: ScannedFile[] = [];
+  const walk = (fs: ScannedFile[]) => {
+    for (const f of fs) {
+      if (f.kind === 'rules' && f.status.exists) out.push(f);
+      if (f.children) walk(f.children);
+    }
+  };
+  walk(files);
+  return out;
 }
 
 function skillFiles(files: ScannedFile[]): ScannedFile[] {
@@ -187,69 +85,125 @@ function settingsFiles(files: ScannedFile[]): ScannedFile[] {
   return files.filter((f) => f.kind === 'settings' && f.status.exists && f.status.readable && !f.section);
 }
 
-export function countFuncs(files: ScannedFile[]): Record<FuncId, number | null> {
-  const mem = memFiles(files);
+export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', projectInput?: string): Record<FuncId, number | null> {
+  const files = filesOf(scan, scope, projectInput);
+  const mem = scan?.memory ?? [];
   const skills = skillFiles(files);
   const agents = agentFiles(files);
+  const rules = rulesFiles(files);
   const settings = settingsFiles(files);
-  const hasChild = (k: string) => settings.some((f) => (f.children ?? []).some((c) => c.section === k));
-  const memCount = mem.reduce((n, f) => n + (f.sections?.length ?? 0), 0);
+  const hasHooks = settings.some((f) => (f.children ?? []).some((c) => c.section === 'hooks'));
+  const memCount = mem.reduce((n, s) => n + s.index.length, 0);
   return {
-    context: mem.length,
+    context: files.filter((f) => f.kind === 'context' && f.status.exists).length,
     memory: mem.length ? memCount : 0,
     skills: skills.length,
-    hooks: hasChild('hooks') ? null : 0,
+    hooks: hasHooks ? null : 0,
     roles: agents.length,
-    rules: hasChild('permissions') ? null : 0,
-    tools: hasChild('mcpServers') ? null : 0,
+    rules: rules.filter((f) => !/\/rules$/i.test(f.path)).length,
+    tools: scope === 'user' ? (scan?.mcp.length ?? 0) + (scan?.plugins.length ?? 0) : 0,
     settings: settings.length,
   };
 }
 
-async function readJson(path: string): Promise<unknown> {
+async function readJson(path: string): Promise<Record<string, unknown>> {
   const r = await window.manager!.read(path);
-  return JSON.parse(r.text);
+  return JSON.parse(r.text) as Record<string, unknown>;
 }
 
-async function buildFuncItems(files: ScannedFile[], func: FuncId): Promise<FuncItem[]> {
-  const scopeName = (s: string) => (s === 'user' ? '사용자 전역' : '프로젝트');
+const KNOWN_SETTINGS: Record<string, { label: string; editor: 'select' | 'toggle' | 'text'; options?: string[] }> = {
+  model: { label: 'AI 모델', editor: 'select', options: ['sonnet', 'opus', 'haiku'] },
+  theme: { label: '화면 테마', editor: 'select', options: ['dark', 'light'] },
+  verbose: { label: '자세한 출력', editor: 'toggle' },
+  autoUpdates: { label: '자동 업데이트 확인', editor: 'toggle' },
+  autoMode: { label: '자동 모드', editor: 'toggle' },
+  statusLine: { label: '상태 표시줄', editor: 'text' },
+};
+
+async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'user' | 'project', projectInput?: string): Promise<FuncItem[]> {
+  const files = filesOf(scan, scope, projectInput);
+  const at = scope === 'user' ? '사용자 전역' : '프로젝트';
   if (func === 'context') {
-    return memFiles(files).filter((f) => f.status.exists).map((f, i) => ({
-      id: `ctx-${i}`, title: f.scope === 'user' ? '사용자 지침' : '프로젝트 지침',
-      sub: `${(f.sections?.[0]?.title ?? '내용 있음').slice(0, 60)} · ${scopeName(f.scope)}`,
-      scope: f.scope, kind: 'file' as const, path: f.path,
+    return contextFiles(files).filter((f) => f.status.exists).map((f, i) => ({
+      id: `ctx-${i}`, title: f.key === 'user-claude-md' ? '사용자 지침 (CLAUDE.md)' : f.key === 'project-claude-md' ? '프로젝트 지침 (CLAUDE.md)' : f.key === 'project-claude-dir' ? '프로젝트 지침 (.claude/CLAUDE.md)' : f.key === 'managed-claude-md' ? '조직 관리 지침' : f.key === 'user-claude-local' ? '개인 전용 지침' : f.key === 'project-claude-local' ? '개인 전용 지침 (프로젝트)' : f.key === 'project-agents-md' ? '공유 지침 (AGENTS.md)' : f.key,
+      sub: `${f.note ?? ''} · ${at}`, scope: f.scope, kind: 'file' as const, path: f.path,
     }));
   }
   if (func === 'memory') {
+    const stores = (scan?.memory ?? []).filter((s) => s.index.length > 0 || s.topics.length > 0);
     const out: FuncItem[] = [];
-    for (const f of memFiles(files).filter((f) => f.status.exists && f.status.readable)) {
-      for (const s of f.sections ?? []) {
+    for (const s of stores) {
+      for (const e of s.index) {
         out.push({
-          id: `mem-${out.length}`, title: s.title, sub: `${s.excerpt.slice(0, 80)} · ${f.path.split(/[/\\]/).pop()} (${scopeName(f.scope)})`,
-          scope: f.scope, kind: 'memory' as const, path: f.path, line: s.line,
+          id: `mem-${out.length}`, title: e.title,
+          sub: `${e.file} · 프로젝트: ${s.project}`,
+          scope: 'user', kind: 'memory' as const, path: `${s.dir}/${e.file}`, line: e.line,
         });
       }
     }
     return out;
   }
   if (func === 'skills') {
-    return skillFiles(files).map((f, i) => ({
-      id: `sk-${i}`, title: f.summary?.split(' — ')[0] || f.key, sub: `${f.summary ?? f.key} · ${scopeName(f.scope)}`,
-      scope: f.scope, kind: 'skill' as const, path: f.path,
-    }));
+    return skillFiles(files).map((f, i) => {
+      const fm = f.skill;
+      return {
+        id: `sk-${i}`, title: fm?.name || f.key,
+        sub: `${fm?.description || f.summary || f.key} · ${at}`,
+        scope: f.scope, kind: 'skill' as const, path: f.path,
+      };
+    });
   }
   if (func === 'roles') {
-    return agentFiles(files).map((f, i) => ({
-      id: `ro-${i}`, title: f.key, sub: `${f.summary ?? '역할'} · ${scopeName(f.scope)}`,
-      scope: f.scope, kind: 'role' as const, path: f.path,
-    }));
+    return agentFiles(files).map((f, i) => {
+      const a = f.agent;
+      return {
+        id: `ro-${i}`, title: a?.name || f.key,
+        sub: `${a?.description || f.summary || '역할'} · ${a?.tools ? `도구: ${a.tools.slice(0, 40)} · ` : ''}모델: ${a?.model ?? '기본'} · ${at}`,
+        scope: f.scope, kind: 'role' as const, path: f.path,
+      };
+    });
   }
   if (func === 'hooks' || func === 'rules' || func === 'tools' || func === 'settings') {
     const out: FuncItem[] = [];
+    if (func === 'rules') {
+      for (const f of rulesFiles(files).filter((f) => !/\/rules$/i.test(f.path))) {
+        out.push({
+          id: `ru-${out.length}`, title: f.key,
+          sub: `${f.rulePaths?.length ? `범위: ${f.rulePaths.slice(0, 2).join(', ')}` : '항상 적용'} · ${at}`,
+          scope: f.scope, kind: 'file' as const, path: f.path,
+        });
+      }
+      return out;
+    }
+    if (func === 'tools' && scope === 'user' && scan) {
+      for (const m of scan.mcp) {
+        out.push({
+          id: `to-${out.length}`, title: m.name,
+          sub: `${m.transport} · ${MCP_STATUS_KO[m.status] ?? m.status} · ${m.scope}`,
+          scope: 'user', kind: 'tool' as const, path: '',
+          payload: { mcp: m },
+        });
+      }
+      for (const p of scan.plugins.slice(0, 50)) {
+        out.push({
+          id: `to-${out.length}`, title: `${p.name}`,
+          sub: `플러그인 제공 · ${p.source}`,
+          scope: 'user', kind: 'tool' as const, path: '',
+          payload: { plugin: p },
+        });
+      }
+      for (const f of files.filter((x) => x.key === 'project-mcp' && x.status.exists)) {
+        out.push({
+          id: `to-${out.length}`, title: `프로젝트 MCP 파일`,
+          sub: `${f.note} · 승인 후 적용`,
+          scope: 'user', kind: 'file' as const, path: f.path,
+        });
+      }
+      return out;
+    }
     for (const f of settingsFiles(files)) {
       let obj: Record<string, unknown>;
       try { obj = (await readJson(f.path)) as Record<string, unknown>; } catch { continue; }
-      const at = scopeName(f.scope);
       if (func === 'hooks' && obj.hooks && typeof obj.hooks === 'object') {
         for (const [event, rules] of Object.entries(obj.hooks as Record<string, unknown>)) {
           for (const r of Array.isArray(rules) ? rules : []) {
@@ -258,37 +212,12 @@ async function buildFuncItems(files: ScannedFile[], func: FuncId): Promise<FuncI
             for (const h of hooks) {
               out.push({
                 id: `hk-${out.length}`, title: `${event} → 실행`,
-                sub: `${String(rule.matcher ?? '항상')} · ${at}`,
+                sub: `${typeof rule.matcher === 'string' && rule.matcher ? rule.matcher : '항상'} · ${at}`,
                 scope: f.scope, kind: 'hook' as const, path: f.path,
                 payload: { event, matcher: rule.matcher ?? null, command: h.command ?? null, timeout: h.timeout ?? null, scope: f.scope },
               });
             }
           }
-        }
-      }
-      if (func === 'rules' && obj.permissions && typeof obj.permissions === 'object') {
-        const perms = obj.permissions as Record<string, unknown>;
-        for (const mode of ['allow', 'deny', 'ask']) {
-          const list = perms[mode];
-          if (Array.isArray(list)) {
-            for (const rule of list.slice(0, 50)) {
-              out.push({
-                id: `ru-${out.length}`, title: `${mode === 'allow' ? '허용' : mode === 'deny' ? '금지' : '확인 후'}: ${String(rule).slice(0, 80)}`,
-                sub: at, scope: f.scope, kind: 'rule' as const, path: f.path,
-                payload: { mode, rule: String(rule) },
-              });
-            }
-          }
-        }
-      }
-      if (func === 'tools' && obj.mcpServers && typeof obj.mcpServers === 'object') {
-        for (const [name, cfg] of Object.entries(obj.mcpServers as Record<string, unknown>)) {
-          const c = (cfg ?? {}) as Record<string, unknown>;
-          const how = c.command ? `${String(c.command)} ${(Array.isArray(c.args) ? c.args : []).join(' ').slice(0, 60)}` : c.url ? String(c.url) : '방식 미확인';
-          out.push({
-            id: `to-${out.length}`, title: name, sub: `${how} · ${at} (연결 상태는 실행 시 확인)`,
-            scope: f.scope, kind: 'tool' as const, path: f.path, payload: { name, how },
-          });
         }
       }
       if (func === 'settings') {
@@ -300,6 +229,17 @@ async function buildFuncItems(files: ScannedFile[], func: FuncId): Promise<FuncI
             payload: { key: k, value: obj[k] },
           });
         }
+        if (obj.permissions && typeof obj.permissions === 'object') {
+          out.push({
+            id: 'st-permissions', title: '실행 권한 (허용·금지)',
+            sub: 'AI가 쓸 수 있는 도구와 금지된 일 · 별도 관리',
+            scope: f.scope, kind: 'permission' as const, path: f.path,
+          });
+        }
+        out.push({
+          id: 'st-raw', title: '원본 파일 전체 보기', sub: f.path,
+          scope: f.scope, kind: 'file' as const, path: f.path,
+        });
       }
     }
     return out;
@@ -309,192 +249,15 @@ async function buildFuncItems(files: ScannedFile[], func: FuncId): Promise<FuncI
 
 function emptyNote(func: FuncId): string {
   switch (func) {
-    case 'tools': return '연결된 외부 도구가 없습니다. MCP 설정을 추가하면 여기에 표시됩니다.';
+    case 'tools': return '연결된 외부 도구가 없습니다. MCP 설정을 추가하면 여기에 표시됩니다. 단정하지 않고 목록 기준으로만 판단합니다.';
     case 'hooks': return '자동 실행 설정이 없습니다. hooks를 추가하면 여기에 표시됩니다.';
-    case 'rules': return '정해진 원칙이 없습니다. 기본값으로 동작합니다.';
-    case 'memory': return '저장된 기억이 없습니다.';
+    case 'rules': return '규칙 파일이 없습니다. CLAUDE.md의 일반 지침은 Context에서 확인하세요.';
+    case 'memory': return '저장된 자동 기억이 없습니다. Claude가 작업 중 저장하면 여기에 표시됩니다. CLAUDE.md 지침은 Context에서 확인하세요.';
     case 'skills': return '등록된 전문 기능이 없습니다.';
     case 'roles': return '등록된 역할이 없습니다.';
-    case 'context': return 'AI가 읽는 정보 파일이 없습니다.';
+    case 'context': return '읽히는 지침 파일이 없습니다.';
     default: return '표시할 항목이 없습니다.';
   }
-}
-
-function FuncsScreen({ scan, scope, projectInput, onBack, onOpen }: {
-  scan: ClaudeScan | null; scope: 'user' | 'project'; projectInput?: string;
-  onBack: () => void; onOpen: (f: FuncId) => void;
-}) {
-  const files = filesOf(scan, scope, projectInput);
-  const counts = countFuncs(files);
-  return (
-    <div className="app">
-      <div className="header">
-        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
-        <h1>{scope === 'user' ? '내 Home' : projectInput}</h1>
-      </div>
-      {FUNC_CARDS.map((c) => (
-        <div key={c.id} className="card" data-testid={`func-${c.id}`} onClick={() => onOpen(c.id)}>
-          <div className="title">{c.icon} {c.title} <span className="badge">{counts[c.id] === null ? '있음' : counts[c.id] === 0 ? '없음' : `${counts[c.id]}개`}</span></div>
-          <div className="sub">{c.desc}</div>
-        </div>
-      ))}
-      <div className="note">숫자는 발견된 실제 항목 수입니다. 없으면 빈 상태로 표시하고, 작동하는 것처럼 꾸미지 않습니다.</div>
-    </div>
-  );
-}
-
-function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, onOpenItem }: {
-  scan: ClaudeScan | null; func: FuncId; scope: 'user' | 'project'; projectInput?: string;
-  onBack: () => void; onOpenFile: (f: ScannedFile) => void; onOpenItem: (i: FuncItem) => void;
-}) {
-  const [items, setItems] = useState<FuncItem[] | null>(null);
-  const [msg, setMsg] = useState('');
-  const files = filesOf(scan, scope, projectInput);
-  const card = FUNC_CARDS.find((c) => c.id === func)!;
-
-  useEffect(() => {
-    if (!window.manager) { setMsg('앱 다리가 없습니다'); return; }
-    buildFuncItems(filesOf(scan, scope, projectInput), func).then(setItems).catch((e) => setMsg(String(e).slice(0, 200)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [func, scope, projectInput, scan?.at]);
-
-  return (
-    <div className="app">
-      <div className="header">
-        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
-        <h1>{card.icon} {card.title}</h1>
-      </div>
-      <div className="note">{card.desc} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
-      {msg && <div className="error">{msg}</div>}
-      {items === null && !msg && <div className="note">읽는 중…</div>}
-      {items !== null && items.length === 0 && <div className="note">{emptyNote(func)}</div>}
-      {(items ?? []).map((it) => (
-        <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => onOpenItem(it)}>
-          <div className="title">{it.title}</div>
-          <div className="sub">{it.sub}</div>
-        </div>
-      ))}
-      {func === 'settings' && <RawFileRow files={files} onOpenFile={onOpenFile} />}
-    </div>
-  );
-}
-
-function RawFileRow({ files, onOpenFile }: { files: ScannedFile[]; onOpenFile: (f: ScannedFile) => void }) {
-  const raws = files.filter((f) => f.kind === 'settings' && f.status.exists && !f.section);
-  if (!raws.length) return null;
-  return (
-    <>
-      <div className="note" style={{ marginTop: 12 }}>원본 파일 (개발자용)</div>
-      {raws.map((f) => (
-        <div key={f.path} className="card" data-testid="funcitem-raw" onClick={() => onOpenFile(f)}>
-          <div className="title">원본 파일 전체 보기</div>
-          <div className="path">{f.path}</div>
-        </div>
-      ))}
-    </>
-  );
-}
-
-function ItemDetailView({ item, onBack, goFile }: { item: FuncItem; onBack: () => void; goFile: (f: ScannedFile) => void }) {
-  const [extra, setExtra] = useState<string | null>(null);
-  const [rawHead, setRawHead] = useState<string | null>(null);
-  useEffect(() => {
-    if ((item.kind === 'skill' || item.kind === 'role') && window.manager) {
-      window.manager.read(item.path).then((r) => {
-        setRawHead(r.text.split('\n').slice(0, 6).join('\n'));
-        if (item.kind === 'skill') {
-          const p = parseSkillMd(r.text);
-          setExtra([p.description ? `설명: ${p.description}` : null, p.method ? `방법: ${p.method}` : null].filter(Boolean).join('\n') || null);
-        } else {
-          setExtra(r.text.split('\n').slice(0, 8).join('\n'));
-        }
-      }).catch(() => {});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.path]);
-  const openParent = () => goFile({ key: item.path.split(/[/\\]/).pop() ?? '', path: item.path, scope: item.scope as 'user' | 'project', kind: item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool' || item.kind === 'setting' ? 'settings' : item.kind === 'skill' ? 'skills' : item.kind === 'role' ? 'agents' : 'memory', status: { exists: true, size: 0, readable: true } });
-  return (
-    <div className="app">
-      <div className="header">
-        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
-        <h1>{item.title.slice(0, 24)}</h1>
-      </div>
-      <div className="detail" data-testid="item-detail">
-        <HookRuleToolBody item={item} extra={extra} raw={rawHead} />
-        {item.kind === 'memory' && <div className="note">저장 위치: <span className="path">{item.path}{item.line ? `:${item.line}` : ''}</span></div>}
-        {(item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool' || item.kind === 'setting') && (
-          <button className="btn" data-testid="btn-open-parent" onClick={openParent}>원본 파일에서 보기·편집</button>
-        )}
-        {(item.kind === 'file' || item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') && item.path && (
-          <button className="btn" data-testid="btn-open-parent" onClick={openParent}>원본 파일 보기·편집</button>
-        )}
-        <div className="note">파일 경로와 JSON 키는 내부 정보다. 의미와 적용 범위를 먼저 보고, 원본은 필요할 때만 연다.</div>
-      </div>
-    </div>
-  );
-}
-
-function HookRuleToolBody({ item, extra, raw }: { item: FuncItem; extra: string | null; raw: string | null }) {
-  if (item.kind === 'hook') {
-    const p = (item.payload ?? {}) as Record<string, unknown>;
-    return (
-      <>
-        <div className="row"><span>언제 실행</span><span>{String(p.event ?? '-')} {p.matcher ? `· ${String(p.matcher)}` : '· 항상'}</span></div>
-        <div className="row"><span>무엇을 실행</span><span className="path">{maskSecretsInText(String(p.command ?? '-')).slice(0, 160)}</span></div>
-        {p.timeout !== undefined && p.timeout !== null && <div className="row"><span>제한 시간</span><span>{String(p.timeout)}초</span></div>}
-        <div className="row"><span>현재 상태</span><span>설정됨 (실행은 해당 상황에서)</span></div>
-        <div className="row"><span>적용 범위</span><span>{item.scope === 'user' ? '사용자 전역' : '프로젝트'}</span></div>
-        <div className="note">등록된 것만 보여줍니다. 실행 효과와 실제 동작은 실행 시점에 판단합니다.</div>
-      </>
-    );
-  }
-  if (item.kind === 'rule') {
-    const p = (item.payload ?? {}) as Record<string, unknown>;
-    return (
-      <>
-        <div className="row"><span>원칙</span><span>{String(p.rule ?? '')}</span></div>
-        <div className="row"><span>종류</span><span>{p.mode === 'allow' ? '허용' : p.mode === 'deny' ? '금지' : '확인 후'}</span></div>
-        <div className="row"><span>적용 범위</span><span>{item.scope === 'user' ? '사용자 전역' : '프로젝트'}</span></div>
-      </>
-    );
-  }
-  if (item.kind === 'tool') {
-    const p = (item.payload ?? {}) as Record<string, unknown>;
-    return (
-      <>
-        <div className="row"><span>도구</span><span>{String(p.name ?? '')}</span></div>
-        <div className="row"><span>연결 방식</span><span className="path">{maskSecretsInText(String(p.how ?? '')).slice(0, 160)}</span></div>
-        <div className="row"><span>연결 상태</span><span>설정됨 (연결 확인은 실행 시)</span></div>
-      </>
-    );
-  }
-  if (item.kind === 'setting') {
-    const p = (item.payload ?? {}) as Record<string, unknown>;
-    return (
-      <>
-        <div className="row"><span>항목</span><span>{String(p.key ?? '')}</span></div>
-        <div className="row"><span>의미</span><span>{settingHelp(String(p.key ?? ''))}</span></div>
-        <div className="row"><span>현재 값</span></div>
-        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(redactSecrets(p.value), null, 2).slice(0, 800)}</pre>
-      </>
-    );
-  }
-  if (item.kind === 'memory') {
-    return (
-      <>
-        <div className="row"><span>제목</span><span>{item.title}</span></div>
-        <div className="row"><span>핵심 내용</span></div>
-        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{item.sub.split(' · ')[0].slice(0, 400)}</pre>
-      </>
-    );
-  }
-  return (
-    <>
-      <div className="row"><span>이름</span><span>{item.title}</span></div>
-      <div className="sub">{item.sub}</div>
-      {(extra ?? raw) && <pre className="path" data-testid="skill-method" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{(extra ?? raw ?? '').slice(0, 800)}</pre>}
-    </>
-  );
 }
 
 export default function App() {
@@ -531,7 +294,11 @@ export default function App() {
   }
 
   if (screen.name === 'detail') {
-    return <DetailView file={screen.file} back={screen.back} onBack={() => setScreen(screen.back)} />;
+    return <DetailView file={screen.file} onBack={() => setScreen(screen.back)} />;
+  }
+
+  if (screen.name === 'itemdetail') {
+    return <ItemDetailView item={screen.item} onBack={() => setScreen(screen.back)} goFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} scan={scan} />;
   }
 
   if (screen.name === 'funcs') {
@@ -542,13 +309,8 @@ export default function App() {
     return <FuncListScreen scan={scan} func={screen.func} scope={screen.scope} projectInput={screen.projectInput} onBack={() => setScreen(screen.back)} onOpenFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} onOpenItem={(item) => setScreen({ name: 'itemdetail', item, back: screen })} />;
   }
 
-  if (screen.name === 'itemdetail') {
-    return <ItemDetailView item={screen.item} onBack={() => setScreen(screen.back)} goFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} />;
-  }
-
   const tab = screen.tab;
   const back = screen;
-  const open = (f: ScannedFile) => setScreen({ name: 'detail', file: f, back });
   return (
     <div className="app">
       <div className="header">
@@ -586,12 +348,7 @@ export default function App() {
           ))}
         </>
       )}
-      {scan && tab === 'roles' && (
-        <>
-          <div className="note">설정 범위에서 역할을 새로 만들지 않고, 기존 항목을 모아 보여줍니다.</div>
-          {scan.files.filter((f) => f.kind === 'agents' || f.kind === 'skills').map((f) => <FileCard key={f.key} f={f} back={back} onOpen={open} />)}
-        </>
-      )}
+      {scan && tab === 'roles' && <RolesTab scan={scan} back={back} onOpen={(f) => setScreen({ name: 'detail', file: f, back })} />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>모름 (존재만 확인)</span></div>
@@ -600,6 +357,473 @@ export default function App() {
           <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
         </div>
       )}
+    </div>
+  );
+}
+
+function DetailView({ file: f, onBack }: { file: ScannedFile; onBack: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [hash, setHash] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [backups, setBackups] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
+  const editable = !f.section && f.status.exists && (f.kind === 'settings' || f.kind === 'memory' || f.kind === 'skills' || f.kind === 'agents' || f.kind === 'context' || f.kind === 'rules');
+
+  useEffect(() => {
+    if (!window.manager) { setMsg('앱 다리가 없습니다'); setIsErr(true); return; }
+    if (!editable && !f.status.exists) { setMsg('파일이 없습니다'); setIsErr(false); return; }
+    if (!editable && f.status.exists) {
+      window.manager.read(f.path).then((r) => setText(r.text)).catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
+      return;
+    }
+    window.manager.read(f.path).then((r) => { setText(r.text); setDraft(r.text); setHash(r.hash); })
+      .catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
+    window.manager.backups(f.path).then(setBackups).catch(() => {});
+  }, [f.path]);
+
+  const save = async () => {
+    if (!window.manager) return;
+    try {
+      const r = await window.manager.write(f.path, draft, hash);
+      setText(draft); setHash(r.hash); setEditing(false); setPreview(false);
+      setBackups(await window.manager.backups(f.path));
+      setMsg('저장됨 · 백업 보관됨'); setIsErr(false);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+
+  const restore = async (b: string) => {
+    if (!window.manager) return;
+    try {
+      await window.manager.restore(f.path, b, hash);
+      const cur = await window.manager.read(f.path);
+      setText(cur.text); setDraft(cur.text); setHash(cur.hash); setEditing(false); setPreview(false);
+      setMsg('복구됨 · 내용 확인됨'); setIsErr(false);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+
+  const agent = (f as { agent?: { name?: string; description?: string; tools?: string; model?: string } }).agent;
+  const skill = (f as { skill?: { name?: string; description?: string; method?: string; model?: string; tools?: string; whenToUse?: string } }).skill;
+
+  return (
+    <div className="app">
+      <div className="header">
+        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
+        <h1>상세</h1>
+      </div>
+      <div className="detail" data-testid="detail-pane">
+        <div className="row"><span>이름</span><span>{f.key}</span></div>
+        <div className="row"><span>종류</span><span>{KIND_LABEL[f.kind] ?? f.kind}</span></div>
+        <div className="row"><span>범위</span><span>{scopeLabel(f.scope)}</span></div>
+        <div className="row"><span>상태</span><Badge file={f} /></div>
+        {agent?.model && <div className="row"><span>모델</span><span>{agent.model}</span></div>}
+        {agent?.tools && <div className="row"><span>지원 도구</span><span className="path">{agent.tools}</span></div>}
+        {skill?.model && <div className="row"><span>모델</span><span>{skill.model}</span></div>}
+        {skill?.tools && <div className="row"><span>도구</span><span className="path">{skill.tools}</span></div>}
+        {skill?.whenToUse && <div className="row"><span>사용 목적</span><span>{skill.whenToUse.slice(0, 120)}</span></div>}
+        {f.rulePaths && <div className="row"><span>적용 범위</span><span>{f.rulePaths.join(', ')}</span></div>}
+        {f.note && <div className="note">{f.note}</div>}
+        <div className="path" style={{ marginTop: 8 }}>{f.path}{f.section ? ` · 섹션: ${f.section}` : ''}</div>
+        {text === null && !msg && <div className="note">읽는 중…</div>}
+        {text !== null && !editing && (
+          <>
+            <pre className="path" data-testid="detail-content" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>
+            {editable && <button className="btn" data-testid="btn-edit" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>}
+          </>
+        )}
+        {editable && editing && !preview && (
+          <>
+            <textarea className="input" data-testid="edit-area" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <button className="btn" data-testid="btn-preview" onClick={() => setPreview(true)}>미리보기</button>
+            <button className="back" style={{ marginLeft: 6 }} onClick={() => { setEditing(false); setDraft(text ?? ''); }}>취소</button>
+          </>
+        )}
+        {editable && editing && preview && text !== null && (
+          <>
+            <div className="detail" data-testid="diff-preview" style={{ marginTop: 8 }}>
+              {lineDiff(text, draft).slice(0, 60).map((d, i) => (
+                <div key={i} className="path" style={{ color: d.type === 'add' ? '#7ddba0' : d.type === 'del' ? '#e88' : '#9aaa9a' }}>
+                  {d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  '}{d.text.slice(0, 120)}
+                </div>
+              ))}
+            </div>
+            <button className="btn" data-testid="btn-save" onClick={save}>이대로 저장 (백업 후)</button>
+            <button className="back" style={{ marginLeft: 6 }} onClick={() => setPreview(false)}>돌아가기</button>
+          </>
+        )}
+        {msg && <div className={isErr ? 'error' : 'note'} data-testid="detail-msg">{msg}</div>}
+        {editable && backups.length > 0 && (
+          <>
+            <div className="note" style={{ marginTop: 12 }}>백업 ({backups.length}개) — 골라서 되돌릴 수 있습니다.</div>
+            {backups.slice(-3).map((b) => (
+              <div key={b} className="row"><span className="path">{b.split(/[/\\]/).pop()}</span><button className="back" data-testid="btn-restore" onClick={() => restore(b)}>복구</button></div>
+            ))}
+          </>
+        )}
+        <div className="note">파일이 있다고 실제 AI에 적용된다는 뜻은 아닙니다.</div>
+        {f.kind === 'settings' && <div className="note">Hook·권한·MCP 값은 표시되지만, 실행 효과와 다를 수 있습니다. 적용 판단은 다음 단계에서 다룹니다.</div>}
+      </div>
+    </div>
+  );
+}
+
+function RolesTab({ scan, back, onOpen }: { scan: ClaudeScan; back: Screen; onOpen: (f: ScannedFile) => void }) {  return (
+    <>
+      <div className="note">설정 범위에서 역할을 새로 만들지 않고, 기존 항목을 모아 보여줍니다. 모델·도구 지원은 항목 상세에서 확인하세요.</div>
+      {scan.files.filter((f) => f.kind === 'agents' || f.kind === 'skills').map((f) => (
+        <div key={f.key}>
+          <div className="card" data-testid={`file-${f.key}`} onClick={() => onOpen(f)}>
+            <div className="title">{f.key} <Badge file={f} /></div>
+            <div className="path">{f.path}</div>
+          </div>
+          {(f.children ?? []).map((c) => (
+            <div key={c.key} className="card" data-testid={`file-${f.key}-${c.key}`} style={{ marginLeft: 12 }} onClick={() => onOpen(c)}>
+              <div className="title">↳ {c.key} <Badge file={c} /></div>
+              <div className="sub">{c.summary ?? ''}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function FuncsScreen({ scan, scope, projectInput, onBack, onOpen }: {
+  scan: ClaudeScan | null; scope: 'user' | 'project'; projectInput?: string;
+  onBack: () => void; onOpen: (f: FuncId) => void;
+}) {
+  const files = filesOf(scan, scope, projectInput);
+  const counts = countFuncs(scan, scope, projectInput);
+  return (
+    <div className="app">
+      <div className="header">
+        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
+        <h1>{scope === 'user' ? '내 Home' : projectInput}</h1>
+      </div>
+      {FUNC_CARDS.map((c) => (
+        <div key={c.id} className="card" data-testid={`func-${c.id}`} onClick={() => onOpen(c.id)}>
+          <div className="title">{c.icon} {c.title} <span className="badge">{counts[c.id] === null ? '있음' : counts[c.id] === 0 ? '없음' : `${counts[c.id]}개`}</span></div>
+          <div className="sub">{c.desc}</div>
+        </div>
+      ))}
+      <div className="note">숫자는 발견된 실제 항목 수입니다. 없으면 빈 상태로 표시하고, 작동하는 것처럼 꾸미지 않습니다.</div>
+    </div>
+  );
+}
+
+function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, onOpenItem }: {
+  scan: ClaudeScan | null; func: FuncId; scope: 'user' | 'project'; projectInput?: string;
+  onBack: () => void; onOpenFile: (f: ScannedFile) => void; onOpenItem: (i: FuncItem) => void;
+}) {
+  const [items, setItems] = useState<FuncItem[] | null>(null);
+  const [autoNote, setAutoNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const files = filesOf(scan, scope, projectInput);
+  const card = FUNC_CARDS.find((c) => c.id === func)!;
+
+  useEffect(() => {
+    if (!window.manager) { setMsg('앱 다리가 없습니다'); return; }
+    buildFuncItems(scan, func, scope, projectInput).then(setItems).catch((e) => setMsg(String(e).slice(0, 200)));
+    if (func === 'memory') {
+      const settings = files.filter((f) => f.kind === 'settings' && f.status.exists && !f.section);
+      (async () => {
+        for (const f of settings) {
+          try {
+            const obj = (await readJson(f.path)) as Record<string, unknown>;
+            if ('autoMemoryEnabled' in obj) { setAutoNote(`자동 기억: ${obj.autoMemoryEnabled ? '켜짐' : '꺼짐'} (설정됨)`); return; }
+          } catch { /* ignore */ }
+        }
+        setAutoNote('자동 기억: 기본 켜짐 (별도 설정 없음 · 공식 기본값)');
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [func, scope, projectInput, scan?.at]);
+
+  return (
+    <div className="app">
+      <div className="header">
+        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
+        <h1>{card.icon} {card.title}</h1>
+      </div>
+      <div className="note">{card.desc} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
+      {func === 'memory' && autoNote && <div className="note">{autoNote}</div>}
+      {msg && <div className="error">{msg}</div>}
+      {items === null && !msg && <div className="note">읽는 중…</div>}
+      {items !== null && items.length === 0 && <div className="note">{emptyNote(func)}</div>}
+      {(items ?? []).map((it) => (
+        <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
+          <div className="title">{it.title}</div>
+          <div className="sub">{it.sub}</div>
+        </div>
+      ))}
+      {func === 'settings' && <RawFileRow files={files} onOpenFile={onOpenFile} />}
+    </div>
+  );
+}
+
+function RawFileRow({ files, onOpenFile }: { files: ScannedFile[]; onOpenFile: (f: ScannedFile) => void }) {
+  const raws = files.filter((f) => f.kind === 'settings' && f.status.exists && !f.section);
+  if (!raws.length) return null;
+  return (
+    <>
+      <div className="note" style={{ marginTop: 12 }}>원본 파일 (개발자용)</div>
+      {raws.map((f) => (
+        <div key={f.path} className="card" data-testid="funcitem-raw" onClick={() => onOpenFile(f)}>
+          <div className="title">원본 파일 전체 보기·편집</div>
+          <div className="path">{f.path}</div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack: () => void; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {
+  const [extra, setExtra] = useState<string | null>(null);
+  const [rawHead, setRawHead] = useState<string | null>(null);
+  useEffect(() => {
+    if (!window.manager) return;
+    if (item.kind === 'skill' || item.kind === 'role') {
+      window.manager.read(item.path).then((r) => {
+        setRawHead(r.text.split('\n').slice(0, 6).join('\n'));
+        if (item.kind === 'skill') {
+          const p = parseSkillMd(r.text);
+          setExtra([p.name ? `이름: ${p.name}` : null, p.description ? `설명: ${p.description}` : null, p.whenToUse ? `사용 목적: ${p.whenToUse}` : null, p.method ? `방법: ${p.method}` : null, p.model ? `모델: ${p.model}` : null, p.tools ? `도구: ${p.tools}` : null].filter(Boolean).join('\n') || null);
+        } else {
+          const fm = parseAgentFrontmatter(r.text);
+          setExtra([
+            fm.model ? `모델: ${fm.model}` : null,
+            fm.tools ? `지원 도구: ${fm.tools}` : null,
+            fm.memory ? `기억: ${fm.memory}` : null,
+          ].filter(Boolean).join('\n') || null);
+        }
+      }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.path]);
+  const openParent = (kind: ScannedFile['kind']) => goFile({ key: item.path.split(/[/\\]/).pop() ?? '', path: item.path, scope: item.scope as 'user' | 'project', kind, status: { exists: true, size: 0, readable: true } });
+  return (
+    <div className="app">
+      <div className="header">
+        <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
+        <h1>{item.title.slice(0, 24)}</h1>
+      </div>
+      <div className="detail" data-testid="item-detail">
+        <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
+        {item.kind === 'memory' && <div className="note">저장 위치: <span className="path">{item.path}{item.line ? `:${item.line}` : ''}</span></div>}
+        {(item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool') && (
+          <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'hook' || item.kind === 'rule' ? (item.kind === 'hook' ? 'settings' : 'settings') as ScannedFile['kind'] : 'settings')}>원본 파일에서 보기·편집</button>
+        )}
+        {(item.kind === 'file' || item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') && item.path && (
+          <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'file' ? 'settings' : item.kind === 'skill' ? 'skills' : item.kind === 'role' ? 'agents' : 'memory')}>원본 파일 보기·편집</button>
+        )}
+        {item.kind === 'setting' && <SettingEditor item={item} />}
+        {item.kind === 'permission' && <PermissionEditor item={item} />}
+        <div className="note">파일 경로와 JSON 키는 내부 정보다. 의미와 적용 범위를 먼저 보고, 원본은 필요할 때만 연다.</div>
+      </div>
+    </div>
+  );
+}
+
+function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; extra: string | null; raw: string | null; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {
+  void goFile; void scan;
+  if (item.kind === 'hook') {
+    const p = (item.payload ?? {}) as Record<string, unknown>;
+    return (
+      <>
+        <div className="row"><span>언제 실행</span><span>{String(p.event ?? '-')} {p.matcher ? `· ${String(p.matcher)}` : '· 항상'}</span></div>
+        <div className="row"><span>무엇을 실행</span><span className="path">{maskSecretsInText(String(p.command ?? '-')).slice(0, 160)}</span></div>
+        {p.timeout !== undefined && p.timeout !== null && <div className="row"><span>제한 시간</span><span>{String(p.timeout)}초</span></div>}
+        <div className="row"><span>현재 상태</span><span>설정됨 (실행은 해당 상황에서)</span></div>
+        <div className="row"><span>적용 범위</span><span>{item.scope === 'user' ? '사용자 전역' : '프로젝트'}</span></div>
+        <div className="note">등록된 것만 보여줍니다. 실행 효과와 실제 동작은 실행 시점에 판단합니다.</div>
+      </>
+    );
+  }
+  if (item.kind === 'rule') {
+    const p = (item.payload ?? {}) as Record<string, unknown>;
+    return (
+      <>
+        <div className="row"><span>원칙</span><span>{String(p.rule ?? item.title)}</span></div>
+        <div className="row"><span>종류</span><span>{p.mode === 'allow' ? '허용' : p.mode === 'deny' ? '금지' : '지침'}</span></div>
+        <div className="row"><span>적용 범위</span><span>{item.scope === 'user' ? '사용자 전역' : '프로젝트'}</span></div>
+      </>
+    );
+  }
+  if (item.kind === 'tool') {
+    const p = (item.payload ?? {}) as Record<string, unknown>;
+    if (p.mcp) {
+      const m = p.mcp as Record<string, string>;
+      return (
+        <>
+          <div className="row"><span>도구</span><span>{m.name}</span></div>
+          <div className="row"><span>연결 방식</span><span>{m.transport}</span></div>
+          <div className="row"><span>상태</span><span>{MCP_STATUS_KO[m.status] ?? m.status} (CLI 보고 기준)</span></div>
+          <div className="row"><span>범위</span><span>{m.scope}</span></div>
+          {m.source === 'project-file' && <div className="note">프로젝트 파일에 정의됨. `claude` 실행 시 승인 후 연결됩니다.</div>}
+          <div className="row"><span>주소</span><span className="path">{maskSecretsInText(m.endpoint).slice(0, 160)}</span></div>
+          <div className="note">연결 상태는 `claude mcp list` 기준입니다. 인증·비밀값은 표시하지 않습니다.</div>
+        </>
+      );
+    }
+    const pl = p.plugin as Record<string, string> | undefined;
+    return (
+      <>
+        <div className="row"><span>플러그인</span><span>{pl?.name ?? item.title}</span></div>
+        <div className="row"><span>출처</span><span>{pl?.source ?? ''}</span></div>
+        <div className="note">플러그인이 제공하는 도구·스킬·에이전트입니다. 변경은 플러그인 관리에서 하세요.</div>
+      </>
+    );
+  }
+  if (item.kind === 'setting') {
+    const p = (item.payload ?? {}) as Record<string, unknown>;
+    return (
+      <>
+        <div className="row"><span>항목</span><span>{String(p.key ?? '')}</span></div>
+        <div className="row"><span>의미</span><span>{settingHelp(String(p.key ?? ''))}</span></div>
+        <div className="row"><span>현재 값</span></div>
+        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(redactSecrets(p.value), null, 2).slice(0, 800)}</pre>
+      </>
+    );
+  }
+  if (item.kind === 'memory') {
+    return (
+      <>
+        <div className="row"><span>제목</span><span>{item.title}</span></div>
+        <div className="row"><span>핵심 내용</span></div>
+        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{item.sub.split(' · ')[0].slice(0, 400)}</pre>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="row"><span>이름</span><span>{item.title}</span></div>
+      <div className="sub">{item.sub}</div>
+      {(extra ?? raw) && <pre className="path" data-testid="skill-method" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{(extra ?? raw ?? '').slice(0, 800)}</pre>}
+    </>
+  );
+}
+
+function SettingEditor({ item }: { item: FuncItem }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const key = String(p.key ?? '');
+  const [val, setVal] = useState<string>(JSON.stringify(p.value ?? null));
+  const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
+  const [hash, setHash] = useState('');
+  useEffect(() => {
+    if (!window.manager) return;
+    window.manager.read(item.path).then((r) => {
+      setHash(r.hash);
+      try {
+        const obj = JSON.parse(r.text) as Record<string, unknown>;
+        setVal(typeof obj[key] === 'object' ? JSON.stringify(obj[key]) : String(obj[key] ?? ''));
+      } catch { /* keep payload value */ }
+    }).catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.path]);
+  const known = ((): { editor: 'select' | 'toggle' | 'text'; options?: string[] } | null => {
+    if (key === 'model') return { editor: 'select', options: ['sonnet', 'opus', 'haiku'] };
+    if (key === 'theme') return { editor: 'select', options: ['dark', 'light'] };
+    if (key === 'verbose' || key === 'autoUpdates' || key === 'autoMode') return { editor: 'toggle' };
+    if (typeof p.value === 'string' || typeof p.value === 'number') return { editor: 'text' };
+    return null;
+  })();
+  const save = async (parsed: unknown) => {
+    if (!window.manager) return;
+    try {
+      const cur = await window.manager.read(item.path);
+      const { setJsonKey: setKey } = await import('./ui-utils.js');
+      const next = setKey(cur.text, key, parsed);
+      const r = await window.manager.write(item.path, next, cur.hash);
+      setHash(r.hash);
+      setMsg('저장됨 · 백업 보관됨'); setIsErr(false);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+  const saveText = () => {
+    try {
+      const cur = typeof p.value === 'number' ? Number(val) : val;
+      if (typeof p.value === 'number' && Number.isNaN(cur)) throw new Error('not-a-number');
+      void save(cur);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+  if (!known) return <div className="note">이 값은 원본 파일에서 편집하세요. 아래 원본 보기 버튼을 사용하세요.</div>;
+  if (known.editor === 'toggle') {
+    const on = val === 'true';
+    return (
+      <div className="row"><span>값 변경</span><button className="btn" data-testid="btn-setting-toggle" onClick={() => { setVal(on ? 'false' : 'true'); void save(!(val === 'true')); }}>{on ? '끄기' : '켜기'}</button></div>
+    );
+  }
+  void hash;
+  return (
+    <>
+      {known.editor === 'select' ? (
+        <select className="input" data-testid="setting-input" value={['sonnet', 'opus', 'haiku', 'dark', 'light'].includes(val) ? val : ''} onChange={(e) => setVal(e.target.value)}>
+          <option value="">선택하세요 (현재: {String(p.value ?? '')})</option>
+          {(known.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      ) : (
+        <input className="input" data-testid="setting-input" value={val} onChange={(e) => setVal(e.target.value)} />
+      )}
+      <div>{msg && <div className={isErr ? 'error' : 'note'} data-testid="setting-msg">{msg}</div>}</div>
+      <button className="btn" data-testid="btn-setting-save" onClick={() => { if (known.editor === 'select') { if (!val) { setMsg('값을 고르세요'); setIsErr(true); return; } void save(val); } else saveText(); }}>이 값으로 저장</button>
+      {known.editor === 'toggle' ? null : null}
+    </>
+  );
+}
+
+function PermissionEditor({ item }: { item: FuncItem }) {
+  const [rules, setRules] = useState<{ mode: string; rule: string }[]>([]);
+  const [mode, setMode] = useState('allow');
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
+  const reload = async () => {
+    const r = await window.manager!.read(item.path);
+    const obj = JSON.parse(r.text) as Record<string, unknown>;
+    const perms = (obj.permissions ?? {}) as Record<string, unknown>;
+    const out: { mode: string; rule: string }[] = [];
+    for (const m of ['allow', 'deny', 'ask']) for (const x of (Array.isArray(perms[m]) ? perms[m] as unknown[] : [])) out.push({ mode: m, rule: String(x) });
+    setRules(out.slice(0, 100));
+  };
+  useEffect(() => { reload().catch((e) => { setMsg(friendlyError(e)); setIsErr(true); }); /* eslint-disable-line */ }, [item.path]);
+  const act = async (fn: () => Promise<unknown>, okMsg: string) => {
+    try { await fn(); await reload(); setMsg(okMsg); setIsErr(false); }
+    catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+  const saveWith = async (next: string, hash: string) => {
+    await window.manager!.write(item.path, next, hash);
+  };
+  const add = async () => {
+    if (!text.trim()) { setMsg('규칙을 입력하세요'); setIsErr(true); return; }
+    await act(async () => {
+      const { addPermissionRule } = await import('./ui-utils.js');
+      const cur = await window.manager!.read(item.path);
+      await saveWith(addPermissionRule(cur.text, mode as 'allow' | 'deny' | 'ask', text.trim()), cur.hash);
+      setText('');
+    }, '추가됨 · 백업 보관됨');
+  };
+  const remove = async (m: string, r: string) => {
+    await act(async () => {
+      const { removePermissionRule } = await import('./ui-utils.js');
+      const cur = await window.manager!.read(item.path);
+      await saveWith(removePermissionRule(cur.text, m as 'allow' | 'deny' | 'ask', r), cur.hash);
+    }, '삭제됨 · 백업 보관됨');
+  };
+  return (
+    <div className="detail" data-testid="permission-editor">
+      <div className="note">실행 권한 — 허용·금지·확인 규칙을 여기서 직접 관리합니다. 저장은 백업 후 해시 검증으로 합니다.</div>
+      {rules.map((r, i) => (
+        <div key={i} className="row"><span>[{r.mode}] {r.rule.slice(0, 80)}</span><button className="back" data-testid={`btn-perm-del-${i}`} onClick={() => remove(r.mode, r.rule)}>삭제</button></div>
+      ))}
+      {rules.length === 0 && <div className="note">규칙이 없습니다.</div>}
+      <select className="input" data-testid="perm-mode" value={mode} onChange={(e) => setMode(e.target.value)} style={{ marginTop: 8 }}>
+        <option value="allow">허용</option><option value="deny">금지</option><option value="ask">확인 후</option>
+      </select>
+      <input className="input" data-testid="perm-input" placeholder="예: Bash(npm test:*)" value={text} onChange={(e) => setText(e.target.value)} style={{ marginTop: 6 }} />
+      <button className="btn" data-testid="btn-perm-add" onClick={add} style={{ marginTop: 6 }}>추가</button>
+      {msg && <div className={isErr ? 'error' : 'note'} data-testid="perm-msg">{msg}</div>}
     </div>
   );
 }

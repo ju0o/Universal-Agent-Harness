@@ -15,7 +15,7 @@ interface ScanLike {
 
 // Editable kinds are still limited to discovered paths only (checkEdit).
 // files.ts additionally requires real files and blocks auth/sensitive names.
-const EDITABLE_KINDS = new Set(['settings', 'memory', 'skills', 'agents']);
+const EDITABLE_KINDS = new Set(['settings', 'memory', 'skills', 'agents', 'rules', 'context']);
 
 export function buildPolicy(scan: ScanLike): EditPolicy {
   const files = new Set<string>();

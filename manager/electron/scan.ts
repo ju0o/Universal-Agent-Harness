@@ -11,11 +11,13 @@ export type FileStatus =
   | { exists: false }
   | { exists: true; size: number; readable: boolean; parse?: 'json-ok' | 'json-error' | 'not-json'; error?: string };
 
+export type ScannedKind = 'settings' | 'memory' | 'agents' | 'skills' | 'hooks-config' | 'mcp-config' | 'auth' | 'config-sensitive' | 'dir' | 'other' | 'context' | 'rules' | 'tools';
+
 export interface ScannedFile {
   key: string;
   path: string;
   scope: 'install' | 'user' | 'project';
-  kind: 'settings' | 'memory' | 'agents' | 'skills' | 'hooks-config' | 'mcp-config' | 'auth' | 'config-sensitive' | 'dir' | 'other';
+  kind: ScannedKind;
   status: FileStatus;
   note?: string;
   /** Sub-items actually discovered (skill/agent files, settings top-level sections). */
@@ -26,6 +28,12 @@ export interface ScannedFile {
   summary?: string;
   /** Memory sections parsed from markdown headings (title + excerpt + line). */
   sections?: { title: string; excerpt: string; line: number }[];
+  /** Rule scope from frontmatter paths (rules files). */
+  rulePaths?: string[];
+  /** Parsed agent frontmatter (roles detail). */
+  agent?: { name?: string; description?: string; tools?: string; model?: string };
+  /** Parsed skill frontmatter extras. */
+  skill?: { name?: string; description?: string; method?: string; model?: string; tools?: string };
 }
 
 export interface ProjectScan {
@@ -38,6 +46,36 @@ export interface ProjectScan {
   error?: string;
 }
 
+export interface MemoryEntry {
+  title: string;
+  file: string;
+  line: number;
+}
+
+export interface MemoryStore {
+  /** Project slug directory name, e.g. C--Users-user-----Idle */
+  project: string;
+  dir: string;
+  /** Parsed MEMORY.md index lines (title + topic file). */
+  index: MemoryEntry[];
+  /** Topic markdown files present. */
+  topics: string[];
+}
+
+export interface McpServer {
+  name: string;
+  scope: string;
+  transport: string;
+  endpoint: string;
+  status: 'connected' | 'auth-needed' | 'pending' | 'failed' | 'unknown';
+  source: 'cli' | 'project-file';
+}
+
+export interface PluginInfo {
+  name: string;
+  source: string;
+}
+
 export interface ClaudeScan {
   provider: 'claude';
   at: string;
@@ -45,7 +83,13 @@ export interface ClaudeScan {
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: ProjectScan[];
-  /** Existence is reported; whether the running AI actually applies a file is #30 scope. */
+  /** Auto-memory stores found under ~/.claude/projects/<slug>/memory/. */
+  memory: MemoryStore[];
+  /** MCP servers from `claude mcp list` (official, CLI-redacted) + project .mcp.json names. */
+  mcp: McpServer[];
+  /** Installed plugin names (names only, never file contents). */
+  plugins: PluginInfo[];
+  /** Existence is reported; whether the running AI applies a file is #30 scope. */
   applied: 'unknown';
   appliedNote: string;
 }
@@ -98,8 +142,8 @@ function listDir(path: string): string[] | null {
 }
 
 /** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
-import { parseSkillMd, mdSections } from '../src/ui-utils.js';
-export { parseSkillMd, mdSections };
+import { parseSkillMd, mdSections, parseAgentFrontmatter } from '../src/ui-utils.js';
+export { parseSkillMd, mdSections, parseAgentFrontmatter };
 
 function readTextCapped(path: string, max = 65536): string | null {
   try {
@@ -109,6 +153,155 @@ function readTextCapped(path: string, max = 65536): string | null {
   } catch {
     return null;
   }
+}
+
+/** Project-dir → memory slug guess (':' and slashes become '-'). Verified by existence check. */
+export function slugifyProjectDir(dir: string): string {
+  return resolve(dir).replace(/[:/\\]+/g, '-').replace(/^-+/, '');
+}
+
+export function matchMemoryStore(stores: MemoryStore[], projectDir: string): MemoryStore | null {
+  const slug = slugifyProjectDir(projectDir);
+  return stores.find((s) => s.project === slug) ?? null;
+}
+
+/** Parse MEMORY.md index lines: `- [title](topic.md) ...`. */
+export function parseMemoryIndex(text: string): MemoryEntry[] {
+  const out: MemoryEntry[] = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    const m = line.match(/-\s*\[([^\]]+)\]\(([^)]+)\)/);
+    if (m) out.push({ title: m[1].trim().slice(0, 160), file: m[2].trim(), line: i + 1 });
+  });
+  return out.slice(0, 100);
+}
+
+function scanMemoryStores(claudeDir: string): MemoryStore[] {
+  const out: MemoryStore[] = [];
+  const projects = listDir(join(claudeDir, 'projects'));
+  if (!projects) return out;
+  for (const slug of projects.slice(0, 200)) {
+    const memDir = join(claudeDir, 'projects', slug, 'memory');
+    if (!existsSync(join(memDir, 'MEMORY.md'))) continue;
+    const indexText = readTextCapped(join(memDir, 'MEMORY.md'), 65536) ?? '';
+    const topics = (listDir(memDir) ?? []).filter((f) => f.toLowerCase().endsWith('.md') && f !== 'MEMORY.md').slice(0, 100);
+    out.push({ project: slug, dir: memDir, index: parseMemoryIndex(indexText), topics });
+  }
+  return out;
+}
+
+/** Parse `claude mcp list` text output (CLI already redacts secrets). */
+export function parseMcpList(text: string): McpServer[] {
+  const out: McpServer[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || /^(Checking|Usage:|Options:|Commands:)/i.test(line)) continue;
+    const dash = line.lastIndexOf(' - ');
+    if (dash < 0) continue;
+    const statusRaw = line.slice(dash + 3).trim();
+    const head = line.slice(0, dash).trim();
+    // head is "<scope> <name>: <endpoint>" or "<name>: <endpoint>"
+    const ci = head.indexOf(': ');
+    if (ci < 0) continue;
+    const left = head.slice(0, ci).trim();
+    const endpoint = head.slice(ci + 2).trim();
+    if (!left || !endpoint) continue;
+    let scope = 'user';
+    let name = left;
+    const cl = left.match(/^claude\.ai\s+(.+)$/);
+    const pl = left.match(/^(plugin:\S+)$/);
+    if (cl) { scope = 'claude.ai'; name = cl[1]; }
+    else if (pl) { scope = pl[1]; name = pl[1].split(':').pop() ?? pl[1]; }
+    const s = statusRaw.toLowerCase();
+    const status = /connect|✔|✓/.test(statusRaw) && !/fail|✘|✗|not |couldn/i.test(statusRaw) ? 'connected'
+      : /auth|sign/i.test(s) ? 'auth-needed'
+      : /pending|approv/i.test(s) ? 'pending'
+      : /fail|✘|✗|error|disconnect/i.test(s) ? 'failed' : 'unknown';
+    const transport = /\(http\)/i.test(endpoint) || /^https?:/i.test(endpoint) ? 'http'
+      : /^wss?:/i.test(endpoint) ? 'ws' : 'stdio';
+    out.push({ name, scope, transport, endpoint: endpoint.slice(0, 200), status, source: 'cli' });
+  }
+  return out;
+}
+
+function scanMcpServers(): McpServer[] {
+  try {
+    const r = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', ['claude'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+    const exe = (r.stdout ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)[0];
+    if (!exe || r.status !== 0) return [];
+    const list = spawnSync(exe, ['mcp', 'list'], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    if (list.status !== 0) return [];
+    return parseMcpList(list.stdout ?? '');
+  } catch {
+    return [];
+  }
+}
+
+/** Names + transport shape only from a project .mcp.json. Values are never kept. */
+export function parseMcpJsonNames(text: string): { name: string; transport: string }[] {
+  try {
+    const obj = JSON.parse(text) as { mcpServers?: Record<string, unknown> };
+    const servers = obj?.mcpServers;
+    if (!servers || typeof servers !== 'object') return [];
+    return Object.entries(servers).slice(0, 50).map(([name, cfg]) => {
+      const c = (cfg ?? {}) as Record<string, unknown>;
+      const transport = typeof c.type === 'string' ? c.type : typeof c.command === 'string' ? 'stdio' : typeof c.url === 'string' ? 'http?' : 'unknown';
+      return { name: String(name).slice(0, 80), transport };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function listMdRecursive(dir: string, cap = 50): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    if (out.length >= cap) return;
+    let entries: string[];
+    try { entries = readdirSync(d); } catch { return; }
+    for (const e of entries) {
+      if (out.length >= cap) return;
+      const p = join(d, e);
+      try {
+        const st = statSync(p);
+        if (st.isDirectory()) walk(p);
+        else if (e.toLowerCase().endsWith('.md')) out.push(p);
+      } catch { /* skip */ }
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+/** Extract frontmatter `paths` (string list) from a rules file. */
+export function parseRulePaths(text: string): string[] | null {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return null;
+  const body = m[1];
+  const list: string[] = [];
+  const lines = body.split(/\r?\n/);
+  let inList = false;
+  for (const line of lines) {
+    const kv = line.match(/^\s*paths\s*:\s*(.*)$/);
+    if (kv) {
+      const rest = kv[1].trim();
+      if (rest.startsWith('[')) {
+        for (const part of rest.replace(/^\[|\]$/g, '').split(',')) {
+          const v = part.trim().replace(/^['"]|['"]$/g, '');
+          if (v) list.push(v);
+        }
+        return list;
+      }
+      if (rest) { list.push(rest.replace(/^['"]|['"]$/g, '')); return list; }
+      inList = true;
+      continue;
+    }
+    if (inList) {
+      const item = line.match(/^\s*-\s*(.+)$/);
+      if (item) list.push(item[1].trim().replace(/^['"]|['"]$/g, ''));
+      else if (line.trim() && !/^\s/.test(line)) break;
+    }
+  }
+  return inList ? list : null;
 }
 
 function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null; worktrees: string[] } {  const run = (args: string[]) => {
@@ -155,8 +348,25 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
       }
     } catch { /* keep parent status only */ }
   }
-  add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'memory', statFile(join(claudeDir, 'CLAUDE.md')), '공식 사용자 메모리 진입점.');
+  add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'context', statFile(join(claudeDir, 'CLAUDE.md')), '공식 사용자 지침. 매 세션 시작 시 읽힌다.');
   attachMemorySections(files[files.length - 1]);
+  add('user-claude-local', join(claudeDir, 'CLAUDE.local.md'), 'user', 'context', statFile(join(claudeDir, 'CLAUDE.local.md')), '개인 전용 지침 (커밋 대상 아님).');
+  const managedPath = process.platform === 'win32' ? 'C:\\Program Files\\ClaudeCode\\CLAUDE.md'
+    : process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode/CLAUDE.md' : '/etc/claude-code/CLAUDE.md';
+  add('managed-claude-md', managedPath, 'install', 'context', statFile(managedPath), '조직 관리 지침 (이 머신에 없으면 빈 상태).');
+  const userRules = listMdRecursive(join(claudeDir, 'rules'));
+  add('user-rules', join(claudeDir, 'rules'), 'user', 'rules', userRules.length ? { exists: true, size: userRules.length, readable: true } : { exists: false }, userRules.length ? `${userRules.length}개 규칙 파일` : '없으면 빈 상태.');
+  if (userRules.length) {
+    files[files.length - 1].children = userRules.map((p) => {
+      const t = readTextCapped(p);
+      const paths = t ? parseRulePaths(t) : null;
+      return {
+        key: p.split(/[/\\]/).pop() ?? p, path: p, scope: 'user' as const, kind: 'rules' as const,
+        status: statFile(p), note: paths && paths.length ? `범위: ${paths.slice(0, 3).join(', ')}` : '항상 적용',
+        ...(paths ? { rulePaths: paths } : {}),
+      };
+    });
+  }
   add('credentials', join(claudeDir, '.credentials.json'), 'user', 'auth', existsSync(join(claudeDir, '.credentials.json')) ? { exists: true, size: 0, readable: false, error: 'auth-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
   add('main-config', join(home, '.claude.json'), 'user', 'config-sensitive', existsSync(join(home, '.claude.json')) ? { exists: true, size: 0, readable: false, error: 'sensitive-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
   const listChildren = (dir: string, kind: ScannedFile['kind'], scope: ScannedFile['scope'], entries: string[] | null): ScannedFile[] | undefined => {
@@ -165,21 +375,32 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
       const p = join(dir, name);
       const st = statFile(p);
       let summary: string | undefined;
+      let skill: ScannedFile['skill'];
+      let agent: ScannedFile['agent'];
       if (st.exists === true && st.readable && kind === 'skills' && name.toLowerCase().endsWith('.md')) {
         const t = readTextCapped(p);
         if (t) {
           const parsed = parseSkillMd(t);
           if (parsed.description || parsed.name) summary = [parsed.name, parsed.description].filter(Boolean).join(' — ');
+          if (parsed.model || parsed.tools || parsed.method || parsed.description || parsed.name) {
+            skill = { ...(parsed.name ? { name: parsed.name } : {}), ...(parsed.description ? { description: parsed.description } : {}), ...(parsed.method ? { method: parsed.method } : {}), ...(parsed.model ? { model: parsed.model } : {}), ...(parsed.tools ? { tools: parsed.tools } : {}) };
+          }
         }
       }
       if (st.exists === true && st.readable && kind === 'agents') {
         const t = readTextCapped(p);
         if (t) {
-          const first = t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))[0];
-          if (first) summary = first.slice(0, 200);
+          const fm = parseAgentFrontmatter(t);
+          if (fm.description || fm.name) {
+            summary = [fm.name, fm.description].filter(Boolean).join(' — ');
+            agent = { ...(fm.name ? { name: fm.name } : {}), ...(fm.description ? { description: fm.description } : {}), ...(fm.tools ? { tools: fm.tools } : {}), ...(fm.model ? { model: fm.model } : {}) };
+          } else {
+            const first = t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))[0];
+            if (first) summary = first.slice(0, 200);
+          }
         }
       }
-      return { key: name, path: p, scope, kind, status: st, note: '발견된 실제 항목.', ...(summary ? { summary } : {}) };
+      return { key: name, path: p, scope, kind, status: st, note: '발견된 실제 항목.', ...(summary ? { summary } : {}), ...(skill ? { skill } : {}), ...(agent ? { agent } : {}) };
     });
   };
   const expandSkills = (dir: string, scope: ScannedFile['scope'], entries: string[] | null): ScannedFile[] | undefined => {
@@ -198,6 +419,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
             key: k.key, path: inner, scope, kind: 'skills', status: st,
             note: '발견된 실제 항목.',
             ...(parsed.description || parsed.name ? { summary: [parsed.name, parsed.description].filter(Boolean).join(' — ') } : {}),
+            ...((parsed.model || parsed.tools || parsed.method) ? { skill: { ...(parsed.name ? { name: parsed.name } : {}), ...(parsed.description ? { description: parsed.description } : {}), ...(parsed.method ? { method: parsed.method } : {}), ...(parsed.model ? { model: parsed.model } : {}), ...(parsed.tools ? { tools: parsed.tools } : {}) } } : {}),
           });
           continue;
         }
@@ -220,10 +442,12 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     if (!existsSync(dir)) return { input, exists: false, isGitWorktree: false, toplevel: null, worktrees: [], files: [] };
     const g = gitInfo(dir);
     const pf: ScannedFile[] = [];
-    pf.push({ key: 'project-claude-md', path: join(dir, 'CLAUDE.md'), scope: 'project', kind: 'memory', status: statFile(join(dir, 'CLAUDE.md')), note: '공식 프로젝트 메모리 진입점.' });
+    pf.push({ key: 'project-claude-md', path: join(dir, 'CLAUDE.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.md')), note: '공식 프로젝트 지침. 매 세션 시작 시 읽힌다.' });
     attachMemorySections(pf[pf.length - 1]);
-    pf.push({ key: 'project-claude-dir', path: join(dir, '.claude', 'CLAUDE.md'), scope: 'project', kind: 'memory', status: statFile(join(dir, '.claude', 'CLAUDE.md')), note: '공식 프로젝트 디렉터리 진입점.' });
+    pf.push({ key: 'project-claude-dir', path: join(dir, '.claude', 'CLAUDE.md'), scope: 'project', kind: 'context', status: statFile(join(dir, '.claude', 'CLAUDE.md')), note: '공식 프로젝트 디렉터리 지침.' });
     attachMemorySections(pf[pf.length - 1]);
+    pf.push({ key: 'project-claude-local', path: join(dir, 'CLAUDE.local.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.local.md')), note: '개인 전용 지침 (커밋 대상 아님).' });
+    pf.push({ key: 'project-agents-md', path: join(dir, 'AGENTS.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'AGENTS.md')), note: '다른 도구와 공유하는 지침. CLAUDE.md가 없으면 대신 읽힌다.' });
     pf.push({ key: 'project-settings', path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.json'), { parseJson: true }), note: '공식 프로젝트 설정.' });
     {
       const st = pf[pf.length - 1].status;
@@ -240,14 +464,68 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
         } catch { /* keep parent status only */ }
       }
     }
+    const projRules = listMdRecursive(join(dir, '.claude', 'rules'));
+    pf.push({ key: 'project-rules', path: join(dir, '.claude', 'rules'), scope: 'project', kind: 'rules', status: projRules.length ? { exists: true, size: projRules.length, readable: true } : { exists: false }, note: projRules.length ? `${projRules.length}개 규칙 파일` : '없으면 빈 상태.' });
+    if (projRules.length) {
+      pf[pf.length - 1].children = projRules.map((p) => {
+        const t = readTextCapped(p);
+        const paths = t ? parseRulePaths(t) : null;
+        return {
+          key: p.split(/[/\\]/).pop() ?? p, path: p, scope: 'project' as const, kind: 'rules' as const,
+          status: statFile(p), note: paths && paths.length ? `범위: ${paths.slice(0, 3).join(', ')}` : '항상 적용',
+          ...(paths ? { rulePaths: paths } : {}),
+        };
+      });
+    }
     const projSkills = listDir(join(dir, '.claude', 'skills'));
     pf.push({ key: 'project-skills', path: join(dir, '.claude', 'skills'), scope: 'project', kind: 'skills', status: projSkills ? { exists: true, size: projSkills.length, readable: true } : { exists: false }, note: projSkills ? `${projSkills.length}개 항목` : '없으면 빈 상태.' });
     if (projSkills) pf[pf.length - 1].children = expandSkills(join(dir, '.claude', 'skills'), 'project', projSkills);
+    const projMcpPath = join(dir, '.mcp.json');
+    const projMcpText = readTextCapped(projMcpPath, 65536);
+    const projMcpNames = projMcpText ? parseMcpJsonNames(projMcpText) : [];
+    pf.push({ key: 'project-mcp', path: projMcpPath, scope: 'project', kind: 'tools', status: projMcpText ? { exists: true, size: projMcpText.length, readable: true } : { exists: false }, note: projMcpText ? `${projMcpNames.length}개 서버 정의 (승인 후 적용, 이름만 확인)` : '없으면 빈 상태.' });
     const projAgents = listDir(join(dir, '.claude', 'agents'));
     pf.push({ key: 'project-agents', path: join(dir, '.claude', 'agents'), scope: 'project', kind: 'agents', status: projAgents ? { exists: true, size: projAgents.length, readable: true } : { exists: false }, note: projAgents ? `${projAgents.length}개 항목` : '없으면 빈 상태.' });
     if (projAgents) pf[pf.length - 1].children = listChildren(join(dir, '.claude', 'agents'), 'agents', 'project', projAgents);
     return { input, exists: true, ...g, files: pf };
   });
+
+  const memory = scanMemoryStores(claudeDir);
+  // Memory topic files as editable children (MEMORY.md index first).
+  const memoryFiles: ScannedFile[] = [];
+  for (const store of memory) {
+    const idx: ScannedFile = {
+      key: `memory:${store.project}`, path: join(store.dir, 'MEMORY.md'), scope: 'user', kind: 'memory',
+      status: statFile(join(store.dir, 'MEMORY.md')),
+      note: `자동 기억 인덱스 (${store.index.length}개 항목). Claude가 쓴 학습 내용.`,
+      children: store.topics.slice(0, 100).map((t) => ({
+        key: t, path: join(store.dir, t), scope: 'user', kind: 'memory',
+        status: statFile(join(store.dir, t)), note: '자동 기억 주제 파일.',
+      })),
+    };
+    memoryFiles.push(idx);
+  }
+  files.push(...memoryFiles);
+  const mcp = scanMcpServers();
+  const seenMcp = new Set(mcp.map((s) => `${s.scope}/${s.name}`));
+  for (const p of projects) {
+    if (!p.exists) continue;
+    const mcpFile = p.files.find((f) => f.key === 'project-mcp');
+    if (mcpFile && mcpFile.status.exists) {
+      const t = readTextCapped(mcpFile.path, 65536);
+      for (const s of t ? parseMcpJsonNames(t) : []) {
+        if (![...seenMcp].some((k) => k.endsWith(`/${s.name}`))) {
+          seenMcp.add(`project-file/${s.name}`);
+          mcp.push({ name: s.name, scope: `프로젝트 파일 (${p.input})`, transport: s.transport, endpoint: '(원본 파일 참조)', status: 'unknown', source: 'project-file' });
+        }
+      }
+    }
+  }
+  const plugins: PluginInfo[] = [];
+  try {
+    const installed = JSON.parse(readFileSync(join(claudeDir, 'plugins', 'installed_plugins.json'), 'utf8')) as { plugins?: Record<string, unknown> };
+    for (const name of Object.keys(installed?.plugins ?? {}).slice(0, 100)) plugins.push({ name, source: 'installed' });
+  } catch { /* optional */ }
 
   return {
     provider: 'claude',
@@ -256,6 +534,9 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     cli: probeCli(),
     files,
     projects,
+    memory,
+    mcp,
+    plugins,
     applied: 'unknown',
     appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };

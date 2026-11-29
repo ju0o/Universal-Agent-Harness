@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 
 const DENIED_BASES = new Set(['.credentials.json', 'auth.json', '.claude.json']);
 const EDITABLE_JSON = new Set(['settings.json']);
-const EDITABLE_MD = new Set(['CLAUDE.md']);
+const EDITABLE_MD = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
@@ -43,7 +43,9 @@ export function createManaged(path: string, text: string): { hash: string; backu
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
   const base = basename(path);
-  if (!EDITABLE_JSON.has(base) && !EDITABLE_MD.has(base)) throw new Error('create-scope-denied');
+  // Creation is allowed for official markdown docs anywhere in a discovered
+  // config dir (the policy layer enforces the directory). JSON stays restricted.
+  if (!EDITABLE_JSON.has(base) && !base.toLowerCase().endsWith('.md')) throw new Error('create-scope-denied');
   if (existsSync(path)) throw new Error('already-exists');
   validateForSave(path, text);
   mkdirSync(dirname(path), { recursive: true });

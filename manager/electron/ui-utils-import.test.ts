@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, setJsonKey, addPermissionRule, removePermissionRule } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -44,5 +44,32 @@ describe('maskSecretsInText and settingHelp', () => {
   });
   it('moved parser still works from shared module', () => {
     assert.equal(parseSkillMd('---\nname: n\ndescription: d\n---\nx').name, 'n');
+  });
+  it('parses agent frontmatter fields', () => {
+    const fm = parseAgentFrontmatter('---\nname: w\ntools: Read, Bash\nmodel: opus\n---\nbody');
+    assert.equal(fm.name, 'w');
+    assert.equal(fm.tools, 'Read, Bash');
+    assert.equal(fm.model, 'opus');
+    assert.deepEqual(parseAgentFrontmatter('no frontmatter'), {});
+  });
+});
+
+describe('settings merge helpers preserve unknown fields', () => {
+  const base = JSON.stringify({ model: 'sonnet', custom: { keep: 1 }, permissions: { allow: ['a'], deny: [] } });
+  it('setJsonKey replaces one key only', () => {
+    const out = JSON.parse(setJsonKey(base, 'model', 'opus'));
+    assert.equal(out.model, 'opus');
+    assert.deepEqual(out.custom, { keep: 1 });
+    assert.deepEqual(out.permissions.allow, ['a']);
+  });
+  it('add/remove permission rules round-trip', () => {
+    const added = JSON.parse(addPermissionRule(base, 'allow', 'Bash(npm test)'));
+    assert.ok((added.permissions.allow as string[]).includes('Bash(npm test)'));
+    assert.ok((added.permissions.allow as string[]).includes('a'));
+    const added2 = JSON.parse(addPermissionRule(base, 'allow', 'a'));
+    assert.equal((added2.permissions.allow as string[]).length, 1);
+    const removed = JSON.parse(removePermissionRule(JSON.stringify(added), 'allow', 'a'));
+    assert.deepEqual(removed.permissions.allow, ['Bash(npm test)']);
+    assert.equal(removed.model, 'sonnet');
   });
 });

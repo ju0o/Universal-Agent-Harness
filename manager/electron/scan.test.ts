@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { scanClaude, parseSkillMd, mdSections } from './scan.js';
+import { scanClaude, parseSkillMd, mdSections, parseMcpList, parseMcpJsonNames, parseRulePaths, slugifyProjectDir, matchMemoryStore } from './scan.js';
 
 let emptyHome = '';
 let fullHome = '';
@@ -173,5 +173,48 @@ describe('skill frontmatter and memory sections', () => {  it('parses SKILL.md n
     const r2 = scanClaude(fullHome);
     const s2 = ((Object.fromEntries(r2.files.map((f) => [f.key, f]))['skills-dir'].children ?? []).find((c) => c.key === 's2.md'));
     assert.ok(s2 && s2.summary && s2.summary.includes('설명이다'));
+  });
+});
+
+describe('official mapping: memory stores, rules, mcp', () => {
+  it('finds auto-memory stores with parsed index and matches slug', () => {
+    const proj = mkdtempSync(join(tmpdir(), 'hm-mem-'));
+    const slug = slugifyProjectDir(proj);
+    const mem = join(fullHome, '.claude', 'projects', slug, 'memory');
+    mkdirSync(mem, { recursive: true });
+    writeFileSync(join(mem, 'MEMORY.md'), '# Memory Index\n\n- [배포 절차](deploy.md) 배포할 때 순서\n- [주의](notes.md) 조심\n');
+    writeFileSync(join(mem, 'deploy.md'), '# 배포\n');
+    writeFileSync(join(mem, 'notes.md'), '# 주의\n');
+    const r = scanClaude(fullHome, [proj]);
+    assert.ok(r.memory.length >= 1);
+    const store = r.memory.find((s) => s.project === slug);
+    assert.ok(store, `slug ${slug} not found`);
+    assert.equal(store.index[0].title, '배포 절차');
+    assert.ok(store.topics.includes('deploy.md') && store.topics.includes('notes.md'), `topics: ${store.topics.join(',')}`);
+    assert.ok(matchMemoryStore(r.memory, proj)?.project === slug);
+    assert.equal(matchMemoryStore(r.memory, join(tmpdir(), 'hm-nope-xyz')), null);
+    rmSync(proj, { recursive: true, force: true });
+  });
+  it('parses claude mcp list into scoped servers', () => {
+    const text = 'claude.ai Claude Docs: https://mcp.example.com/mcp - ✔ Connected\nplugin:xyz:thing: https://x.example.com (HTTP) - ! Needs authentication\nprojthing: npx foo - ✘ Failed to connect\n';
+    const servers = parseMcpList(text);
+    assert.equal(servers.length, 3);
+    assert.equal(servers[0].scope, 'claude.ai');
+    assert.equal(servers[0].status, 'connected');
+    assert.equal(servers[1].scope, 'plugin:xyz:thing');
+    assert.equal(servers[1].status, 'auth-needed');
+    assert.equal(servers[2].status, 'failed');
+  });
+  it('extracts only names and transport from .mcp.json (values never kept)', () => {
+    const servers = parseMcpJsonNames(JSON.stringify({ mcpServers: { a: { command: 'npx', env: { TOKEN: 'sekret' } }, b: { type: 'http', url: 'https://x', headers: { Authorization: 'Bearer z' } } } }));
+    assert.equal(servers.length, 2);
+    assert.ok(!JSON.stringify(servers).includes('sekret') && !JSON.stringify(servers).includes('Bearer'));
+    assert.equal(servers[0].transport, 'stdio');
+    assert.equal(servers[1].transport, 'http');
+  });
+  it('parses rules frontmatter paths', () => {
+    assert.deepEqual(parseRulePaths('---\npaths:\n  - "src/**/*.ts"\n  - lib/**\n---\n# R'), ['src/**/*.ts', 'lib/**']);
+    assert.deepEqual(parseRulePaths('---\npaths: ["a/*.ts", "b"]\n---\n'), ['a/*.ts', 'b']);
+    assert.equal(parseRulePaths('# no frontmatter'), null);
   });
 });

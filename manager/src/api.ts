@@ -7,7 +7,8 @@ export interface FileStatus {
 }
 
 export {
-  statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, mdSections,
+  statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, mdSections,
+  setJsonKey, addPermissionRule, removePermissionRule,
   FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard,
 } from './ui-utils.js';
 export interface ScannedFile {
@@ -19,6 +20,34 @@ export interface ScannedFile {
   note?: string;
   children?: ScannedFile[];
   section?: string;
+  summary?: string;
+  sections?: { title: string; excerpt: string; line: number }[];
+  rulePaths?: string[];
+  agent?: { name?: string; description?: string; tools?: string; model?: string };
+  skill?: { name?: string; description?: string; method?: string; model?: string; tools?: string; whenToUse?: string };
+}
+export interface MemoryEntry {
+  title: string;
+  file: string;
+  line: number;
+}
+export interface MemoryStore {
+  project: string;
+  dir: string;
+  index: MemoryEntry[];
+  topics: string[];
+}
+export interface McpServer {
+  name: string;
+  scope: string;
+  transport: string;
+  endpoint: string;
+  status: string;
+  source: string;
+}
+export interface PluginInfo {
+  name: string;
+  source: string;
 }
 export interface ClaudeScan {
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
@@ -32,6 +61,9 @@ export interface ClaudeScan {
     files: ScannedFile[];
     error?: string;
   }[];
+  memory: MemoryStore[];
+  mcp: McpServer[];
+  plugins: PluginInfo[];
   applied: string;
   appliedNote: string;
 }

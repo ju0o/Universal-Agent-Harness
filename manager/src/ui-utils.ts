@@ -61,17 +61,39 @@ export function maskSecretsInText(s: string): string {
     .replace(/((?:token|secret|password|passwd|api[_-]?key|bearer)[\s"':=]+)([^\s"',}]+)/gi, '$1***');
 }
 
-/** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
-export function parseSkillMd(text: string): { name?: string; description?: string; method?: string } {
-  const out: { name?: string; description?: string; method?: string } = {};
+/** Generic YAML-ish frontmatter reader for agent/skill files. Never executes anything. */
+export function parseAgentFrontmatter(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (m) {
-    for (const line of m[1].split(/\r?\n/)) {
-      const kv = line.match(/^(name|description)\s*:\s*(.+)$/);
-      if (kv) out[kv[1] as 'name' | 'description'] = kv[2].trim().slice(0, 300);
-    }
+  if (!m) return out;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.+)$/);
+    if (kv) out[kv[1]] = kv[2].trim().slice(0, 300);
   }
-  const body = (m ? text.slice(m[0].length) : text).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  return out;
+}
+
+/** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
+export function parseSkillMd(text: string): { name?: string; description?: string; method?: string; model?: string; tools?: string; whenToUse?: string } {
+  const out: { name?: string; description?: string; method?: string; model?: string; tools?: string; whenToUse?: string } = {};
+  const fm = parseAgentFrontmatter(text);
+  // YAML folded/literal block scalars (">-", ">", "|", "|-") continue on indented lines.
+  const fold = (v: string | undefined, body: string[]): string | undefined => {
+    if (!v) return undefined;
+    if (/^[>|][-+]?$/.test(v)) {
+      const joined = body.filter((l) => /^\s/.test(l)).join(' ').trim();
+      return joined ? joined.slice(0, 300) : undefined;
+    }
+    return v;
+  };
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const rest = (m ? text.slice(m[0].length) : text).split('\n');
+  if (fm.name) out.name = fm.name;
+  if (fm.description) out.description = fold(fm.description, rest) ?? fm.description;
+  if (fm.model) out.model = fm.model;
+  if (fm.tools) out.tools = fm.tools;
+  if (fm.when_to_use) out.whenToUse = fold(fm.when_to_use, rest) ?? fm.when_to_use;
+  const body = rest.map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('>'));
   if (body.length) out.method = body.slice(0, 3).join(' ').slice(0, 300);
   return out;
 }
@@ -156,4 +178,28 @@ export const SETTING_HELP: Record<string, string> = {
 
 export function settingHelp(key: string): string {
   return SETTING_HELP[key] ?? '고급 설정 — 바꾸기 전에 원본 보기로 확인하세요.';
+}
+
+/** Merge helpers for item-level settings editing (unknown fields preserved). */
+export function setJsonKey(text: string, key: string, value: unknown): string {
+  const obj = JSON.parse(text) as Record<string, unknown>;
+  obj[key] = value;
+  return JSON.stringify(obj, null, 2) + '\n';
+}
+
+export function addPermissionRule(text: string, mode: 'allow' | 'deny' | 'ask', rule: string): string {
+  const obj = JSON.parse(text) as Record<string, unknown>;
+  const perms = (obj.permissions && typeof obj.permissions === 'object' ? obj.permissions : {}) as Record<string, unknown>;
+  const list = Array.isArray(perms[mode]) ? [...(perms[mode] as unknown[])] : [];
+  if (!list.includes(rule)) list.push(rule);
+  obj.permissions = { ...perms, [mode]: list };
+  return JSON.stringify(obj, null, 2) + '\n';
+}
+
+export function removePermissionRule(text: string, mode: 'allow' | 'deny' | 'ask', rule: string): string {
+  const obj = JSON.parse(text) as Record<string, unknown>;
+  const perms = (obj.permissions && typeof obj.permissions === 'object' ? obj.permissions : {}) as Record<string, unknown>;
+  const list = Array.isArray(perms[mode]) ? (perms[mode] as unknown[]).filter((r) => r !== rule) : [];
+  obj.permissions = { ...perms, [mode]: list };
+  return JSON.stringify(obj, null, 2) + '\n';
 }
