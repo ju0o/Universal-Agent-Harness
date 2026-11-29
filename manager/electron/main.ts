@@ -5,12 +5,20 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { scanClaude } from './scan.js';
+import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } from './files.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[]) =>
   scanClaude(home ?? homedir(), Array.isArray(projects) ? projects : []),
 );
+ipcMain.handle('manager:read', (_e, path: string) => readManaged(String(path)));
+ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) =>
+  writeManaged(String(path), String(text), String(expectedHash)),
+);
+ipcMain.handle('manager:create', (_e, path: string, text: string) => createManaged(String(path), String(text)));
+ipcMain.handle('manager:backups', (_e, path: string) => listBackups(String(path)));
+ipcMain.handle('manager:restore', (_e, path: string, backup: string) => restoreBackup(String(path), String(backup)));
 
 function smoke() {
   // electron . --scan-test [--project-dir <path> ...]  -> scan JSON on stdout, exit.

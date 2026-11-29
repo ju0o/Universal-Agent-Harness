@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadScan, statusText, type ClaudeScan, type ScannedFile } from './api.js';
+import { loadScan, statusText, friendlyError, lineDiff, type ClaudeScan, type ScannedFile } from './api.js';
 
 type Screen =
   | { name: 'select' }
@@ -18,6 +18,101 @@ function Badge({ file }: { file: ScannedFile }) {
   return <span className={`badge ${cls}`}>{t}</span>;
 }
 
+function DetailView({ file: f, onBack }: { file: ScannedFile; back: Screen; onBack: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [hash, setHash] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [backups, setBackups] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
+  const editable = f.status.exists && (f.kind === 'settings' || f.kind === 'memory');
+
+  useEffect(() => {
+    if (!editable || !window.manager) return;
+    window.manager.read(f.path).then((r) => { setText(r.text); setDraft(r.text); setHash(r.hash); })
+      .catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
+    window.manager.backups(f.path).then(setBackups).catch(() => {});
+  }, [f.path]);
+
+  const save = async () => {
+    if (!window.manager) return;
+    try {
+      const r = await window.manager.write(f.path, draft, hash);
+      setText(draft); setHash(r.hash); setEditing(false); setPreview(false);
+      setBackups(await window.manager.backups(f.path));
+      setMsg('저장됨 · 백업 보관됨'); setIsErr(false);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+
+  const restore = async (b: string) => {
+    if (!window.manager) return;
+    try {
+      await window.manager.restore(f.path, b);
+      const cur = await window.manager.read(f.path);
+      setText(cur.text); setDraft(cur.text); setHash(cur.hash); setEditing(false); setPreview(false);
+      setMsg('복구됨 · 내용 확인됨'); setIsErr(false);
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+
+  return (
+    <div className="app">
+      <div className="header">
+        <button className="back" onClick={onBack}>← 뒤로</button>
+        <h1>상세</h1>
+      </div>
+      <div className="detail">
+        <div className="row"><span>이름</span><span>{f.key}</span></div>
+        <div className="row"><span>종류</span><span>{KIND_LABEL[f.kind] ?? f.kind}</span></div>
+        <div className="row"><span>범위</span><span>{f.scope === 'user' ? '사용자 전역' : f.scope === 'project' ? '프로젝트' : '설치'}</span></div>
+        <div className="row"><span>상태</span><Badge file={f} /></div>
+        <div className="path" style={{ marginTop: 8 }}>{f.path}</div>
+        {f.note && <div className="note">{f.note}</div>}
+        {!editable && <div className="note">이 항목은 여기서 바꾸지 않습니다.{f.kind === 'auth' || f.kind === 'config-sensitive' ? ' 인증·민감 파일은 존재만 확인합니다.' : ''}</div>}
+        {editable && text === null && !msg && <div className="note">읽는 중…</div>}
+        {editable && text !== null && !editing && (
+          <>
+            <pre className="path" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>
+            <button className="btn" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>
+          </>
+        )}
+        {editable && editing && !preview && (
+          <>
+            <textarea className="input" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <button className="btn" onClick={() => setPreview(true)}>미리보기</button>
+            <button className="back" style={{ marginLeft: 6 }} onClick={() => { setEditing(false); setDraft(text ?? ''); }}>취소</button>
+          </>
+        )}
+        {editable && editing && preview && text !== null && (
+          <>
+            <div className="detail" style={{ marginTop: 8 }}>
+              {lineDiff(text, draft).slice(0, 60).map((d, i) => (
+                <div key={i} className="path" style={{ color: d.type === 'add' ? '#7ddba0' : d.type === 'del' ? '#e88' : '#9a9aa3' }}>
+                  {d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  '}{d.text.slice(0, 120)}
+                </div>
+              ))}
+            </div>
+            <button className="btn" onClick={save}>이대로 저장 (백업 후)</button>
+            <button className="back" style={{ marginLeft: 6 }} onClick={() => setPreview(false)}>돌아가기</button>
+          </>
+        )}
+        {msg && <div className={isErr ? 'error' : 'note'}>{msg}</div>}
+        {editable && backups.length > 0 && (
+          <>
+            <div className="note" style={{ marginTop: 12 }}>백업 ({backups.length}개) — 골라서 되돌릴 수 있습니다.</div>
+            {backups.slice(-3).map((b) => (
+              <div key={b} className="row"><span className="path">{b.split(/[/\\]/).pop()}</span><button className="back" onClick={() => restore(b)}>복구</button></div>
+            ))}
+          </>
+        )}
+        <div className="note">파일이 있다고 실제 AI에 적용된다는 뜻은 아닙니다.</div>
+        {f.kind === 'settings' && <div className="note">Hook·권한·MCP 값은 표시되지만, 실행 효과와 다를 수 있습니다. 적용 판단은 다음 단계에서 다룹니다.</div>}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'select' });
   const [scan, setScan] = useState<ClaudeScan | null>(null);
@@ -27,6 +122,7 @@ export default function App() {
 
   useEffect(() => {
     loadScan(projectPaths).then(setScan).catch((e) => setError(String(e).slice(0, 300)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectPaths.join('|')]);
 
   if (screen.name === 'select') {
@@ -51,25 +147,7 @@ export default function App() {
   }
 
   if (screen.name === 'detail') {
-    const f = screen.file;
-    return (
-      <div className="app">
-        <div className="header">
-          <button className="back" onClick={() => setScreen(screen.back)}>← 뒤로</button>
-          <h1>상세</h1>
-        </div>
-        <div className="detail">
-          <div className="row"><span>이름</span><span>{f.key}</span></div>
-          <div className="row"><span>종류</span><span>{KIND_LABEL[f.kind] ?? f.kind}</span></div>
-          <div className="row"><span>범위</span><span>{f.scope === 'user' ? '사용자 전역' : f.scope === 'project' ? '프로젝트' : '설치'}</span></div>
-          <div className="row"><span>상태</span><Badge file={f} /></div>
-          <div className="row"><span>크기</span><span>{f.status.exists ? `${f.status.size ?? 0} bytes` : '-'}</span></div>
-          {f.note && <div className="note">{f.note}</div>}
-          <div className="path" style={{ marginTop: 8 }}>{f.path}</div>
-          <div className="note">파일이 있다고 실제 AI에 적용된다는 뜻은 아닙니다. 적용 판단은 다음 단계에서 다룹니다.</div>
-        </div>
-      </div>
-    );
+    return <DetailView file={screen.file} back={screen.back} onBack={() => setScreen(screen.back)} />;
   }
 
   const tab = screen.tab;
