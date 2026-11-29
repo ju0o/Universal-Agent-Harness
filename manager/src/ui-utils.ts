@@ -61,6 +61,36 @@ export function maskSecretsInText(s: string): string {
     .replace(/((?:token|secret|password|passwd|api[_-]?key|bearer)[\s"':=]+)([^\s"',}]+)/gi, '$1***');
 }
 
+/** Strip // and block comments outside strings (JSONC support files). */
+export function stripJsonComments(text: string): string {
+  let out = '';
+  let i = 0;
+  let inStr = false;
+  let strCh = '';
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (inStr) {
+      out += c;
+      if (c === '\\') { out += n ?? ''; i += 2; continue; }
+      if (c === strCh) inStr = false;
+      i++;
+      continue;
+    }
+    if (c === '"' || c === "'") { inStr = true; strCh = c; out += c; i++; continue; }
+    if (c === '/' && n === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (c === '/' && n === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /** Generic YAML-ish frontmatter reader for agent/skill files. Never executes anything. */
 export function parseAgentFrontmatter(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -178,6 +208,98 @@ export const SETTING_HELP: Record<string, string> = {
 
 export function settingHelp(key: string): string {
   return SETTING_HELP[key] ?? '고급 설정 — 바꾸기 전에 원본 보기로 확인하세요.';
+}
+
+export interface ScopeLayer {
+  scope: 'managed' | 'user' | 'project' | 'local';
+  exists: boolean;
+  jsonOk: boolean;
+  values: Record<string, unknown> | null;
+}
+
+export interface ScopeRow {
+  key: string;
+  perLayer: { scope: string; present: boolean; value?: unknown }[];
+  effective: unknown;
+  effectiveFrom: string;
+  conflict: boolean;
+  note: string;
+}
+
+const PRECEDENCE: ScopeLayer['scope'][] = ['managed', 'local', 'project', 'user'];
+const WHOLE_VALUE_KEYS = new Set(['fallbackModel', 'modelPicker', 'availableModels', 'modelSettings']);
+
+/**
+ * Official precedence (managed > local > project > user; command line and
+ * env are out of file scope and noted separately). Lists under permissions.*
+ * merge; whole-value keys take the highest present value.
+ */
+export function analyzeSettings(layers: ScopeLayer[]): ScopeRow[] {
+  const keys = new Set<string>();
+  for (const l of layers) if (l.values) for (const k of Object.keys(l.values)) keys.add(k);
+  const rows: ScopeRow[] = [];
+  for (const key of [...keys].sort()) {
+    if (key === 'permissions') {
+      const perms = (layers.map((l) => l.values?.permissions).filter(Boolean) as Record<string, unknown>[]);
+      for (const mode of ['allow', 'deny', 'ask']) {
+        const merged: unknown[] = [];
+        const sources: string[] = [];
+        for (const l of layers) {
+          const arr = (l.values?.permissions as Record<string, unknown> | undefined)?.[mode];
+          if (Array.isArray(arr) && arr.length) { merged.push(...arr); sources.push(l.scope); }
+        }
+        rows.push({
+          key: `permissions.${mode}`, perLayer: layers.map((l) => ({ scope: l.scope, present: Array.isArray((l.values?.permissions as Record<string, unknown> | undefined)?.[mode]) && ((l.values!.permissions as Record<string, unknown>)[mode] as unknown[]).length > 0 })),
+          effective: merged, effectiveFrom: sources.length ? `병합(${sources.join('+')})` : '없음', conflict: false,
+          note: mode === 'allow' ? '프로젝트 allow는 신뢰 후 적용, deny/ask는 즉시 적용' : mode === 'deny' ? 'deny는 즉시 적용' : 'ask는 즉시 적용',
+        });
+      }
+      const dmLayers = layers.filter((l) => (l.values?.permissions as Record<string, unknown> | undefined)?.defaultMode !== undefined);
+      if (dmLayers.length) {
+        const uniq = [...new Set(dmLayers.map((l) => JSON.stringify((l.values!.permissions as Record<string, unknown>).defaultMode)))];
+        const winner = [...PRECEDENCE].map((s) => dmLayers.find((l) => l.scope === s)).find(Boolean)!;
+        rows.push({
+          key: 'permissions.defaultMode',
+          perLayer: layers.map((l) => ({ scope: l.scope, present: (l.values?.permissions as Record<string, unknown> | undefined)?.defaultMode !== undefined, ...(((l.values?.permissions as Record<string, unknown> | undefined)?.defaultMode !== undefined) ? { value: (l.values!.permissions as Record<string, unknown>).defaultMode } : {}) })),
+          effective: (winner.values!.permissions as Record<string, unknown>).defaultMode,
+          effectiveFrom: winner.scope,
+          conflict: uniq.length > 1,
+          note: 'auto/bypass는 user·managed에서만 적용',
+        });
+      }
+      continue;
+    }
+    const present = layers.filter((l) => l.values && key in l.values);
+    const vals = present.map((l) => JSON.stringify((l.values as Record<string, unknown>)[key]));
+    const conflict = new Set(vals).size > 1 && !WHOLE_VALUE_KEYS.has(key);
+    const winner = [...PRECEDENCE].map((s) => present.find((l) => l.scope === s)).find(Boolean);
+    rows.push({
+      key,
+      perLayer: layers.map((l) => ({ scope: l.scope, present: !!(l.values && key in l.values), ...(l.values && key in l.values ? { value: l.values[key] } : {}) })),
+      effective: winner ? (winner.values as Record<string, unknown>)[key] : undefined,
+      effectiveFrom: winner ? winner.scope : '없음',
+      conflict,
+        note: conflict ? '값이 다름 — 상위 스코프가 적용됨' : key === 'permissions.defaultMode' || key === 'defaultMode' ? 'auto/bypass는 user·managed에서만' : WHOLE_VALUE_KEYS.has(key) ? '통째로 적용 (병합 안 됨)' : '',
+    });
+  }
+  return rows;
+}
+/** Project dir → memory slug. Each ':'/'\'/'/' becomes one '-', no collapsing. */
+export function slugifyProjectDir(dir: string): string {
+  return dir.replace(/[:\\/]/g, '-').replace(/^-+/, '');
+}
+
+export interface MemoryStoreLike {
+  project: string;
+  dir: string;
+  index: { title: string; file: string; line: number }[];
+  topics: string[];
+}
+
+export function matchMemoryStore<T extends MemoryStoreLike>(stores: T[], projectDir: string): T | null {
+  const slug = slugifyProjectDir(projectDir);
+  const norm = (s: string) => s.replace(/\\/g, '/');
+  return stores.find((s) => s.project === slug) ?? stores.find((s) => norm(s.project) === norm(slug)) ?? null;
 }
 
 /** Merge helpers for item-level settings editing (unknown fields preserved). */

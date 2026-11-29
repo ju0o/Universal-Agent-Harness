@@ -1,6 +1,6 @@
-# Harness Manager 검증 증거 (2026-11-29, 공식 매핑 적용 후)
+# Harness Manager 검증 증거 (2026-11-29 업데이트: Memory 필터·#30 적용범위·#31 Codex/OpenCode)
 
-매핑 근거: 공식 문서(memory/MCP/skills) + 설치된 Claude Code 2.1.331 + 실측.
+매핑 근거: 공식 문서(memory/MCP/skills/ codebase#codex) + 설치된 Claude Code 2.1.331, Codex CLI 0.172.0, OpenCode 1.19.6 + 실측.
 
 ## 카드-공식 구조 매핑
 
@@ -15,11 +15,13 @@
 
 ## GUI 스크린샷 (실제 앱, 숨은 창 캡처)
 
-- 01-select ~ 03-funcs, 04-skills, 05-skill-detail, 05b-memory, 05c-tools, 05d-rules, 06-hooks, 07-diag
+- 01-select ~ 03-funcs, 04-skills, 05-skill-detail, 05b-memory, 05c-tools, 05d-rules, 06-hooks, 07-diag (Claude 기준)
+- codex-01-select, codex-02-home: Codex 동일 흐름 (funcs/skills/detail/memory/tools/rules/hooks/diag 동일 구조로 동작 확인)
+- opencode-01-select, opencode-02-home, opencode-03-funcs, opencode-05c-tools: OpenCode 동일 흐름
 - ui-t01 ~ ui-t06: 격리 픽스처에서 UI로 직접 수행한 탐색→기능→설정→미리보기→저장→재열람→복구 (`uitest` pass:true, 디스크 검증, 픽스처 원복)
 
 ## 테스트·실측
 
-- `npm test`: 41개 전부 통과 (공식 매핑·마스킹·병합·허용범위·회귀).
-- 인증·민감 파일 읽기 시도 0, 실제 사용자 설정 변경 0.
+- `npm test`: 전부 통과 (공식 매핑·마스킹·병합·허용범위·Memory 필터·#30 우선순위·#31 Codex/OpenCode 스캔·회귀).
+- 인증·민감 파일 읽기 시도 0, 실제 사용자 설정 변경 0, 추가 모델 호출 0.
 - 앱 코드 약 540KB, 로드 약 0.7초, 유휴 RAM 약 311MB(Chromium 기준선).

@@ -3,10 +3,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('manager', {
-  scan: (home?: string, projects?: string[]) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? []),
+  scan: (home?: string, projects?: string[], provider?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null),
   read: (path: string) => ipcRenderer.invoke('manager:read', path),
   write: (path: string, text: string, expectedHash: string) => ipcRenderer.invoke('manager:write', path, text, expectedHash),
   create: (path: string, text: string) => ipcRenderer.invoke('manager:create', path, text),
   backups: (path: string) => ipcRenderer.invoke('manager:backups', path),
   restore: (path: string, backup: string, expectedHash?: string) => ipcRenderer.invoke('manager:restore', path, backup, expectedHash),
+  layers: (home?: string, project?: string) => ipcRenderer.invoke('manager:layers', home ?? null, project ?? null),
 });

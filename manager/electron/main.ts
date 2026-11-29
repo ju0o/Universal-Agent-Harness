@@ -4,7 +4,8 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { scanClaude } from './scan.js';
+import { scanClaude, scanSettingsLayers } from './scan.js';
+import { scanCodex, scanOpencode } from './providers.js';
 import { shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, type EditPolicy } from './policy.js';
@@ -23,11 +24,16 @@ function gateCreate(path: string) {
   if (!c.ok) throw new Error(c.reason);
 }
 
-ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[]) => {
-  const r = scanClaude(home ?? homedir(), Array.isArray(projects) ? projects : []);
+ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[], provider?: string) => {
+  const h = home ?? homedir();
+  const ps = Array.isArray(projects) ? projects : [];
+  const r = provider === 'codex' ? scanCodex(h, ps) : provider === 'opencode' ? scanOpencode(h, ps) : scanClaude(h, ps);
   policy = buildPolicy(r);
   return r;
 });
+ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null) =>
+  scanSettingsLayers(home ?? homedir(), project ?? undefined),
+);
 ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
   gateEdit(path);
@@ -44,12 +50,17 @@ ipcMain.handle('manager:restore', (_e, path: string, backup: string, expectedHas
 });
 
 function smoke() {
-  // electron . --scan-test [--project-dir <path> ...]  -> scan JSON on stdout, exit.
+  // electron . --scan-test [--provider <id>] [--project-dir <path> ...] -> scan JSON on stdout, exit.
   const args = process.argv.slice(1);
   const projects: string[] = [];
-  for (let i = 0; i < args.length; i++) if (args[i] === '--project-dir' && args[i + 1]) projects.push(args[++i]);
+  let provider = 'claude';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--project-dir' && args[i + 1]) projects.push(args[++i]);
+    else if (args[i] === '--provider' && args[i + 1]) provider = args[++i];
+  }
   try {
-    console.log(JSON.stringify(scanClaude(homedir(), projects)));
+    const r = provider === 'codex' ? scanCodex(homedir(), projects) : provider === 'opencode' ? scanOpencode(homedir(), projects) : scanClaude(homedir(), projects);
+    console.log(JSON.stringify(r));
     process.exit(0);
   } catch (e) {
     console.error(JSON.stringify({ error: String(e).slice(0, 500) }));
@@ -95,7 +106,8 @@ if (process.argv.includes('--scan-test')) {
   smokeGui();
 } else if (process.argv.includes('--shots')) {
   const i = process.argv.indexOf('--shots');
-  shotTour(process.argv[i + 1] ?? join(here, '..', 'shots')).then(
+  const ai = process.argv[i + 2] ?? 'ai-claude';
+  shotTour(process.argv[i + 1] ?? join(here, '..', 'shots'), ai).then(
     () => process.exit(0),
     (e) => { console.error(JSON.stringify({ shots: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );

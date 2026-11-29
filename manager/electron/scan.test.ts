@@ -177,6 +177,10 @@ describe('skill frontmatter and memory sections', () => {  it('parses SKILL.md n
 });
 
 describe('official mapping: memory stores, rules, mcp', () => {
+  it('slugifies without collapsing separators (matches real slugs)', () => {
+    assert.equal(slugifyProjectDir('C:\\Users\\user'), 'C--Users-user');
+    assert.equal(slugifyProjectDir('C:\\Users\\user\\proj'), 'C--Users-user-proj');
+  });
   it('finds auto-memory stores with parsed index and matches slug', () => {
     const proj = mkdtempSync(join(tmpdir(), 'hm-mem-'));
     const slug = slugifyProjectDir(proj);

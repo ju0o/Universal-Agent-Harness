@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
-  settingHelp, parseSkillMd, parseAgentFrontmatter,
+  settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
   setJsonKey, addPermissionRule, removePermissionRule,
-  FUNC_CARDS, type ClaudeScan, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer,
+  FUNC_CARDS, type ClaudeScan, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
 type Screen =
@@ -88,12 +88,13 @@ function settingsFiles(files: ScannedFile[]): ScannedFile[] {
 export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', projectInput?: string): Record<FuncId, number | null> {
   const files = filesOf(scan, scope, projectInput);
   const mem = scan?.memory ?? [];
+  const scoped = scope === 'project' && projectInput ? (matchMemoryStore(mem, projectInput) ? mem.filter((s) => s === matchMemoryStore(mem, projectInput)) : []) : mem;
   const skills = skillFiles(files);
   const agents = agentFiles(files);
   const rules = rulesFiles(files);
   const settings = settingsFiles(files);
-  const hasHooks = settings.some((f) => (f.children ?? []).some((c) => c.section === 'hooks'));
-  const memCount = mem.reduce((n, s) => n + s.index.length, 0);
+  const hasHooks = settings.some((f) => (f.children ?? []).some((c) => c.section === 'hooks') || (/hooks/i.test(f.key) && (f.children ?? []).length > 0));
+  const memCount = scoped.reduce((n, s) => n + s.index.length, 0);
   return {
     context: files.filter((f) => f.kind === 'context' && f.status.exists).length,
     memory: mem.length ? memCount : 0,
@@ -108,17 +109,12 @@ export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', p
 
 async function readJson(path: string): Promise<Record<string, unknown>> {
   const r = await window.manager!.read(path);
-  return JSON.parse(r.text) as Record<string, unknown>;
+  try {
+    return JSON.parse(r.text) as Record<string, unknown>;
+  } catch {
+    return JSON.parse(stripJsonComments(r.text)) as Record<string, unknown>;
+  }
 }
-
-const KNOWN_SETTINGS: Record<string, { label: string; editor: 'select' | 'toggle' | 'text'; options?: string[] }> = {
-  model: { label: 'AI 모델', editor: 'select', options: ['sonnet', 'opus', 'haiku'] },
-  theme: { label: '화면 테마', editor: 'select', options: ['dark', 'light'] },
-  verbose: { label: '자세한 출력', editor: 'toggle' },
-  autoUpdates: { label: '자동 업데이트 확인', editor: 'toggle' },
-  autoMode: { label: '자동 모드', editor: 'toggle' },
-  statusLine: { label: '상태 표시줄', editor: 'text' },
-};
 
 async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'user' | 'project', projectInput?: string): Promise<FuncItem[]> {
   const files = filesOf(scan, scope, projectInput);
@@ -130,7 +126,11 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     }));
   }
   if (func === 'memory') {
-    const stores = (scan?.memory ?? []).filter((s) => s.index.length > 0 || s.topics.length > 0);
+    let stores = (scan?.memory ?? []).filter((s) => s.index.length > 0 || s.topics.length > 0);
+    if (scope === 'project' && projectInput) {
+      const matched = matchMemoryStore(stores, projectInput);
+      stores = matched ? [matched] : [];
+    }
     const out: FuncItem[] = [];
     for (const s of stores) {
       for (const e of s.index) {
@@ -187,7 +187,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
       for (const p of scan.plugins.slice(0, 50)) {
         out.push({
           id: `to-${out.length}`, title: `${p.name}`,
-          sub: `플러그인 제공 · ${p.source}`,
+          sub: `플러그인 폴더에서 발견 · ${p.source}`,
           scope: 'user', kind: 'tool' as const, path: '',
           payload: { plugin: p },
         });
@@ -202,6 +202,15 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
       return out;
     }
     for (const f of settingsFiles(files)) {
+      if (/\.toml$/i.test(f.path)) {
+        if (func === 'settings') {
+          out.push({
+            id: `st-toml-${out.length}`, title: `${f.key} (TOML)`, sub: '섹션·키는 원본에서 확인. 편집은 원본 보기에서 (TOML 형식 검사는 CLI가 담당).',
+            scope: f.scope, kind: 'file' as const, path: f.path,
+          });
+        }
+        continue;
+      }
       let obj: Record<string, unknown>;
       try { obj = (await readJson(f.path)) as Record<string, unknown>; } catch { continue; }
       if (func === 'hooks' && obj.hooks && typeof obj.hooks === 'object') {
@@ -224,20 +233,20 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
         for (const k of Object.keys(obj)) {
           if (k === 'hooks' || k === 'permissions' || k === 'mcpServers') continue;
           out.push({
-            id: `st-${k}`, title: k, sub: settingHelp(k),
+            id: `st-${f.path}-${k}`, title: k, sub: settingHelp(k),
             scope: f.scope, kind: 'setting' as const, path: f.path, section: k,
             payload: { key: k, value: obj[k] },
           });
         }
-        if (obj.permissions && typeof obj.permissions === 'object') {
+        if (scan?.provider === 'claude' && obj.permissions && typeof obj.permissions === 'object' && !Array.isArray(obj.permissions)) {
           out.push({
-            id: 'st-permissions', title: '실행 권한 (허용·금지)',
+            id: `st-permissions-${out.length}`, title: '실행 권한 (허용·금지)',
             sub: 'AI가 쓸 수 있는 도구와 금지된 일 · 별도 관리',
             scope: f.scope, kind: 'permission' as const, path: f.path,
           });
         }
         out.push({
-          id: 'st-raw', title: '원본 파일 전체 보기', sub: f.path,
+          id: `st-raw-${out.length}`, title: '원본 파일 전체 보기·편집', sub: f.path,
           scope: f.scope, kind: 'file' as const, path: f.path,
         });
       }
@@ -247,12 +256,13 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
   return [];
 }
 
-function emptyNote(func: FuncId): string {
+function emptyNote(func: FuncId, provider: string = 'claude'): string {
+  const isClaude = provider === 'claude';
   switch (func) {
     case 'tools': return '연결된 외부 도구가 없습니다. MCP 설정을 추가하면 여기에 표시됩니다. 단정하지 않고 목록 기준으로만 판단합니다.';
     case 'hooks': return '자동 실행 설정이 없습니다. hooks를 추가하면 여기에 표시됩니다.';
-    case 'rules': return '규칙 파일이 없습니다. CLAUDE.md의 일반 지침은 Context에서 확인하세요.';
-    case 'memory': return '저장된 자동 기억이 없습니다. Claude가 작업 중 저장하면 여기에 표시됩니다. CLAUDE.md 지침은 Context에서 확인하세요.';
+    case 'rules': return isClaude ? '규칙 파일이 없습니다. CLAUDE.md의 일반 지침은 Context에서 확인하세요.' : '확인된 규칙 형식이 없습니다. 지침 파일은 Context에서 확인하세요.';
+    case 'memory': return isClaude ? '저장된 자동 기억이 없습니다. Claude가 작업 중 저장하면 여기에 표시됩니다. CLAUDE.md 지침은 Context에서 확인하세요.' : '이 공급자의 자동 기억 형식을 확인 중입니다. 발견된 파일이 있으면 위에 표시됩니다.';
     case 'skills': return '등록된 전문 기능이 없습니다.';
     case 'roles': return '등록된 역할이 없습니다.';
     case 'context': return '읽히는 지침 파일이 없습니다.';
@@ -263,30 +273,33 @@ function emptyNote(func: FuncId): string {
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'select' });
   const [scan, setScan] = useState<ClaudeScan | null>(null);
+  const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [error, setError] = useState('');
   const [projectInput, setProjectInput] = useState('');
   const [projectPaths, setProjectPaths] = useState<string[]>([]);
 
+  const pick = (p: 'claude' | 'codex' | 'opencode') => { setProvider(p); setProjectPaths([]); setScreen({ name: 'claude', tab: 'home' }); };
+
   useEffect(() => {
-    loadScan(projectPaths).then(setScan).catch((e) => setError(String(e).slice(0, 300)));
+    loadScan(provider, projectPaths).then(setScan).catch((e) => setError(String(e).slice(0, 300)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectPaths.join('|')]);
+  }, [provider, projectPaths.join('|')]);
 
   if (screen.name === 'select') {
     return (
       <div className="app">
         <div className="header"><h1>My Agent Environment</h1></div>
-        <div className="card" data-testid="ai-claude" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>
+        <div className="card" data-testid="ai-claude" onClick={() => pick('claude')}>
           <div className="title">Claude Code</div>
-          <div className="sub">설치됨 · 눌러서 탐색</div>
+          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
         </div>
-        <div className="card disabled">
+        <div className="card" data-testid="ai-codex" onClick={() => pick('codex')}>
           <div className="title">Codex</div>
-          <div className="sub">다음 단계에서 지원 (#31)</div>
+          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
         </div>
-        <div className="card disabled">
+        <div className="card" data-testid="ai-opencode" onClick={() => pick('opencode')}>
           <div className="title">OpenCode</div>
-          <div className="sub">다음 단계에서 지원 (#31)</div>
+          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
         </div>
         <div className="note">실제 설치된 환경만 보여줍니다. 바꾸지 않고 들여다봅니다.</div>
       </div>
@@ -315,7 +328,7 @@ export default function App() {
     <div className="app">
       <div className="header">
         <button className="back" data-testid="btn-back-ai" onClick={() => setScreen({ name: 'select' })}>← AI</button>
-        <h1>Claude Code</h1>
+        <h1>{scan?.provider === 'codex' ? 'Codex' : scan?.provider === 'opencode' ? 'OpenCode' : 'Claude Code'}</h1>
       </div>
       <div className="tabs">
         {([['home', 'Home'], ['projects', 'Projects'], ['roles', 'Agents·Roles'], ['diag', '진단']] as const).map(([k, label]) => (
@@ -354,9 +367,64 @@ export default function App() {
           <div className="row"><span>적용 여부</span><span>모름 (존재만 확인)</span></div>
           <div className="row"><span>CLI</span><span>{scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
-          <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
+        <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
+        {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} /> : <div className="note">적용 범위 분석은 Claude Code 설정을 기준으로 합니다. 이 공급자의 스코프 규칙은 확인 중이며, 파일 존재 여부로 판단하세요.</div>}
         </div>
       )}
+    </div>
+  );
+}
+
+function ScopeAnalysis({ scan, projectPaths }: { scan: ClaudeScan | null; projectPaths: string[] }) {
+  const [reports, setReports] = useState<{ label: string; layers: SettingsLayer[]; rows: ScopeRow[] }[] | null>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!window.manager) { setMsg('앱 다리가 없습니다'); return; }
+    (async () => {
+      const out: { label: string; layers: SettingsLayer[]; rows: ScopeRow[] }[] = [];
+      const targets: { label: string; project?: string }[] = [{ label: '사용자 전역' }, ...projectPaths.map((p) => ({ label: p }))];
+      for (const t of targets) {
+        const layers = await window.manager!.layers(undefined, (t as { project?: string }).project);
+        const withValues = [];
+        for (const l of layers) {
+          if (l.exists && l.jsonOk) {
+            try {
+              const r = await window.manager!.read(l.path);
+              withValues.push({ ...l, values: JSON.parse(r.text) as Record<string, unknown> });
+              continue;
+            } catch { /* fall through as missing */ }
+          }
+          withValues.push({ ...l, values: null });
+        }
+        out.push({ label: t.label, layers, rows: analyzeSettings(withValues) });
+      }
+      setReports(out);
+    })().catch((e) => setMsg(String(e).slice(0, 200)));
+  }, [scan?.at, projectPaths.join('|')]);
+  if (msg) return <div className="error">{msg}</div>;
+  if (!reports) return <div className="note">적용 범위 분석 중…</div>;
+  return (
+    <div data-testid="scope-analysis">
+      <div className="note" style={{ marginTop: 8 }}>적용 범위 분석 (공식 우선순위: 관리 &gt; 로컬 &gt; 프로젝트 &gt; 사용자. 명령줄·환경변수는 파일 밖에 있어 별도 표시)</div>
+      {reports.map((rep) => (
+        <div key={rep.label} style={{ marginTop: 8 }}>
+          <div className="title" data-testid={`scope-${rep.label}`}>{rep.label}</div>
+          {rep.layers.map((l) => (
+            <div key={l.scope} className="row"><span>{l.scope}</span><span>{l.exists ? (l.jsonOk ? '있음·정상' : '있음·형식 오류') : '없음'}</span></div>
+          ))}
+          {rep.rows.filter((r) => r.conflict).map((r) => (
+            <div key={r.key} className="note" data-testid={`conflict-${rep.label}-${r.key}`}>충돌: {r.key} — 상위({r.effectiveFrom}) 적용. {r.note}</div>
+          ))}
+          {rep.rows.slice(0, 12).map((r) => (
+            <div key={r.key} className="row">
+              <span>{r.key}{r.conflict ? ' ⚠' : ''}</span>
+              <span>{typeof r.effective === 'object' ? `[${Array.isArray(r.effective) ? r.effective.length + '개' : '객체'}]` : String(r.effective ?? '—').slice(0, 40)} <span className="badge">{r.effectiveFrom}</span></span>
+            </div>
+          ))}
+          {rep.rows.length > 12 && <div className="note">…외 {rep.rows.length - 12}개</div>}
+        </div>
+      ))}
+      <div className="note">실제 로딩 확인: 세션에서 `/status`의 Setting sources, 상세는 `claude doctor`. 실행 확인이 필요하면 사용자가 직접 선택하세요. 이 앱이 모델을 호출하지는 않습니다.</div>
     </div>
   );
 }
@@ -527,16 +595,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, o
     if (!window.manager) { setMsg('앱 다리가 없습니다'); return; }
     buildFuncItems(scan, func, scope, projectInput).then(setItems).catch((e) => setMsg(String(e).slice(0, 200)));
     if (func === 'memory') {
-      const settings = files.filter((f) => f.kind === 'settings' && f.status.exists && !f.section);
-      (async () => {
-        for (const f of settings) {
-          try {
-            const obj = (await readJson(f.path)) as Record<string, unknown>;
-            if ('autoMemoryEnabled' in obj) { setAutoNote(`자동 기억: ${obj.autoMemoryEnabled ? '켜짐' : '꺼짐'} (설정됨)`); return; }
-          } catch { /* ignore */ }
-        }
-        setAutoNote('자동 기억: 기본 켜짐 (별도 설정 없음 · 공식 기본값)');
-      })();
+      if ((scan?.provider ?? 'claude') !== 'claude') {
+        setAutoNote('이 공급자의 자동 기억 형식은 확인 중입니다. 발견된 파일은 존재만 표시합니다.');
+      } else {
+        const settings = files.filter((f) => f.kind === 'settings' && f.status.exists && !f.section);
+        (async () => {
+          for (const f of settings) {
+            try {
+              const obj = (await readJson(f.path)) as Record<string, unknown>;
+              if ('autoMemoryEnabled' in obj) { setAutoNote(`자동 기억: ${obj.autoMemoryEnabled ? '켜짐' : '꺼짐'} (설정됨)`); return; }
+            } catch { /* ignore */ }
+          }
+          setAutoNote('자동 기억: 기본 켜짐 (별도 설정 없음 · 공식 기본값)');
+        })();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [func, scope, projectInput, scan?.at]);
@@ -549,9 +621,15 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, o
       </div>
       <div className="note">{card.desc} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
       {func === 'memory' && autoNote && <div className="note">{autoNote}</div>}
+      {func === 'memory' && scope === 'project' && projectInput && (
+        <div className="note" data-testid="memory-scope-note">{(() => {
+          const m = matchMemoryStore(scan?.memory ?? [], projectInput);
+          return m ? `이 프로젝트의 기억만 표시 (${m.project})` : '이 프로젝트의 자동 기억을 찾지 못함. 다른 경로에서 실행했거나 아직 저장된 기억이 없을 수 있음.';
+        })()}</div>
+      )}
       {msg && <div className="error">{msg}</div>}
       {items === null && !msg && <div className="note">읽는 중…</div>}
-      {items !== null && items.length === 0 && <div className="note">{emptyNote(func)}</div>}
+      {items !== null && items.length === 0 && <div className="note">{emptyNote(func, scan?.provider ?? 'claude')}</div>}
       {(items ?? []).map((it) => (
         <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
           <div className="title">{it.title}</div>
@@ -618,8 +696,9 @@ function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack
         {(item.kind === 'file' || item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') && item.path && (
           <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'file' ? 'settings' : item.kind === 'skill' ? 'skills' : item.kind === 'role' ? 'agents' : 'memory')}>원본 파일 보기·편집</button>
         )}
-        {item.kind === 'setting' && <SettingEditor item={item} />}
-        {item.kind === 'permission' && <PermissionEditor item={item} />}
+        {item.kind === 'setting' && <SettingEditor item={item} provider={scan?.provider ?? 'claude'} />}
+        {item.kind === 'permission' && (scan?.provider ?? 'claude') === 'claude' && <PermissionEditor item={item} />}
+        {item.kind === 'permission' && (scan?.provider ?? 'claude') !== 'claude' && <div className="note">실행 권한 편집은 Claude Code 설정에서 지원됩니다. 다른 공급자는 원본 파일을 직접 편집하세요.</div>}
         <div className="note">파일 경로와 JSON 키는 내부 정보다. 의미와 적용 범위를 먼저 보고, 원본은 필요할 때만 연다.</div>
       </div>
     </div>
@@ -672,7 +751,7 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
       <>
         <div className="row"><span>플러그인</span><span>{pl?.name ?? item.title}</span></div>
         <div className="row"><span>출처</span><span>{pl?.source ?? ''}</span></div>
-        <div className="note">플러그인이 제공하는 도구·스킬·에이전트입니다. 변경은 플러그인 관리에서 하세요.</div>
+        <div className="note">플러그인 폴더에서 발견된 항목입니다. 실제 제공 기능은 플러그인에서 확인하세요.</div>
       </>
     );
   }
@@ -705,9 +784,10 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
   );
 }
 
-function SettingEditor({ item }: { item: FuncItem }) {
+function SettingEditor({ item, provider }: { item: FuncItem; provider: string }) {
   const p = (item.payload ?? {}) as Record<string, unknown>;
   const key = String(p.key ?? '');
+  const isPlainJson = /\.json$/i.test(item.path);
   const [val, setVal] = useState<string>(JSON.stringify(p.value ?? null));
   const [msg, setMsg] = useState('');
   const [isErr, setIsErr] = useState(false);
@@ -723,10 +803,11 @@ function SettingEditor({ item }: { item: FuncItem }) {
     }).catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.path]);
-  const known = ((): { editor: 'select' | 'toggle' | 'text'; options?: string[] } | null => {
-    if (key === 'model') return { editor: 'select', options: ['sonnet', 'opus', 'haiku'] };
-    if (key === 'theme') return { editor: 'select', options: ['dark', 'light'] };
-    if (key === 'verbose' || key === 'autoUpdates' || key === 'autoMode') return { editor: 'toggle' };
+  const known = ((): { editor: 'select' | 'toggle' | 'text'; options?: string[]; hint?: string } | null => {
+    if (key === 'model' && provider === 'claude') return { editor: 'select', options: ['sonnet', 'opus', 'haiku'] };
+    if (key === 'model' && provider === 'opencode') return { editor: 'text', hint: 'provider/model 형식 (예: anthropic/claude-sonnet-4-5)' };
+    if (key === 'theme' && provider === 'claude') return { editor: 'select', options: ['dark', 'light'] };
+    if (typeof p.value === 'boolean') return { editor: 'toggle' };
     if (typeof p.value === 'string' || typeof p.value === 'number') return { editor: 'text' };
     return null;
   })();
@@ -748,7 +829,7 @@ function SettingEditor({ item }: { item: FuncItem }) {
       void save(cur);
     } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
   };
-  if (!known) return <div className="note">이 값은 원본 파일에서 편집하세요. 아래 원본 보기 버튼을 사용하세요.</div>;
+  if (!known || !isPlainJson) return <div className="note">이 값은 원본 파일에서 편집하세요 (.json 이외 형식은 구조 보존을 위해 직접 편집). 아래 원본 보기 버튼을 사용하세요.</div>;
   if (known.editor === 'toggle') {
     const on = val === 'true';
     return (
@@ -758,13 +839,14 @@ function SettingEditor({ item }: { item: FuncItem }) {
   void hash;
   return (
     <>
+      {known.hint && <div className="note">{known.hint}</div>}
       {known.editor === 'select' ? (
-        <select className="input" data-testid="setting-input" value={['sonnet', 'opus', 'haiku', 'dark', 'light'].includes(val) ? val : ''} onChange={(e) => setVal(e.target.value)}>
+        <select className="input" data-testid="setting-input" value={(known.options ?? []).includes(val) ? val : ''} onChange={(e) => setVal(e.target.value)}>
           <option value="">선택하세요 (현재: {String(p.value ?? '')})</option>
           {(known.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
       ) : (
-        <input className="input" data-testid="setting-input" value={val} onChange={(e) => setVal(e.target.value)} />
+        <input className="input" data-testid="setting-input" value={val} placeholder={known.hint ?? ''} onChange={(e) => setVal(e.target.value)} />
       )}
       <div>{msg && <div className={isErr ? 'error' : 'note'} data-testid="setting-msg">{msg}</div>}</div>
       <button className="btn" data-testid="btn-setting-save" onClick={() => { if (known.editor === 'select') { if (!val) { setMsg('값을 고르세요'); setIsErr(true); return; } void save(val); } else saveText(); }}>이 값으로 저장</button>

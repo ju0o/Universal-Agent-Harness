@@ -77,7 +77,7 @@ export interface PluginInfo {
 }
 
 export interface ClaudeScan {
-  provider: 'claude';
+  provider: 'claude' | 'codex' | 'opencode';
   at: string;
   home: string;
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
@@ -141,9 +141,8 @@ function listDir(path: string): string[] | null {
   }
 }
 
-/** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
-import { parseSkillMd, mdSections, parseAgentFrontmatter } from '../src/ui-utils.js';
-export { parseSkillMd, mdSections, parseAgentFrontmatter };
+import { parseSkillMd, mdSections, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore } from '../src/ui-utils.js';
+export { parseSkillMd, mdSections, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore };
 
 function readTextCapped(path: string, max = 65536): string | null {
   try {
@@ -153,16 +152,6 @@ function readTextCapped(path: string, max = 65536): string | null {
   } catch {
     return null;
   }
-}
-
-/** Project-dir → memory slug guess (':' and slashes become '-'). Verified by existence check. */
-export function slugifyProjectDir(dir: string): string {
-  return resolve(dir).replace(/[:/\\]+/g, '-').replace(/^-+/, '');
-}
-
-export function matchMemoryStore(stores: MemoryStore[], projectDir: string): MemoryStore | null {
-  const slug = slugifyProjectDir(projectDir);
-  return stores.find((s) => s.project === slug) ?? null;
 }
 
 /** Parse MEMORY.md index lines: `- [title](topic.md) ...`. */
@@ -302,6 +291,45 @@ export function parseRulePaths(text: string): string[] | null {
     }
   }
   return inList ? list : null;
+}
+
+/** Settings layers for scope analysis (HM-03). Managed path is best-effort. */
+export interface SettingsLayer {
+  scope: 'managed' | 'user' | 'project' | 'local';
+  path: string;
+  exists: boolean;
+  jsonOk: boolean;
+}
+
+export function scanSettingsLayers(homeDir: string, projectDir?: string): SettingsLayer[] {
+  const claudeDir = join(resolve(homeDir), '.claude');
+  const check = (p: string): { exists: boolean; jsonOk: boolean } => {
+    const st = statFile(p, { parseJson: true });
+    return { exists: st.exists, jsonOk: st.exists === true && st.parse === 'json-ok' };
+  };
+  const out: SettingsLayer[] = [];
+  if (process.platform === 'win32') {
+    const cands = ['C:\\Program Files\\ClaudeCode\\managed-settings.json', 'C:\\ProgramData\\ClaudeCode\\managed-settings.json'];
+    const found = cands.find((p) => existsSync(p));
+    if (found) { const c = check(found); out.push({ scope: 'managed', path: found, exists: c.exists, jsonOk: c.jsonOk }); }
+    else out.push({ scope: 'managed', path: cands[0], exists: false, jsonOk: false });
+  } else {
+    const p = '/etc/claude-code/managed-settings.json';
+    const c = check(p);
+    out.push({ scope: 'managed', path: p, exists: c.exists, jsonOk: c.jsonOk });
+  }
+  const userPath = join(claudeDir, 'settings.json');
+  const uc = check(userPath);
+  out.push({ scope: 'user', path: userPath, exists: uc.exists, jsonOk: uc.jsonOk });
+  if (projectDir) {
+    const projPath = join(resolve(projectDir), '.claude', 'settings.json');
+    const pc = check(projPath);
+    out.push({ scope: 'project', path: projPath, exists: pc.exists, jsonOk: pc.jsonOk });
+    const localPath = join(resolve(projectDir), '.claude', 'settings.local.json');
+    const lc = check(localPath);
+    out.push({ scope: 'local', path: localPath, exists: lc.exists, jsonOk: lc.jsonOk });
+  }
+  return out;
 }
 
 function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null; worktrees: string[] } {  const run = (args: string[]) => {
@@ -448,7 +476,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     attachMemorySections(pf[pf.length - 1]);
     pf.push({ key: 'project-claude-local', path: join(dir, 'CLAUDE.local.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.local.md')), note: '개인 전용 지침 (커밋 대상 아님).' });
     pf.push({ key: 'project-agents-md', path: join(dir, 'AGENTS.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'AGENTS.md')), note: '다른 도구와 공유하는 지침. CLAUDE.md가 없으면 대신 읽힌다.' });
-    pf.push({ key: 'project-settings', path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.json'), { parseJson: true }), note: '공식 프로젝트 설정.' });
+    pf.push({ key: 'project-settings', path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.json'), { parseJson: true }), note: '공식 프로젝트 설정 (공유).' });
     {
       const st = pf[pf.length - 1].status;
       if (st.exists === true && st.readable && st.parse === 'json-ok') {
@@ -464,6 +492,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
         } catch { /* keep parent status only */ }
       }
     }
+    pf.push({ key: 'project-settings-local', path: join(dir, '.claude', 'settings.local.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.local.json'), { parseJson: true }), note: '개인 전용 프로젝트 설정 (커밋 대상 아님).' });
     const projRules = listMdRecursive(join(dir, '.claude', 'rules'));
     pf.push({ key: 'project-rules', path: join(dir, '.claude', 'rules'), scope: 'project', kind: 'rules', status: projRules.length ? { exists: true, size: projRules.length, readable: true } : { exists: false }, note: projRules.length ? `${projRules.length}개 규칙 파일` : '없으면 빈 상태.' });
     if (projRules.length) {

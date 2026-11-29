@@ -8,8 +8,8 @@ export interface FileStatus {
 
 export {
   statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, mdSections,
-  setJsonKey, addPermissionRule, removePermissionRule,
-  FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard,
+  setJsonKey, addPermissionRule, removePermissionRule, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
+  FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard, type SettingsLayer, type ScopeRow,
 } from './ui-utils.js';
 export interface ScannedFile {
   key: string;
@@ -37,6 +37,13 @@ export interface MemoryStore {
   index: MemoryEntry[];
   topics: string[];
 }
+export interface SettingsLayer {
+  scope: 'managed' | 'user' | 'project' | 'local';
+  path: string;
+  exists: boolean;
+  jsonOk: boolean;
+}
+export type { ScopeRow } from './ui-utils.js';
 export interface McpServer {
   name: string;
   scope: string;
@@ -50,6 +57,7 @@ export interface PluginInfo {
   source: string;
 }
 export interface ClaudeScan {
+  provider: 'claude' | 'codex' | 'opencode';
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: {
@@ -70,8 +78,9 @@ export interface ClaudeScan {
 
 declare global {
   interface Window {
-    manager?: {
-      scan: (home?: string, projects?: string[]) => Promise<ClaudeScan>;
+  manager?: {
+    scan: (home?: string, projects?: string[], provider?: string) => Promise<ClaudeScan>;
+    layers: (home?: string, project?: string) => Promise<SettingsLayer[]>;
       read: (path: string) => Promise<{ text: string; hash: string; size: number }>;
       write: (path: string, text: string, expectedHash: string) => Promise<{ hash: string; backup: string; bytes: number }>;
       create: (path: string, text: string) => Promise<{ hash: string; backup: null }>;
@@ -81,9 +90,9 @@ declare global {
   }
 }
 
-export async function loadScan(projects: string[]): Promise<ClaudeScan> {
+export async function loadScan(provider: string, projectPaths: string[]): Promise<ClaudeScan> {
   if (!window.manager) throw new Error('manager-bridge-missing');
-  return window.manager.scan(undefined, projects);
+  return window.manager.scan(undefined, projectPaths, provider);
 }
 
 export function friendlyError(e: unknown): string {

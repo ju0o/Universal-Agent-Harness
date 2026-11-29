@@ -50,10 +50,10 @@ async function text(win: BrowserWindow, testid: string): Promise<string> {
 }
 
 /** Read-only tour on the real environment: select → function cards → item detail. */
-export async function shotTour(outDir: string) {
+export async function shotTour(outDir: string, aiTestId = 'ai-claude') {
   const win = await boot();
   try {
-    await tourSteps(win, outDir);
+    await tourSteps(win, outDir, aiTestId);
   } catch (e) {
     await shot(win, outDir, 't99-error').catch(() => {});
     const ctx = await win.webContents.executeJavaScript(`({ hasItemDetail: !!document.querySelector('[data-testid="item-detail"]'), hasDetailMsg: !!document.querySelector('[data-testid="detail-msg"]'), msg: (document.querySelector('[data-testid="detail-msg"]')||{}).innerText || null, bodyLen: document.body.innerHTML.length })`).catch((er) => ({ dumpFailed: String(er).slice(0, 200) }));
@@ -63,12 +63,12 @@ export async function shotTour(outDir: string) {
   process.exit(0);
 }
 
-async function tourSteps(win: BrowserWindow, outDir: string) {
+async function tourSteps(win: BrowserWindow, outDir: string, aiTestId: string) {
   const steps: string[] = [];
-  await waitFor(win, 'ai-claude');
+  await waitFor(win, aiTestId);
   await shot(win, outDir, '01-select');
   steps.push('select');
-  await click(win, 'ai-claude');
+  await click(win, aiTestId);
   await waitFor(win, 'cli-status');
   await shot(win, outDir, '02-home');
   steps.push('home');

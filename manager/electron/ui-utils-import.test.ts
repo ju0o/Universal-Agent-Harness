@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, setJsonKey, addPermissionRule, removePermissionRule } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -71,5 +71,41 @@ describe('settings merge helpers preserve unknown fields', () => {
     const removed = JSON.parse(removePermissionRule(JSON.stringify(added), 'allow', 'a'));
     assert.deepEqual(removed.permissions.allow, ['Bash(npm test)']);
     assert.equal(removed.model, 'sonnet');
+  });
+});
+
+describe('memory slug mapping (shared helper)', () => {
+  it('does not collapse separators and matches real slugs', () => {
+    assert.equal(slugifyProjectDir('C:\\Users\\user'), 'C--Users-user');
+    const stores = [{ project: 'C--Users-user', dir: 'd', index: [], topics: [] }, { project: 'X', dir: 'e', index: [], topics: [] }];
+    assert.equal(matchMemoryStore(stores, 'C:\\Users\\user')?.project, 'C--Users-user');
+    assert.equal(matchMemoryStore(stores, 'C:\\Other'), null);
+  });
+});
+
+describe('settings precedence analysis', () => {
+  it('applies managed > local > project > user, merges permission lists', () => {
+    const rows = analyzeSettings([
+      { scope: 'user', exists: true, jsonOk: true, values: { model: 'sonnet', theme: 'dark', permissions: { allow: ['A'], deny: [] } } },
+      { scope: 'project', exists: true, jsonOk: true, values: { model: 'opus', permissions: { allow: ['B'] } } },
+      { scope: 'local', exists: false, jsonOk: false, values: null },
+      { scope: 'managed', exists: false, jsonOk: false, values: null },
+    ]);
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+    assert.equal(byKey.model.effective, 'opus');
+    assert.equal(byKey.model.effectiveFrom, 'project');
+    assert.equal(byKey.model.conflict, true);
+    assert.equal(byKey.theme.effective, 'dark');
+    assert.deepEqual(byKey['permissions.allow'].effective, ['A', 'B']);
+    assert.ok(byKey['permissions.allow'].effectiveFrom.includes('병합'));
+  });
+  it('whole-value keys take highest without merge', () => {
+    const rows = analyzeSettings([
+      { scope: 'user', exists: true, jsonOk: true, values: { fallbackModel: 'm1' } },
+      { scope: 'project', exists: true, jsonOk: true, values: { fallbackModel: 'm2' } },
+    ]);
+    const row = rows.find((r) => r.key === 'fallbackModel')!;
+    assert.equal(row.effective, 'm2');
+    assert.equal(row.conflict, false);
   });
 });

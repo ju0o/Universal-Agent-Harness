@@ -9,6 +9,7 @@
 import { existsSync, statSync, readFileSync, writeFileSync, copyFileSync, readdirSync, mkdirSync, renameSync, unlinkSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { stripJsonComments } from '../src/ui-utils.js';
 
 const DENIED_BASES = new Set(['.credentials.json', 'auth.json', '.claude.json']);
 const EDITABLE_JSON = new Set(['settings.json']);
@@ -37,6 +38,7 @@ export function readManaged(path: string): { text: string; hash: string; size: n
 function validateForSave(path: string, text: string): void {
   const base = basename(path);
   if (EDITABLE_JSON.has(base)) JSON.parse(text); // throws on malformed
+  else if (/\.jsonc$/i.test(base)) JSON.parse(stripJsonComments(text)); // comments allowed, structure must parse
 }
 
 export function createManaged(path: string, text: string): { hash: string; backup: null } {
