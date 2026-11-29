@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0e0e11;
+  color: #e8e8ea;
+  font-family: -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+}
+.app { max-width: 440px; min-width: 390px; margin: 0 auto; padding: 16px 14px 24px; }
+.header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.header h1 { font-size: 15px; margin: 0; font-weight: 650; }
+.back { background: #1c1c21; color: #e8e8ea; border: 1px solid #2c2c33; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+.card { background: #16161a; border: 1px solid #26262c; border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
+.card:hover { border-color: #3d3d47; }
+.card.disabled { opacity: 0.55; cursor: default; }
+.card .title { font-weight: 600; margin-bottom: 2px; }
+.card .sub { color: #9a9aa3; font-size: 12px; }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #222228; }
+.row:last-child { border-bottom: none; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #23232a; color: #c9c9d1; white-space: nowrap; }
+.badge.ok { background: #12351f; color: #7ddba0; }
+.badge.warn { background: #3a2b10; color: #e8b45a; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tab { flex: 1; text-align: center; padding: 7px 0; border-radius: 8px; background: #16161a; border: 1px solid #26262c; cursor: pointer; font-size: 12px; color: #b9b9c2; }
+.tab.active { background: #23232c; color: #fff; border-color: #3d3d47; }
+.path { font-family: Consolas, monospace; font-size: 11px; color: #9a9aa3; word-break: break-all; }
+.detail { background: #16161a; border: 1px solid #26262c; border-radius: 10px; padding: 12px; }
+.input { width: 100%; background: #101014; border: 1px solid #2c2c33; color: #e8e8ea; border-radius: 8px; padding: 8px; font-size: 12px; }
+.btn { background: #2b6cb0; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 12px; margin-top: 8px; }
+.note { color: #9a9aa3; font-size: 12px; margin-top: 10px; }
+.error { color: #e88; font-size: 12px; margin-top: 8px; }
