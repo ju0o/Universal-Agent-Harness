@@ -6,7 +6,10 @@ export interface FileStatus {
   error?: string;
 }
 
-export { statusText, lineDiff, redactSecrets, type DiffLine } from './ui-utils.js';
+export {
+  statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, mdSections,
+  FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard,
+} from './ui-utils.js';
 export interface ScannedFile {
   key: string;
   path: string;

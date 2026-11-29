@@ -9,23 +9,27 @@ export interface EditPolicy {
 }
 
 interface ScanLike {
-  files: { kind: string; path: string }[];
-  projects: { files: { kind: string; path: string }[] }[];
+  files: { kind: string; path: string; children?: ScanLike['files'] }[];
+  projects: { files: { kind: string; path: string; children?: ScanLike['files'] }[] }[];
 }
 
-const EDITABLE_KINDS = new Set(['settings', 'memory']);
+// Editable kinds are still limited to discovered paths only (checkEdit).
+// files.ts additionally requires real files and blocks auth/sensitive names.
+const EDITABLE_KINDS = new Set(['settings', 'memory', 'skills', 'agents']);
 
 export function buildPolicy(scan: ScanLike): EditPolicy {
   const files = new Set<string>();
   const dirs = new Set<string>();
-  const consider = (kind: string, path: string) => {
-    if (!EDITABLE_KINDS.has(kind)) return;
-    const p = resolve(path);
-    files.add(p);
-    dirs.add(dirname(p));
+  const consider = (kind: string, path: string, children?: ScanLike['files']) => {
+    if (EDITABLE_KINDS.has(kind)) {
+      const p = resolve(path);
+      files.add(p);
+      dirs.add(dirname(p));
+    }
+    for (const c of children ?? []) consider(c.kind, c.path, c.children);
   };
-  for (const f of scan.files) consider(f.kind, f.path);
-  for (const p of scan.projects ?? []) for (const f of p.files ?? []) consider(f.kind, f.path);
+  for (const f of scan.files) consider(f.kind, f.path, f.children);
+  for (const p of scan.projects ?? []) for (const f of p.files ?? []) consider(f.kind, f.path, f.children);
   return { files, dirs };
 }
 

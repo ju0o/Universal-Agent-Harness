@@ -49,9 +49,21 @@ async function text(win: BrowserWindow, testid: string): Promise<string> {
   return win.webContents.executeJavaScript(`${byId(testid)}.innerText`);
 }
 
-/** Read-only tour on the real environment: select → home → detail → projects → roles → diag. */
+/** Read-only tour on the real environment: select → function cards → item detail. */
 export async function shotTour(outDir: string) {
   const win = await boot();
+  try {
+    await tourSteps(win, outDir);
+  } catch (e) {
+    await shot(win, outDir, 't99-error').catch(() => {});
+    const ctx = await win.webContents.executeJavaScript(`({ hasItemDetail: !!document.querySelector('[data-testid="item-detail"]'), hasDetailMsg: !!document.querySelector('[data-testid="detail-msg"]'), msg: (document.querySelector('[data-testid="detail-msg"]')||{}).innerText || null, bodyLen: document.body.innerHTML.length })`).catch((er) => ({ dumpFailed: String(er).slice(0, 200) }));
+    console.log(JSON.stringify({ shots: 'failed', error: String(e).slice(0, 300), ctx }));
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+async function tourSteps(win: BrowserWindow, outDir: string) {
   const steps: string[] = [];
   await waitFor(win, 'ai-claude');
   await shot(win, outDir, '01-select');
@@ -60,25 +72,31 @@ export async function shotTour(outDir: string) {
   await waitFor(win, 'cli-status');
   await shot(win, outDir, '02-home');
   steps.push('home');
-  await click(win, 'file-user-claude-md');
-  await waitFor(win, 'detail-content');
-  await shot(win, outDir, '03-detail');
-  steps.push('detail');
+  await click(win, 'btn-user-funcs');
+  await waitFor(win, 'func-memory');
+  await shot(win, outDir, '03-funcs');
+  steps.push('funcs');
+  await click(win, 'func-skills');
+  await waitFor(win, 'funcitem-sk-0', 20000);
+  await shot(win, outDir, '04-skills');
+  steps.push('skills');
+  await click(win, 'funcitem-sk-0');
+  await waitFor(win, 'skill-method', 20000);
+  await shot(win, outDir, '05-skill-detail');
+  steps.push('skill-detail');
   await click(win, 'btn-back');
-  await click(win, 'tab-projects');
-  await new Promise((r) => setTimeout(r, 800));
-  await shot(win, outDir, '04-projects');
-  steps.push('projects');
-  await click(win, 'tab-roles');
-  await new Promise((r) => setTimeout(r, 800));
-  await shot(win, outDir, '05-roles');
-  steps.push('roles');
+  await click(win, 'btn-back');
+  await click(win, 'func-hooks');
+  await new Promise((r) => setTimeout(r, 2000));
+  await shot(win, outDir, '06-hooks');
+  steps.push('hooks');
+  await click(win, 'btn-back');
+  await click(win, 'btn-back');
   await click(win, 'tab-diag');
   await new Promise((r) => setTimeout(r, 800));
-  await shot(win, outDir, '06-diag');
+  await shot(win, outDir, '07-diag');
   steps.push('diag');
   console.log(JSON.stringify({ shots: 'ok', steps }));
-  process.exit(0);
 }
 
 export interface UiTestReport {
@@ -117,7 +135,12 @@ export async function uiTest(projectDir: string, outDir: string): Promise<UiTest
     await shot(win, outDir, 't02-project-added');
     step('project-added', true);
 
-    await click(win, 'file-project-settings');
+    await click(win, `project-${projectDir}`);
+    await waitFor(win, 'func-settings', 20000);
+    await shot(win, outDir, 't02b-funcs');
+    await click(win, 'func-settings');
+    await waitFor(win, 'funcitem-raw', 20000);
+    await click(win, 'funcitem-raw');
     await waitFor(win, 'detail-content');
     const shown = await text(win, 'detail-content');
     if (!shown.includes('"model"')) throw new Error('detail content missing fixture key');
@@ -147,9 +170,13 @@ export async function uiTest(projectDir: string, outDir: string): Promise<UiTest
     await shot(win, outDir, 't05-saved');
     step('save-and-disk-match', true);
 
-    // Reopen proves persistence through a fresh read.
+    // Reopen proves persistence through a fresh read (back to list, reopen file).
     await click(win, 'btn-back');
-    await click(win, 'file-project-settings');
+    await click(win, 'btn-back');
+    await waitFor(win, 'func-settings', 20000);
+    await click(win, 'func-settings');
+    await waitFor(win, 'funcitem-raw', 20000);
+    await click(win, 'funcitem-raw');
     await waitFor(win, 'detail-content');
     const reopened = await text(win, 'detail-content');
     if (!reopened.includes('uahEdited')) throw new Error('reopened content missing edit');

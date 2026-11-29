@@ -35,4 +35,13 @@ describe('buildPolicy', () => {
     assert.equal(checkCreate('C:\\U\\.claude\\NEW.md', p).ok, true);
     assert.equal(checkCreate('C:\\U\\evil.md', p).ok, false);
   });
+  it('includes discovered children paths', () => {
+    const withKids = {
+      files: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills', children: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills\\a\\SKILL.md' }] }],
+      projects: [],
+    };
+    const p = buildPolicy(withKids);
+    assert.equal(checkEdit('C:\\U\\.claude\\skills\\a\\SKILL.md', p).ok, true);
+    assert.equal(checkEdit('C:\\U\\.claude\\skills\\b\\SKILL.md', p).ok, false);
+  });
 });

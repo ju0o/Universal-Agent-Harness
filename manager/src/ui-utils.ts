@@ -53,3 +53,107 @@ export function redactSecrets(value: unknown): unknown {
   }
   return value;
 }
+
+/** Masks token-like fragments inside free text (hook commands etc.). */
+export function maskSecretsInText(s: string): string {
+  return String(s)
+    .replace(/[A-Za-z0-9-_]{20,}/g, (m) => (/^(sk-|ghp_|xox[bpas]-|ya29\.|glpat-|TOKEN)/i.test(m) || /token|secret|key|bearer|password/i.test(m) ? m.slice(0, 4) + '***' : m))
+    .replace(/((?:token|secret|password|passwd|api[_-]?key|bearer)[\s"':=]+)([^\s"',}]+)/gi, '$1***');
+}
+
+/** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
+export function parseSkillMd(text: string): { name?: string; description?: string; method?: string } {
+  const out: { name?: string; description?: string; method?: string } = {};
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (m) {
+    for (const line of m[1].split(/\r?\n/)) {
+      const kv = line.match(/^(name|description)\s*:\s*(.+)$/);
+      if (kv) out[kv[1] as 'name' | 'description'] = kv[2].trim().slice(0, 300);
+    }
+  }
+  const body = (m ? text.slice(m[0].length) : text).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  if (body.length) out.method = body.slice(0, 3).join(' ').slice(0, 300);
+  return out;
+}
+
+/** Split markdown into heading sections (title + excerpt). For memory browsing. */
+export function mdSections(text: string, cap = 20): { title: string; excerpt: string; line: number }[] {
+  const lines = text.split(/\r?\n/);
+  const out: { title: string; excerpt: string; line: number }[] = [];
+  let cur: { title: string; start: number } | null = null;
+  const push = (end: number) => {
+    if (!cur) return;
+    const body = lines.slice(cur.start + 1, end).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    out.push({ title: cur.title, excerpt: body.slice(0, 3).join(' ').slice(0, 300), line: cur.start + 1 });
+  };
+  lines.forEach((l, i) => {
+    const h = l.match(/^#{1,3}\s+(.+)$/);
+    if (h) {
+      if (cur) push(i);
+      if (out.length >= cap) { cur = null; return; }
+      cur = { title: h[1].trim().slice(0, 160), start: i };
+    }
+  });
+  if (cur) push(lines.length);
+  if (!out.length) {
+    const body = lines.map((l) => l.trim()).filter(Boolean);
+    if (body.length) out.push({ title: '(제목 없음)', excerpt: body.slice(0, 3).join(' ').slice(0, 300), line: 1 });
+  }
+  return out;
+}
+
+export type FuncId = 'context' | 'memory' | 'skills' | 'hooks' | 'roles' | 'rules' | 'tools' | 'settings';
+
+export interface FuncItem {
+  id: string;
+  title: string;
+  sub: string;
+  scope: string;
+  /** kind for icons/routing */
+  kind: 'file' | 'section' | 'hook' | 'rule' | 'tool' | 'setting' | 'memory' | 'skill' | 'role';
+  /** source file for detail/edit */
+  path: string;
+  /** settings section key, when kind is section-ish */
+  section?: string;
+  /** memory section line, when kind is memory */
+  line?: number;
+  payload?: unknown;
+}
+
+export interface FuncCard {
+  id: FuncId;
+  icon: string;
+  title: string;
+  desc: string;
+  /** null = 섹션은 있으나 항목 수는 목록에서 확인 */
+  count: number | null;
+  emptyNote: string;
+}
+
+export const FUNC_CARDS: { id: FuncId; icon: string; title: string; desc: string }[] = [
+  { id: 'context', icon: '📚', title: 'Context', desc: 'AI가 알고 있는 정보' },
+  { id: 'memory', icon: '🧠', title: 'Memory', desc: '기억과 경험' },
+  { id: 'skills', icon: '🛠️', title: 'Skills', desc: '전문 업무 능력' },
+  { id: 'hooks', icon: '⚡', title: 'Hooks', desc: '자동으로 하는 일' },
+  { id: 'roles', icon: '🎭', title: 'Roles', desc: '역할별 업무 방식' },
+  { id: 'rules', icon: '📏', title: 'Rules', desc: '지켜야 하는 원칙' },
+  { id: 'tools', icon: '🔌', title: 'Tools', desc: '연결된 외부 도구' },
+  { id: 'settings', icon: '⚙️', title: 'Settings', desc: '기본 환경 설정' },
+];
+
+export const SETTING_HELP: Record<string, string> = {
+  model: 'AI 모델 — 어떤 AI가 일하는지 정합니다.',
+  permissions: '도구 권한 — AI가 쓸 수 있는 도구와 금지된 일을 정합니다.',
+  hooks: '자동 실행 — 특정 상황에서 AI가 자동으로 실행하는 명령입니다.',
+  mcpServers: '외부 도구 연결 — AI가 쓸 수 있는 외부 프로그램 목록입니다.',
+  statusLine: '상태 표시줄 — 화면 아래에 보이는 한 줄 정보입니다.',
+  enabledPlugins: '켜진 플러그인 — 추가로 켠 기능 모음입니다.',
+  spinnerTips: '대기 문구 — AI가 일하는 동안 보이는 안내 문구입니다.',
+  autoUpdates: '자동 업데이트 — 새 버전 확인 방식입니다.',
+  verbose: '자세한 출력 — 실행 과정을 얼마나 자세히 보여줄지 정합니다.',
+  theme: '화면 테마 — 밝게/어둡게 보이기 설정입니다.',
+};
+
+export function settingHelp(key: string): string {
+  return SETTING_HELP[key] ?? '고급 설정 — 바꾸기 전에 원본 보기로 확인하세요.';
+}

@@ -22,6 +22,10 @@ export interface ScannedFile {
   children?: ScannedFile[];
   /** For settings-section children: top-level key inside the parent JSON file. */
   section?: string;
+  /** Short human-readable summary (skill description, agent first line). Never secrets. */
+  summary?: string;
+  /** Memory sections parsed from markdown headings (title + excerpt + line). */
+  sections?: { title: string; excerpt: string; line: number }[];
 }
 
 export interface ProjectScan {
@@ -93,8 +97,21 @@ function listDir(path: string): string[] | null {
   }
 }
 
-function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null; worktrees: string[] } {
-  const run = (args: string[]) => {
+/** SKILL.md frontmatter (name/description) + first body lines. Never executes. */
+import { parseSkillMd, mdSections } from '../src/ui-utils.js';
+export { parseSkillMd, mdSections };
+
+function readTextCapped(path: string, max = 65536): string | null {
+  try {
+    const st = statSync(path);
+    if (!st.isFile() || st.size > max) return null;
+    return readFileSync(path, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null; worktrees: string[] } {  const run = (args: string[]) => {
     try {
       const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 10000, windowsHide: true });
       return r.status === 0 ? r.stdout.trim() : null;
@@ -115,6 +132,12 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
   const add = (key: string, path: string, scope: ScannedFile['scope'], kind: ScannedFile['kind'], status: FileStatus, note?: string) =>
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
 
+  const attachMemorySections = (entry: ScannedFile): void => {
+    if (entry.status.exists !== true || !entry.status.readable) return;
+    const t = readTextCapped(entry.path);
+    if (t) entry.sections = mdSections(t);
+  };
+
   // User-level known files. Credentials/config-sensitive: existence only.
   // Settings, agents, skills are explored down to actually supported items.
   const settingsPath = join(claudeDir, 'settings.json');
@@ -133,20 +156,62 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     } catch { /* keep parent status only */ }
   }
   add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'memory', statFile(join(claudeDir, 'CLAUDE.md')), '공식 사용자 메모리 진입점.');
+  attachMemorySections(files[files.length - 1]);
   add('credentials', join(claudeDir, '.credentials.json'), 'user', 'auth', existsSync(join(claudeDir, '.credentials.json')) ? { exists: true, size: 0, readable: false, error: 'auth-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
   add('main-config', join(home, '.claude.json'), 'user', 'config-sensitive', existsSync(join(home, '.claude.json')) ? { exists: true, size: 0, readable: false, error: 'sensitive-not-read' } : { exists: false }, '존재 여부만 확인. 내용은 읽지 않는다.');
-  const listChildren = (dir: string, kind: ScannedFile['kind'], entries: string[] | null): ScannedFile[] | undefined => {
+  const listChildren = (dir: string, kind: ScannedFile['kind'], scope: ScannedFile['scope'], entries: string[] | null): ScannedFile[] | undefined => {
     if (!entries) return undefined;
-    return entries.slice(0, 100).map((name) => ({
-      key: name, path: join(dir, name), scope: 'user', kind, status: statFile(join(dir, name)), note: '발견된 실제 항목.',
-    }));
+    return entries.slice(0, 100).map((name) => {
+      const p = join(dir, name);
+      const st = statFile(p);
+      let summary: string | undefined;
+      if (st.exists === true && st.readable && kind === 'skills' && name.toLowerCase().endsWith('.md')) {
+        const t = readTextCapped(p);
+        if (t) {
+          const parsed = parseSkillMd(t);
+          if (parsed.description || parsed.name) summary = [parsed.name, parsed.description].filter(Boolean).join(' — ');
+        }
+      }
+      if (st.exists === true && st.readable && kind === 'agents') {
+        const t = readTextCapped(p);
+        if (t) {
+          const first = t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))[0];
+          if (first) summary = first.slice(0, 200);
+        }
+      }
+      return { key: name, path: p, scope, kind, status: st, note: '발견된 실제 항목.', ...(summary ? { summary } : {}) };
+    });
+  };
+  const expandSkills = (dir: string, scope: ScannedFile['scope'], entries: string[] | null): ScannedFile[] | undefined => {
+    const kids = listChildren(dir, 'skills', scope, entries);
+    if (!kids) return undefined;
+    const out: ScannedFile[] = [];
+    for (const k of kids) {
+      if (k.status.exists === true && !k.status.readable && k.status.error === 'not-a-file') {
+        // Skill packs are directories; the contract is SKILL.md inside.
+        const inner = join(k.path, 'SKILL.md');
+        const st = statFile(inner);
+        if (st.exists === true && st.readable) {
+          const t = readTextCapped(inner);
+          const parsed = t ? parseSkillMd(t) : {};
+          out.push({
+            key: k.key, path: inner, scope, kind: 'skills', status: st,
+            note: '발견된 실제 항목.',
+            ...(parsed.description || parsed.name ? { summary: [parsed.name, parsed.description].filter(Boolean).join(' — ') } : {}),
+          });
+          continue;
+        }
+      }
+      out.push(k);
+    }
+    return out;
   };
   const agents = listDir(join(claudeDir, 'agents'));
   add('agents-dir', join(claudeDir, 'agents'), 'user', 'agents', agents ? { exists: true, size: agents.length, readable: true } : { exists: false }, agents ? `${agents.length}개 항목` : '없으면 빈 상태.');
-  if (agents) files[files.length - 1].children = listChildren(join(claudeDir, 'agents'), 'agents', agents);
+  if (agents) files[files.length - 1].children = listChildren(join(claudeDir, 'agents'), 'agents', 'user', agents);
   const skills = listDir(join(claudeDir, 'skills'));
   add('skills-dir', join(claudeDir, 'skills'), 'user', 'skills', skills ? { exists: true, size: skills.length, readable: true } : { exists: false }, skills ? `${skills.length}개 항목` : '없으면 빈 상태.');
-  if (skills) files[files.length - 1].children = listChildren(join(claudeDir, 'skills'), 'skills', skills);
+  if (skills) files[files.length - 1].children = expandSkills(join(claudeDir, 'skills'), 'user', skills);
   const projectsDir = listDir(join(claudeDir, 'projects'));
   add('projects-dir', join(claudeDir, 'projects'), 'user', 'dir', projectsDir ? { exists: true, size: projectsDir.length, readable: true } : { exists: false }, projectsDir ? `${projectsDir.length}개 항목` : '없으면 빈 상태.');
 
@@ -156,8 +221,31 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     const g = gitInfo(dir);
     const pf: ScannedFile[] = [];
     pf.push({ key: 'project-claude-md', path: join(dir, 'CLAUDE.md'), scope: 'project', kind: 'memory', status: statFile(join(dir, 'CLAUDE.md')), note: '공식 프로젝트 메모리 진입점.' });
+    attachMemorySections(pf[pf.length - 1]);
     pf.push({ key: 'project-claude-dir', path: join(dir, '.claude', 'CLAUDE.md'), scope: 'project', kind: 'memory', status: statFile(join(dir, '.claude', 'CLAUDE.md')), note: '공식 프로젝트 디렉터리 진입점.' });
+    attachMemorySections(pf[pf.length - 1]);
     pf.push({ key: 'project-settings', path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.json'), { parseJson: true }), note: '공식 프로젝트 설정.' });
+    {
+      const st = pf[pf.length - 1].status;
+      if (st.exists === true && st.readable && st.parse === 'json-ok') {
+        try {
+          const obj = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8'));
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+            pf[pf.length - 1].children = Object.keys(obj).slice(0, 50).map((k) => ({
+              key: `settings:${k}`, path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings',
+              status: { exists: true, size: 0, readable: true } as FileStatus,
+              note: '설정 섹션 값은 상세에서 확인합니다 (비밀값 마스킹).', section: k,
+            }));
+          }
+        } catch { /* keep parent status only */ }
+      }
+    }
+    const projSkills = listDir(join(dir, '.claude', 'skills'));
+    pf.push({ key: 'project-skills', path: join(dir, '.claude', 'skills'), scope: 'project', kind: 'skills', status: projSkills ? { exists: true, size: projSkills.length, readable: true } : { exists: false }, note: projSkills ? `${projSkills.length}개 항목` : '없으면 빈 상태.' });
+    if (projSkills) pf[pf.length - 1].children = expandSkills(join(dir, '.claude', 'skills'), 'project', projSkills);
+    const projAgents = listDir(join(dir, '.claude', 'agents'));
+    pf.push({ key: 'project-agents', path: join(dir, '.claude', 'agents'), scope: 'project', kind: 'agents', status: projAgents ? { exists: true, size: projAgents.length, readable: true } : { exists: false }, note: projAgents ? `${projAgents.length}개 항목` : '없으면 빈 상태.' });
+    if (projAgents) pf[pf.length - 1].children = listChildren(join(dir, '.claude', 'agents'), 'agents', 'project', projAgents);
     return { input, exists: true, ...g, files: pf };
   });
 

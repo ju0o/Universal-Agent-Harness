@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { scanClaude } from './scan.js';
+import { scanClaude, parseSkillMd, mdSections } from './scan.js';
 
 let emptyHome = '';
 let fullHome = '';
@@ -118,5 +118,60 @@ describe('real environment (read-only, no writes, no model calls)', () => {
     const r = scanClaude(join(tmpdir(), 'hm-nope-xyz-123'));
     for (const f of r.files) assert.equal(f.status.exists, false, f.key);
     assert.equal(r.projects.length, 0);
+  });
+});
+
+describe('project skills and agents', () => {  it('discovers project .claude/skills and agents with summaries', () => {
+    const proj = mkdtempSync(join(tmpdir(), 'hm-proj-'));
+    mkdirSync(join(proj, '.claude', 'skills'), { recursive: true });
+    mkdirSync(join(proj, '.claude', 'agents'), { recursive: true });
+    writeFileSync(join(proj, '.claude', 'skills', 'SKILL.md'), '---\nname: pskill\ndescription: 프로젝트 스킬\n---\n방법');
+    writeFileSync(join(proj, '.claude', 'agents', 'worker.md'), '# 일꾼\n일한다');
+    const r = scanClaude(emptyHome, [proj]);
+    const pf = r.projects[0].files;
+    const byKey = Object.fromEntries(pf.map((f) => [f.key, f]));
+    assert.ok((byKey['project-skills'].children ?? []).some((c) => c.key === 'SKILL.md' && (c.summary ?? '').includes('프로젝트 스킬')));
+    assert.ok((byKey['project-agents'].children ?? []).some((c) => c.key === 'worker.md' && (c.summary ?? '').includes('일한다')));
+    rmSync(proj, { recursive: true, force: true });
+  });
+  it('expands skill-pack directories to their SKILL.md', () => {
+    const pack = join(fullHome, '.claude', 'skills', 'my-pack');
+    mkdirSync(pack, { recursive: true });
+    writeFileSync(join(pack, 'SKILL.md'), '---\nname: pack\ndescription: 팩 설명\n---\n방법');
+    const r = scanClaude(fullHome);
+    const byKey = Object.fromEntries(r.files.map((f) => [f.key, f]));
+    const kids = byKey['skills-dir'].children ?? [];
+    const found = kids.find((c) => c.key === 'my-pack');
+    assert.ok(found, `skill pack child missing: ${kids.map((c) => c.key).join(',')}`);
+    assert.ok(found.path.endsWith('SKILL.md'));
+    assert.ok((found.summary ?? '').includes('팩 설명'));
+  });
+});
+
+describe('skill frontmatter and memory sections', () => {  it('parses SKILL.md name/description without executing', () => {
+    const p = parseSkillMd('---\nname: review\ndescription: 코드 리뷰를 한다\n---\n\n방법 설명이다\n두 번째 줄');
+    assert.equal(p.name, 'review');
+    assert.equal(p.description, '코드 리뷰를 한다');
+    assert.ok(p.method && p.method.includes('방법 설명이다'));
+  });
+  it('splits markdown into titled sections', () => {
+    const secs = mdSections('# 기억\n\n첫 내용이다\n\n## 두 번째\n\n둘 내용');
+    assert.equal(secs.length, 2);
+    assert.equal(secs[0].title, '기억');
+    assert.ok(secs[0].excerpt.includes('첫 내용이다'));
+    assert.equal(secs[1].line, 5);
+  });
+  it('attaches sections to memory files and summaries to skills', () => {
+    writeFileSync(join(fullHome, '.claude', 'CLAUDE.md'), '# 내 기억\n\n기억 내용\n');
+    const r = scanClaude(fullHome);
+    const byKey = Object.fromEntries(r.files.map((f) => [f.key, f]));
+    const mem = byKey['user-claude-md'];
+    assert.ok(mem.sections && mem.sections[0].title === '내 기억');
+    const skill = (byKey['skills-dir'].children ?? []).find((c) => c.key === 's1.md');
+    assert.ok(skill && skill.summary === undefined);
+    writeFileSync(join(fullHome, '.claude', 'skills', 's2.md'), '---\nname: s2\ndescription: 설명이다\n---\n본문');
+    const r2 = scanClaude(fullHome);
+    const s2 = ((Object.fromEntries(r2.files.map((f) => [f.key, f]))['skills-dir'].children ?? []).find((c) => c.key === 's2.md'));
+    assert.ok(s2 && s2.summary && s2.summary.includes('설명이다'));
   });
 });
