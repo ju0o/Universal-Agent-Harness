@@ -1,5 +1,8 @@
 # 구조와 데이터 흐름
 
+> **2026-11-29 제품 피벗 — Harness Manager (신규 정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·관리하는 Native-first 로컬 도구로 전환한다. [신규 제품 정의](HARNESS_MANAGER_PRD.md) · [신규 WBS](HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 아래 내용은 이전 제품 방향 및 기존 구현 기록으로 보존한다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration에 보존한다. 첫 작업 #28. 이번 변경은 문서/계획 전환이며 코드 구현이나 병합·배포를 뜻하지 않는다.
+
+
 > **기존 구현/검증 단계의 문서.** 2026-11-28 이후 신규 제품 방향은 [제품 정의](PRODUCT_DEFINITION.md)와 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)이 기준이다. 아래 기존 범위·기술 계약·검증 부채를 보존하며 #19에서 재사용 여부를 분류한다. 신규 설계의 완료 상태로 해석하지 않는다.
 
 

@@ -1,5 +1,8 @@
 # Universal Agent Harness — 독립 검토 단계
 
+> **2026-11-29 제품 피벗 — Harness Manager (신규 정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·관리하는 Native-first 로컬 도구로 전환한다. [신규 제품 정의](docs/HARNESS_MANAGER_PRD.md) · [신규 WBS](docs/HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 아래 내용은 이전 제품 방향 및 기존 구현 기록으로 보존한다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration에 보존한다. 첫 작업 #28. 이번 변경은 문서/계획 전환이며 코드 구현이나 병합·배포를 뜻하지 않는다.
+
+
 > **2026-11-28 제품 방향:** 새 작업은 [제품 정의](docs/PRODUCT_DEFINITION.md)와 [#18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)을 먼저 확인한다. #19가 첫 설계/코드 분류 작업이다. Passive Harness와 Active Orchestration의 독립 설치 및 선택 호출을 기준으로 한다. 아래 기존 정책과 증거는 보존하며, 과거 설치·실행 승인을 신규 작업 승인으로 확대하지 않는다. 이번 문서 정리는 구현/병합/배포 승인이 아니다.
 
 
