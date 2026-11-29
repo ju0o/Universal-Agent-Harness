@@ -1,0 +1,5 @@
+{
+  "repoSha": "555ee0f50ef3699439ac96d1a0f3197f9b739dd7",
+  "builtAt": "2026-11-29T08:39:30.292Z",
+  "source": "runtime/*.ts + windows/UahJob via npm run build"
+}

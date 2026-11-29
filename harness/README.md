@@ -49,7 +49,7 @@ sh harness/uninstall.sh
 
 ```sh
 node harness/verify.mjs
-node harness/scripts/search-memory.mjs --query "relay" --top 3
+node harness/tools/search-memory.mjs --query "relay" --top 3
 ```
 
 실제 초기 로딩 증거는 설치 대상 HOME에서 해당 CLI를 실행해 bootstrap이 읽혔는지 확인한다.

@@ -21,22 +21,26 @@ try {
 const bootstrap = existsSync(join(root, 'bootstrap.md')) ? readFileSync(join(root, 'bootstrap.md'), 'utf8') : '';
 ok('bootstrap under 4KB', Buffer.byteLength(bootstrap) <= 4096, `${Buffer.byteLength(bootstrap)} bytes`);
 
-// Optional installed-home check: UAH_TARGET_HOME points at a HOME-style dir.
-// Every @-import line must reference an existing bootstrap; stale paths fail.
-const targetHome = process.env.UAH_TARGET_HOME;
-if (targetHome) {
-  const sep = process.platform === 'win32' ? '\\' : '/';
-  const entries = [
-    `.claude${sep}CLAUDE.md`,
-    `.codex${sep}AGENTS.md`,
-    `.config${sep}opencode${sep}AGENTS.md`,
-  ];
-  for (const entry of entries) {
-    const file = join(targetHome, entry);
-    if (!existsSync(file)) { ok(`installed ${entry} present`, true, 'absent (not installed here)'); continue; }
-    const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('@'));
-    const stale = lines.filter((l) => !existsSync(l.slice(1).trim()));
-    ok(`installed ${entry} imports resolve`, stale.length === 0, stale.length ? `stale: ${stale.join(', ')}` : `${lines.length} import(s)`);
+// Optional project-install check: UAH_PROJECT_DIR points at an installed project.
+// Relative import + same-dir bundle + version match are required.
+const projectDir = process.env.UAH_PROJECT_DIR;
+if (projectDir) {
+  const uah = join(projectDir, '.uah');
+  for (const entry of ['AGENTS.md', 'CLAUDE.md']) {
+    const file = join(projectDir, entry);
+    if (!existsSync(file)) { ok(`project ${entry} present`, true, 'absent (entry not installed)'); continue; }
+    const has = readFileSync(file, 'utf8').split(/\r?\n/).some((l) => l.trim() === '@.uah/bootstrap.md');
+    ok(`project ${entry} references .uah bundle`, has);
+  }
+  for (const p of ['bootstrap.md', 'tools/search-memory.mjs', 'memory/_index.json', 'memory/README.md', 'version.json', 'install.json']) {
+    ok(`project .uah/${p} present`, existsSync(join(uah, p)));
+  }
+  try {
+    const srcVer = (readFileSync(join(root, 'bootstrap.md'), 'utf8').match(/^UAH-BOOTSTRAP-VERSION:\s*(.+)$/m) || [])[1]?.trim();
+    const instVer = (readFileSync(join(uah, 'bootstrap.md'), 'utf8').match(/^UAH-BOOTSTRAP-VERSION:\s*(.+)$/m) || [])[1]?.trim();
+    ok('project bundle version matches source', srcVer === instVer, `source=${srcVer} installed=${instVer}`);
+  } catch (e) {
+    ok('project bundle version matches source', false, String(e));
   }
 }
 

@@ -37,9 +37,10 @@ Project+Role 중심으로 기록 범위를 정한다. 강제 SQLite·영구 Agen
 ## 검색
 
 ```sh
-node harness/scripts/search-memory.mjs --query "relay ack" --top 3
-node harness/scripts/search-memory.mjs --query "relay" --project proj --verified-only
+node .uah/tools/search-memory.mjs --query "relay ack" --top 3
+node .uah/tools/search-memory.mjs --query "relay" --project proj --verified-only
 ```
+(저장소 루트에서는 `harness/`가 번들 위치다.)
 
 매번 요약 모델을 호출하지 않는다. 키워드 일치 + verified 우선의 단순 검색이다.
 새 세션 재사용 검증은: 새 디렉터리에서 검색 → 상위 기록 읽기 → 실제 작업에 적용 → 결과를 새 기록으로 남기기 순서로 증명한다.
