@@ -172,7 +172,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
           id: `mem-${out.length}`, title: title || '제목 없는 기억',
           sub: `${label}${excerpt ? ` · ${excerpt}` : ''}`,
           scope: 'user', kind: 'memory' as const, path, line: indexed.get(file)?.line,
-          payload: { project: s.project, projectLabel: label, searchText },
+          payload: { project: s.project, projectGroup: project ? s.project : 'unknown', projectLabel: label, searchText },
         });
       }
     }
@@ -1046,7 +1046,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       {items && items.length > 0 && <input className="input" aria-label="목록 검색" data-testid="item-search" placeholder={`${card.title} 검색`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />}
       {func === 'memory' && items && items.length > 0 && <select className="input" aria-label="프로젝트 기억 필터" data-testid="memory-project-filter" value={memoryProjectFilter} onChange={(e) => setMemoryProjectFilter(e.target.value)} style={{ marginTop: 7 }}>
         <option value="all">모든 프로젝트</option>
-        {[...new Map(items.map((it) => { const p = (it.payload ?? {}) as Record<string, unknown>; return [String(p.project ?? ''), String(p.projectLabel ?? '프로젝트 확인 안 됨')] as const; })).entries()].map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        {[...new Map(items.map((it) => { const p = (it.payload ?? {}) as Record<string, unknown>; return [String(p.projectGroup ?? p.project ?? ''), String(p.projectLabel ?? '프로젝트 확인 안 됨')] as const; })).entries()].map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>}
       {items === null && !msg && <div className="note">읽는 중…</div>}
       {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
@@ -1101,7 +1101,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
       </div>}
       {msg && <div className="note" data-testid="create-item-msg">{msg}</div>}
-      {(items ?? []).filter((it) => `${it.title} ${it.sub} ${String(((it.payload ?? {}) as Record<string, unknown>).searchText ?? '')}`.toLocaleLowerCase().includes(listSearch.toLocaleLowerCase()) && (func !== 'memory' || memoryProjectFilter === 'all' || String(((it.payload ?? {}) as Record<string, unknown>).project ?? '') === memoryProjectFilter)).map((it, index, visible) => (
+      {(items ?? []).filter((it) => `${it.title} ${it.sub} ${String(((it.payload ?? {}) as Record<string, unknown>).searchText ?? '')}`.toLocaleLowerCase().includes(listSearch.toLocaleLowerCase()) && (func !== 'memory' || memoryProjectFilter === 'all' || String(((it.payload ?? {}) as Record<string, unknown>).projectGroup ?? ((it.payload ?? {}) as Record<string, unknown>).project ?? '') === memoryProjectFilter)).map((it, index, visible) => (
         <Fragment key={it.id}>
         {func === 'hooks' && (index === 0 || (visible[index - 1].payload as Record<string, unknown> | undefined)?.event !== (it.payload as Record<string, unknown> | undefined)?.event) && <div className="section-label">{String((it.payload as Record<string, unknown> | undefined)?.event ?? 'Hook 이벤트')}</div>}
         <button key={it.id} className="item-row" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: func === 'context' ? 'context' : func === 'rules' ? 'rules' : 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>

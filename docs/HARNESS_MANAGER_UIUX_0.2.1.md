@@ -19,7 +19,7 @@ V0.2.0의 2열 기능 대시보드와 공급자 전환 구조는 유지했다. �
 
 - `npm test`: 72/72 통과 (26개 suite, 실패 0).
 - `npm run build`: TypeScript 및 Vite production build 통과. 기존 `ui-utils.ts` 정적/동적 import 혼용 경고는 남아 있다.
-- Windows x64 Portable 패키징 통과: `manager/release/Harness-Manager-0.2.1-portable.exe`, 94,325,764 bytes, SHA-256 `50D2D46BAC3A373BC090A6971E9D499D62E3C239353BEA224E432C0446F09329`.
+- Windows x64 Portable 패키징 통과: `manager/release/Harness-Manager-0.2.1-portable.exe`, 94,322,259 bytes, SHA-256 `7470CC70E65F8309CAEEADCE73D4454056D88DB99F319EBC0A72E8E7A6DDD1F1`.
 - 패키지 `--smoke-gui` 종료 코드 0.
 - 기존 Portable 0.2.0 SHA-256 `26A6B21F4C85DD8D390D83C653FC39CBB4A1B864834FF4FB42CA0F8E285C03DE`, 0.1.0 SHA-256 `0221831850DE823B4546DF62C4DD1840374906132CB69FA9F74028067868ACEB` 확인. 기존 파일은 보존했다.
 
