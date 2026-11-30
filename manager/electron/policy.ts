@@ -73,6 +73,8 @@ export function checkCreate(path: string, policy: EditPolicy): { ok: boolean; re
   }
   if (/^[a-z0-9][a-z0-9_-]{0,63}\.md$/i.test(name)
     && (policy.agentRoots.has(parent) || policy.ruleRoots.has(parent))) return { ok: true };
+  if (/^[a-z0-9][a-z0-9_-]{0,63}\.toml$/i.test(name)
+    && policy.agentRoots.has(parent)) return { ok: true };
   return { ok: false, reason: 'create-outside-config-dir' };
 }
 

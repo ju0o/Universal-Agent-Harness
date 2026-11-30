@@ -54,4 +54,12 @@ describe('buildPolicy', () => {
     assert.equal(checkCreate('C:\\U\\.claude\\skills\\b\\SKILL.md', p).ok, true);
     assert.equal(checkCreate('C:\\U\\.claude\\skills\\nested\\b\\SKILL.md', p).ok, false);
   });
+  it('allows restoring a deleted Codex agent TOML only under a discovered agent root', () => {
+    const p = buildPolicy({
+      files: [{ kind: 'agents', path: 'C:\\U\\.codex\\agents', scope: 'user', status: { exists: true } }],
+      projects: [],
+    });
+    assert.equal(checkCreate('C:\\U\\.codex\\agents\\reviewer.toml', p).ok, true);
+    assert.equal(checkCreate('C:\\U\\.codex\\other\\reviewer.toml', p).ok, false);
+  });
 });
