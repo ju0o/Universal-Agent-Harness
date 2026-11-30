@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import { buildExecutionTargets, parseRegistryKeys, parseRegistryString, registerWslHome, readWslHomeRegistry, unregisterWslHome, validateWslHome, wslTargetId } from './targets.js';
 
 const root = mkdtempSync(join(tmpdir(), 'hm-wsl-target-'));
+after(() => rmSync(root, { recursive: true, force: true }));
 
 describe('Windows and WSL execution targets', () => {
   it('parses only the current user Lxss distro keys and values', () => {
