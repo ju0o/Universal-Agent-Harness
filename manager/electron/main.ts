@@ -256,7 +256,7 @@ if (process.argv.includes('--scan-test')) {
   );
 } else if (process.argv.includes('--uitest')) {
   const i = process.argv.indexOf('--uitest');
-  uiTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'uitest-out')).then(
+  uiTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'uitest-out'), process.argv[i + 3]).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ uitest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );

@@ -330,6 +330,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (screen.name !== 'claude') return;
     let active = true;
     if (provider === 'codex' && !codexHome) return;
     loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId)
@@ -337,7 +338,7 @@ export default function App() {
       .catch((e) => { if (active) setError(String(e).slice(0, 300)); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, projectPaths.join('|'), codexHome, targetId]);
+  }, [screen.name, provider, projectPaths.join('|'), codexHome, targetId]);
   const registerCodexProfile = async () => {
     if (!window.manager) return;
     setProfileBusy(true); setProfileError('');

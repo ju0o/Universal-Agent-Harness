@@ -126,12 +126,13 @@ export interface UiTestReport {
  * save → reopen → restore. Verifies file contents on disk at each stage.
  * Never touches the real HOME.
  */
-export async function uiTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+export async function uiTest(projectDir: string, outDir: string, wslHome?: string): Promise<UiTestReport> {
   const steps: UiTestReport['steps'] = [];
   const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
   const win = await boot();
   const settingsPath = join(projectDir, '.claude', 'settings.json');
   const original = readFileSync(settingsPath, 'utf8');
+  let cleanupTargetId: string | null = null;
   try {
     await waitFor(win, 'ai-claude');
     await shot(win, outDir, 't01-select');
@@ -247,9 +248,62 @@ export async function uiTest(projectDir: string, outDir: string): Promise<UiTest
       if (!switched) throw new Error('Codex profile change did not update the scanned root');
       step('codex-profile-switch-updates-root', true, 'selected profile changed; scan path followed selection');
     }
+
+    if (wslHome) {
+      await click(win, 'btn-back-ai');
+      await waitFor(win, 'execution-target-picker');
+      const match = wslHome.match(/^\\\\wsl\$\\([^\\]+)\\/i);
+      if (!match) throw new Error('wsl-home-must-use-wsl-share-path');
+      const distribution = match[1];
+      const distributions = await win.webContents.executeJavaScript('window.manager.wslDistributions()') as { name: string }[];
+      if (!distributions.some((d) => d.name.toLowerCase() === distribution.toLowerCase())) throw new Error('wsl-test-distro-not-registered');
+      const existingTargets = await win.webContents.executeJavaScript('window.manager.targets()') as { id: string; kind: string; distribution?: string; homePath: string }[];
+      let target = existingTargets.find((t) => t.kind === 'wsl' && t.distribution?.toLowerCase() === distribution.toLowerCase() && t.homePath.toLowerCase() === wslHome.toLowerCase());
+      if (!target) {
+        const expectedHome = wslHome.toLowerCase();
+        await win.webContents.executeJavaScript(`(() => {
+          const select = document.querySelector('[data-testid="wsl-distro-select"]');
+          const input = document.querySelector('[data-testid="wsl-home-input"]');
+          const setSelect = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+          const setInput = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          setSelect.call(select, ${JSON.stringify(distribution)}); select.dispatchEvent(new Event('change', { bubbles: true }));
+          setInput.call(input, ${JSON.stringify(wslHome)}); input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await click(win, 'btn-wsl-connect');
+        const started = Date.now();
+        while (Date.now() - started < 65000) {
+          const connected = await win.webContents.executeJavaScript('window.manager.targets()') as typeof existingTargets;
+          target = connected.find((t) => t.kind === 'wsl' && t.distribution?.toLowerCase() === distribution.toLowerCase() && t.homePath.toLowerCase() === expectedHome);
+          if (target) break;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        if (!target) throw new Error('wsl-home-registration-timeout');
+        cleanupTargetId = target.id;
+      }
+      await win.webContents.executeJavaScript(`(() => {
+        const select = document.querySelector('[data-testid="execution-target-select"]');
+        const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+        setValue.call(select, ${JSON.stringify(target.id)}); select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await click(win, 'ai-claude');
+      await waitFor(win, 'cli-status', 90000);
+      const runtime = await text(win, 'runtime-environment');
+      const cliStatus = await text(win, 'cli-status');
+      if (!runtime.includes('WSL Native') || !cliStatus.includes('실행 확인 안 됨')) throw new Error(`WSL target was not shown honestly: ${runtime}; ${cliStatus}`);
+      step('wsl-native-gui-scan', true, 'WSL Native selected; configuration scan completed; CLI execution not probed');
+    }
   } catch (e) {
     step('error', false, String(e).slice(0, 300));
     if (existsSync(outDir)) await shot(win, outDir, 't99-error').catch(() => {});
+  } finally {
+    if (cleanupTargetId && win && !win.isDestroyed()) {
+      try {
+        await win.webContents.executeJavaScript(`window.manager.unregisterWslHome(${JSON.stringify(cleanupTargetId)})`);
+        const remaining = await win.webContents.executeJavaScript('window.manager.targets()') as { id: string }[];
+        if (remaining.some((t) => t.id === cleanupTargetId)) step('wsl-test-metadata-cleanup', false, 'temporary WSL target remains registered');
+        else step('wsl-test-metadata-cleanup', true, 'temporary WSL target unregistered');
+      } catch (e) { step('wsl-test-metadata-cleanup', false, String(e).slice(0, 200)); }
+    }
   }
   const pass = steps.length > 0 && steps.every((s) => s.ok);
   return { uitest: projectDir, pass, steps };
