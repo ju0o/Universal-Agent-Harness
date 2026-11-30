@@ -188,6 +188,113 @@ export async function hookTest(projectDir: string, outDir: string): Promise<UiTe
   return { uitest: 'claude-hook-crud', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
 
+/** Focused isolated GUI test for Claude project MCP server CRUD; it never starts a server. */
+export async function mcpTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const mcpPath = join(projectDir, '.mcp.json');
+  try {
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await click(win, 'tab-projects');
+    await waitFor(win, 'project-input');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="project-input"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,${JSON.stringify(projectDir)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-add-project');
+    await waitFor(win, `project-${projectDir}`, 20000);
+    await click(win, `project-${projectDir}`);
+    await waitFor(win, 'func-tools', 20000);
+    await click(win, 'func-tools');
+    await waitFor(win, 'btn-create-mcp', 20000);
+    await click(win, 'btn-create-mcp');
+    await waitFor(win, 'mcp-form');
+    const setInput = async (testid: string, value: string, tag = 'input') => {
+      const proto = tag === 'select' ? 'HTMLSelectElement' : 'HTMLInputElement';
+      const eventName = tag === 'select' ? 'change' : 'input';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${testid}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('${eventName}',{bubbles:true})); })()`);
+    };
+    await setInput('mcp-name', 'qa-server');
+    await setInput('mcp-command', 'echo never-run');
+    await click(win, 'btn-save-mcp');
+    const createAt = Date.now();
+    while (Date.now() - createAt < 20000 && !existsSync(mcpPath)) await new Promise((r) => setTimeout(r, 100));
+    let contents = JSON.parse(readFileSync(mcpPath, 'utf8')) as Record<string, any>;
+    if (contents.mcpServers?.['qa-server']?.command !== 'echo never-run') throw new Error('project MCP create did not persist the selected command');
+    step('mcp-created', true, 'project .mcp.json contains the server config; command was not executed');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'claude-project-mcp-editor');
+    await setInput('mcp-edit-name', 'qa-server-renamed');
+    await setInput('mcp-edit-command', 'echo still-never-run');
+    await click(win, 'btn-update-mcp');
+    const updateAt = Date.now();
+    while (Date.now() - updateAt < 20000 && !readFileSync(mcpPath, 'utf8').includes('qa-server-renamed')) await new Promise((r) => setTimeout(r, 100));
+    contents = JSON.parse(readFileSync(mcpPath, 'utf8')) as Record<string, any>;
+    if (contents.mcpServers?.['qa-server'] || contents.mcpServers?.['qa-server-renamed']?.command !== 'echo still-never-run') throw new Error('project MCP edit did not rename/update the server');
+    step('mcp-updated', true, 'server name and command updated in the project file');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'btn-remove-mcp');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-mcp');
+    const removeAt = Date.now();
+    while (Date.now() - removeAt < 20000 && JSON.parse(readFileSync(mcpPath, 'utf8')).mcpServers) await new Promise((r) => setTimeout(r, 100));
+    contents = JSON.parse(readFileSync(mcpPath, 'utf8')) as Record<string, unknown>;
+    if (contents.mcpServers !== undefined) throw new Error('project MCP remove left a configured server');
+    step('mcp-removed', true, 'only the selected server was removed; no server or model was run');
+    await shot(win, outDir, 'mcp-crud-complete');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'mcp-error').catch(() => {});
+  } finally { if (!win.isDestroyed()) win.close(); }
+  return { uitest: 'claude-project-mcp-crud', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
+/** Isolated GUI check for creating one Codex custom agent under CODEX_HOME. */
+export async function codexAgentTest(expectedHome: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const agentPath = join(expectedHome, 'agents', 'manager-fixture.toml');
+  try {
+    await waitFor(win, 'ai-codex');
+    await click(win, 'ai-codex');
+    await waitFor(win, 'codex-profile-path', 45000);
+    // Inject a test-only profile option so the actual profile selection and scan
+    // flow targets this isolated CODEX_HOME without registering persistent data.
+    await win.webContents.executeJavaScript(`(() => { const s=document.querySelector('[data-testid="codex-profile-select"]'); const o=document.createElement('option'); o.value=${JSON.stringify(expectedHome)}; o.textContent='Isolated fixture'; s.appendChild(o); s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+    const selectUntil = Date.now() + 45000;
+    while (Date.now() < selectUntil && (await text(win, 'codex-profile-path')).toLowerCase() !== expectedHome.toLowerCase()) await new Promise((r) => setTimeout(r, 200));
+    const selected = await text(win, 'codex-profile-path');
+    if (selected.toLowerCase() !== expectedHome.toLowerCase()) throw new Error(`Codex profile mismatch: ${selected}`);
+    await click(win, 'btn-user-funcs');
+    await waitFor(win, 'func-roles');
+    await click(win, 'func-roles');
+    await waitFor(win, 'btn-create-role');
+    await click(win, 'btn-create-role');
+    await waitFor(win, 'agent-instructions');
+    const setInput = async (id: string, value: string, tag = 'input') => {
+      const proto = tag === 'textarea' ? 'HTMLTextAreaElement' : 'HTMLInputElement';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${id}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    };
+    await setInput('create-item-name', 'manager-fixture');
+    await setInput('agent-description', 'Isolated test agent');
+    await setInput('agent-instructions', 'Do not execute; fixture only.\nSecond line.', 'textarea');
+    await click(win, 'btn-create-save');
+    const until = Date.now() + 20000;
+    while (Date.now() < until && !existsSync(agentPath)) await new Promise((r) => setTimeout(r, 100));
+    if (!existsSync(agentPath)) throw new Error('Codex agent TOML was not created in the isolated CODEX_HOME');
+    const saved = readFileSync(agentPath, 'utf8');
+    if (!saved.includes('name = "manager_fixture"') || !saved.includes('developer_instructions = "Do not execute; fixture only.\\nSecond line."')) throw new Error('Codex agent TOML is missing required escaped fields');
+    step('codex-agent-created', true, 'official agents/<id>.toml fields written to isolated CODEX_HOME; no agent was run');
+    await shot(win, outDir, 'codex-agent-created');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'codex-agent-error').catch(() => {});
+  } finally { if (!win.isDestroyed()) win.close(); }
+  return { uitest: 'codex-agent-create', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
 /**
  * Full edit flow on an isolated fixture project (temp dir with Claude-format
  * files). Drives the UI: add project → open settings → edit → preview →

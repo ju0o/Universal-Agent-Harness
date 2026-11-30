@@ -147,6 +147,58 @@ export interface ClaudeCommandHook {
   source?: { event: string; ruleIndex: number; hookIndex: number };
 }
 
+export interface ClaudeMcpServerInput {
+  name: string;
+  transport: 'stdio' | 'http' | 'sse';
+  command?: string;
+  args?: string[];
+  url?: string;
+}
+
+/** Serialize the required fields for an official Codex custom agent TOML file. */
+export function codexAgentToml(name: string, description: string, developerInstructions: string): string {
+  const cleanName = name.trim();
+  const cleanDescription = description.trim();
+  const cleanInstructions = developerInstructions.trim();
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cleanName)) throw new Error('agent-name-invalid');
+  if (!cleanDescription) throw new Error('agent-description-required');
+  if (!cleanInstructions) throw new Error('agent-instructions-required');
+  return `name = ${JSON.stringify(cleanName)}\ndescription = ${JSON.stringify(cleanDescription)}\ndeveloper_instructions = ${JSON.stringify(cleanInstructions)}\n`;
+}
+
+/** Update one project .mcp.json server while preserving every other server and top-level key. */
+export function updateClaudeProjectMcp(text: string, input: ClaudeMcpServerInput | null, sourceName?: string): string {
+  const root = JSON.parse(text) as Record<string, unknown>;
+  const servers = root.mcpServers && typeof root.mcpServers === 'object' && !Array.isArray(root.mcpServers)
+    ? { ...(root.mcpServers as Record<string, unknown>) } : {};
+  const sourceConfig = sourceName && servers[sourceName] && typeof servers[sourceName] === 'object' ? servers[sourceName] as Record<string, unknown> : null;
+  if (input && input.name !== sourceName && Object.hasOwn(servers, input.name)) throw new Error('mcp-name-exists');
+  if (sourceName) delete servers[sourceName];
+  if (input) {
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(input.name)) throw new Error('mcp-name-invalid');
+    const oldTransport = sourceConfig ? (typeof sourceConfig.command === 'string' ? 'stdio' : String(sourceConfig.type ?? 'http')) : '';
+    const previous = input.name === sourceName && oldTransport === input.transport
+      ? sourceConfig ?? {}
+      : servers[input.name] && typeof servers[input.name] === 'object' ? servers[input.name] as Record<string, unknown> : {};
+    const next = { ...previous };
+    if (input.transport === 'stdio') {
+      delete next.type; delete next.url; delete next.headers;
+      if (!input.command?.trim()) throw new Error('mcp-command-required');
+      next.command = input.command.trim();
+      if (input.args) next.args = input.args;
+    } else {
+      delete next.command; delete next.args; delete next.env;
+      if (!input.url || !/^https?:\/\//i.test(input.url)) throw new Error('mcp-http-url-required');
+      next.type = input.transport;
+      next.url = input.url.trim();
+    }
+    servers[input.name] = next;
+  }
+  if (Object.keys(servers).length) root.mcpServers = servers;
+  else delete root.mcpServers;
+  return JSON.stringify(root, null, 2) + '\n';
+}
+
 /** Add/update/remove one Claude command hook while leaving other settings and hooks intact. */
 export function updateClaudeCommandHook(text: string, value: ClaudeCommandHook | null, source?: ClaudeCommandHook['source']): string {
   const root = JSON.parse(text) as Record<string, unknown>;

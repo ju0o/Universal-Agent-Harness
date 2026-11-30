@@ -20,7 +20,7 @@ interface ScanFile {
 }
 interface ScanLike { files: ScanFile[]; projects: { files: ScanFile[] }[] }
 
-const EDITABLE_KINDS = new Set(['settings', 'memory', 'skills', 'agents', 'rules', 'context']);
+const EDITABLE_KINDS = new Set(['settings', 'memory', 'skills', 'agents', 'rules', 'context', 'tools']);
 
 export function buildPolicy(scan: ScanLike): EditPolicy {
   const files = new Set<string>();
@@ -47,6 +47,7 @@ export function buildPolicy(scan: ScanLike): EditPolicy {
       if (file.scope !== 'install' && file.status?.exists === false) {
         if (file.kind === 'context') createFiles.add(path);
         if (file.kind === 'settings' && /^(settings\.json|opencode\.jsonc?)$/i.test(name)) createFiles.add(path);
+        if (file.kind === 'tools' && file.scope === 'project' && name === '.mcp.json') createFiles.add(path);
       }
     }
     for (const child of file.children ?? []) consider(child);

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
-  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook,
+  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, codexAgentToml,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
@@ -165,6 +165,24 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
   }
   if (func === 'hooks' || func === 'rules' || func === 'tools' || func === 'settings') {
     const out: FuncItem[] = [];
+    if (func === 'tools' && scope === 'project' && scan?.provider === 'claude') {
+      for (const f of files.filter((x) => x.key === 'project-mcp' && x.status.exists)) {
+        try {
+          const obj = await readJson(f.path);
+          const servers = obj.mcpServers && typeof obj.mcpServers === 'object' ? obj.mcpServers as Record<string, unknown> : {};
+          for (const [name, value] of Object.entries(servers)) {
+            const c = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+            out.push({
+              id: `to-${out.length}`, title: name,
+              sub: `${typeof c.command === 'string' ? 'stdio' : String(c.type ?? '알 수 없음')} · 프로젝트 설정 · 연결 상태 미확인`,
+              scope: 'project', kind: 'tool' as const, path: f.path,
+              payload: { serverName: name, mcp: { name, transport: typeof c.command === 'string' ? 'stdio' : String(c.type ?? 'unknown'), endpoint: '프로젝트 설정 파일', status: 'unknown', source: 'project-file', scope: '프로젝트' } },
+            });
+          }
+        } catch { /* malformed files remain available through the raw editor */ }
+      }
+      return out;
+    }
     if (func === 'rules') {
       for (const f of rulesFiles(files).filter((f) => !/\/rules$/i.test(f.path))) {
         out.push({
@@ -736,6 +754,8 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   const [createSpec, setCreateSpec] = useState<{ kind: 'context' | 'skill' | 'role' | 'rule' | 'settings'; path: string } | null>(null);
   const [createName, setCreateName] = useState('');
   const [createBody, setCreateBody] = useState('');
+  const [agentDescription, setAgentDescription] = useState('');
+  const [agentInstructions, setAgentInstructions] = useState('');
   const [createBusy, setCreateBusy] = useState(false);
   const [hookForm, setHookForm] = useState(false);
   const [hookPath, setHookPath] = useState('');
@@ -743,11 +763,18 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   const [hookMatcher, setHookMatcher] = useState('');
   const [hookCommand, setHookCommand] = useState('');
   const [hookTimeout, setHookTimeout] = useState('');
+  const [mcpForm, setMcpForm] = useState(false);
+  const [mcpName, setMcpName] = useState('');
+  const [mcpTransport, setMcpTransport] = useState<'stdio' | 'http' | 'sse'>('stdio');
+  const [mcpCommand, setMcpCommand] = useState('');
+  const [mcpArgs, setMcpArgs] = useState('[]');
+  const [mcpUrl, setMcpUrl] = useState('');
   const files = filesOf(scan, scope, projectInput);
   const card = FUNC_CARDS.find((c) => c.id === func)!;
   const pathsInScope = (f: ScannedFile) => scope === 'project' ? f.scope === 'project' : f.scope === 'user';
   const missingContexts = files.filter((f) => f.kind === 'context' && !f.status.exists && pathsInScope(f));
   const hookTargets = scan?.provider === 'claude' ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /settings(?:\.local)?\.json$/i.test(f.path) && f.scope !== 'install') : [];
+  const mcpTargets = scan?.provider === 'claude' && scope === 'project' ? files.filter((f) => f.key === 'project-mcp' && f.scope === 'project') : [];
   const roots = (kind: 'skills' | 'agents' | 'rules') => files.filter((f) => f.kind === kind && f.path.split(/[/\\]/).pop()?.toLowerCase() === kind && pathsInScope(f));
   const startCreate = (kind: 'context' | 'skill' | 'role' | 'rule' | 'settings', path: string) => {
     const base = path.split(/[/\\]/).pop() ?? '';
@@ -760,9 +787,15 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
     if (!createSpec || !window.manager) return;
     const slug = createName.toLowerCase().trim().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
     if (['skill', 'role', 'rule'].includes(createSpec.kind) && !slug) { setMsg('영문 또는 숫자로 항목 ID를 입력하세요.'); return; }
+    const codexRole = createSpec.kind === 'role' && scan?.provider === 'codex';
     const path = createSpec.kind === 'skill' ? `${createSpec.path}/${slug}/SKILL.md`
-      : createSpec.kind === 'role' || createSpec.kind === 'rule' ? `${createSpec.path}/${slug}.md` : createSpec.path;
-    const content = createBody.replace(/new-item/g, slug || 'new-item').replace(/new-rule/g, slug || 'new-rule').replace(/# New item/g, `# ${slug}`).replace(/# New rule/g, `# ${slug}`);
+      : createSpec.kind === 'role' ? `${createSpec.path}/${slug}.${codexRole ? 'toml' : 'md'}`
+        : createSpec.kind === 'rule' ? `${createSpec.path}/${slug}.md` : createSpec.path;
+    let content: string;
+    try {
+      content = codexRole ? codexAgentToml(slug.replace(/-/g, '_'), agentDescription, agentInstructions)
+        : createBody.replace(/new-item/g, slug || 'new-item').replace(/new-rule/g, slug || 'new-rule').replace(/# New item/g, `# ${slug}`).replace(/# New rule/g, `# ${slug}`);
+    } catch (e) { setMsg(friendlyError(e)); return; }
     setCreateBusy(true); setMsg('');
     try {
       await window.manager.create(path, content);
@@ -786,6 +819,21 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         await window.manager.create(hookPath, updateClaudeCommandHook('{}', value));
       }
       setHookForm(false); setHookCommand(''); setHookMatcher(''); setHookTimeout(''); setMsg('저장했습니다. 명령은 이벤트가 발생할 때 Claude Code가 실행합니다.'); onChanged();
+    } catch (e) { setMsg(friendlyError(e)); }
+    finally { setCreateBusy(false); }
+  };
+  const saveProjectMcp = async () => {
+    const target = mcpTargets[0];
+    if (!window.manager || !target || !mcpName.trim()) { setMsg('서버 이름을 입력하세요.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const args = mcpTransport === 'stdio' ? JSON.parse(mcpArgs) as unknown : [];
+      if (!Array.isArray(args) || args.some((x) => typeof x !== 'string')) throw new Error('MCP arguments must be a JSON string array');
+      const input = { name: mcpName.trim(), transport: mcpTransport, ...(mcpTransport === 'stdio' ? { command: mcpCommand, args: args as string[] } : { url: mcpUrl }) };
+      const current = target.status.exists ? await window.manager.read(target.path) : null;
+      const next = updateClaudeProjectMcp(current?.text ?? '{}', input);
+      if (current) await window.manager.write(target.path, next, current.hash); else await window.manager.create(target.path, next);
+      setMcpForm(false); setMcpName(''); setMcpCommand(''); setMcpArgs('[]'); setMcpUrl(''); setMsg('프로젝트 MCP 설정을 저장했습니다. 실제 연결 상태는 Claude Code에서 확인하세요.'); onChanged();
     } catch (e) { setMsg(friendlyError(e)); }
     finally { setCreateBusy(false); }
   };
@@ -843,15 +891,26 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         </div>}
       </>}
       {func === 'hooks' && scan?.provider !== 'claude' && <div className="note">이 공급자의 Hook 등록 형식은 이 화면의 명령 Hook과 다릅니다. 기존 설정은 원본 파일에서 관리하세요.</div>}
+      {func === 'tools' && scope === 'project' && scan?.provider === 'claude' && mcpTargets.length > 0 && <>
+        {!mcpForm ? <button className="btn" data-testid="btn-create-mcp" onClick={() => setMcpForm(true)}>프로젝트 MCP 서버 추가</button> : <div className="card" data-testid="mcp-form">
+          <div className="title">Claude Code 프로젝트 MCP 서버</div>
+          <label className="sub">서버 이름</label><input className="input" data-testid="mcp-name" value={mcpName} onChange={(e) => setMcpName(e.target.value)} placeholder="예: docs-server" />
+          <label className="sub">연결 방식</label><select className="input" data-testid="mcp-transport" value={mcpTransport} onChange={(e) => setMcpTransport(e.target.value as 'stdio' | 'http' | 'sse')}><option value="stdio">Local · 명령 실행 (stdio)</option><option value="http">Remote · HTTP</option><option value="sse">Remote · SSE</option></select>
+          {mcpTransport === 'stdio' ? <><label className="sub">실행 파일</label><input className="input" data-testid="mcp-command" value={mcpCommand} onChange={(e) => setMcpCommand(e.target.value)} placeholder="예: npx" /><label className="sub">인수 (JSON 문자열 목록)</label><input className="input" data-testid="mcp-args" value={mcpArgs} onChange={(e) => setMcpArgs(e.target.value)} placeholder='["-y", "package-name"]' /></> : <><label className="sub">서버 주소</label><input className="input" data-testid="mcp-url" value={mcpUrl} onChange={(e) => setMcpUrl(e.target.value)} placeholder="https://example.com/mcp" /></>}
+          <button className="btn" data-testid="btn-save-mcp" disabled={createBusy} onClick={saveProjectMcp}>저장</button><button className="back" onClick={() => setMcpForm(false)}>취소</button>
+          <div className="note">프로젝트 `.mcp.json` 형식으로 저장합니다. 읽기·저장만 하며 MCP 서버를 실행하거나 인증하지 않습니다. 프로젝트 신뢰 후 실제 연결은 Claude Code에서 확인하세요.</div>
+        </div>}
+      </>}
+      {func === 'tools' && scan?.provider !== 'claude' && <div className="note">Codex와 OpenCode의 MCP 구조는 공급자별 설정을 사용합니다. 이 화면에서 설정을 실행하거나 인증하지 않습니다. 상세한 전용 편집은 아직 지원하지 않습니다.</div>}
       {func === 'skills' && roots('skills').length > 0 && <button className="btn" data-testid="btn-create-skill" onClick={() => startCreate('skill', roots('skills')[0].path)}>새 Skill 만들기 · SKILL.md</button>}
-      {func === 'roles' && scan?.provider === 'claude' && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>새 Claude Agent 만들기</button>}
+      {func === 'roles' && ['claude', 'codex'].includes(scan?.provider ?? '') && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>{scan?.provider === 'codex' ? '새 Codex Agent 만들기' : '새 Claude Agent 만들기'}</button>}
       {func === 'rules' && scan?.provider === 'claude' && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>새 규칙 파일 만들기</button>}
       {func === 'settings' && ['claude', 'opencode'].includes(scan?.provider ?? '') && files.filter((f) => f.kind === 'settings' && !f.status.exists && pathsInScope(f) && /^(settings\.json|opencode\.json)$/i.test(f.path.split(/[/\\]/).pop() ?? '')).map((f) => <button key={f.path} className="btn" data-testid="btn-create-settings" onClick={() => startCreate('settings', f.path)}>{f.key} 만들기</button>)}
       {createSpec && <div className="card" data-testid="create-item-form">
         <div className="title">새 {createSpec.kind} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
-        <div className="path">{createSpec.path}{createSpec.kind === 'skill' ? '/<id>/SKILL.md' : ['role', 'rule'].includes(createSpec.kind) ? '/<id>.md' : ''}</div>
+        <div className="path">{createSpec.path}{createSpec.kind === 'skill' ? '/<id>/SKILL.md' : createSpec.kind === 'role' && scan?.provider === 'codex' ? '/<id>.toml' : ['role', 'rule'].includes(createSpec.kind) ? '/<id>.md' : ''}</div>
         {['skill', 'role', 'rule'].includes(createSpec.kind) && <input className="input" data-testid="create-item-name" placeholder="영문 ID" value={createName} onChange={(e) => setCreateName(e.target.value)} />}
-        <textarea className="input" data-testid="create-item-content" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={createBody} onChange={(e) => setCreateBody(e.target.value)} />
+        {createSpec.kind === 'role' && scan?.provider === 'codex' ? <><input className="input" data-testid="agent-description" placeholder="역할 설명" value={agentDescription} onChange={(e) => setAgentDescription(e.target.value)} /><textarea className="input" data-testid="agent-instructions" placeholder="Agent 지침" style={{ minHeight: 140, marginTop: 8 }} value={agentInstructions} onChange={(e) => setAgentInstructions(e.target.value)} /></> : <textarea className="input" data-testid="create-item-content" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={createBody} onChange={(e) => setCreateBody(e.target.value)} />}
         <button className="btn" data-testid="btn-create-save" disabled={createBusy} onClick={saveNewItem}>새 항목 저장</button>
         <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
       </div>}
@@ -931,6 +990,7 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
       <div className="detail" data-testid="item-detail">
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
         {item.kind === 'hook' && scan?.provider === 'claude' && <ClaudeCommandHookEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'tool' && scan?.provider === 'claude' && item.scope === 'project' && item.path.endsWith('.mcp.json') && <ClaudeProjectMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
         {item.kind === 'skill' && (scan?.provider === 'claude' || scan?.provider === 'opencode') && <>
           <div className="row"><span>자동 호출</span><span>{skillDisabled ? '중지됨 · 직접 호출 가능' : '허용됨'}</span></div>
           <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
@@ -984,6 +1044,54 @@ function ClaudeCommandHookEditor({ item, onSaved }: { item: FuncItem; onSaved: (
     <button className="btn" data-testid="btn-update-hook" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-hook" onClick={() => { if (window.confirm('이 Hook 항목만 제거할까요?')) void save(true); }}>Hook 제거</button>
     {msg && <div className="note" data-testid="hook-edit-msg">{msg}</div>}
     <div className="note">저장과 제거는 명령을 실행하지 않습니다. 다음에 해당 이벤트가 발생하면 Claude Code가 설정을 적용합니다.</div>
+  </div>;
+}
+
+function ClaudeProjectMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const sourceName = String(p.serverName ?? item.title);
+  const [name, setName] = useState(sourceName);
+  const [transport, setTransport] = useState<'stdio' | 'http' | 'sse'>('stdio');
+  const [command, setCommand] = useState('');
+  const [url, setUrl] = useState('');
+  const [privateUrl, setPrivateUrl] = useState('');
+  const [privateHash, setPrivateHash] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    window.manager?.read(item.path).then((r) => {
+      setPrivateHash(r.hash);
+      const root = JSON.parse(r.text) as { mcpServers?: Record<string, Record<string, unknown>> };
+      const cfg = root.mcpServers?.[sourceName] ?? {};
+      const type = String(cfg.type ?? (typeof cfg.command === 'string' ? 'stdio' : 'http'));
+      setTransport(type === 'sse' ? 'sse' : type === 'stdio' ? 'stdio' : 'http');
+      setCommand(typeof cfg.command === 'string' ? cfg.command : '');
+      const rawUrl = typeof cfg.url === 'string' ? cfg.url : '';
+      setPrivateUrl(rawUrl);
+      setUrl(maskSecretsInText(rawUrl));
+    }).catch((e) => setMsg(friendlyError(e)));
+  }, [item.path, sourceName]);
+  const save = async (remove = false) => {
+    if (!window.manager || !privateHash) return;
+    try {
+      const current = await window.manager.read(item.path);
+      const input = remove ? null : {
+        name: name.trim(), transport,
+        ...(transport === 'stdio' ? { command } : { url: url === maskSecretsInText(privateUrl) ? privateUrl : url }),
+      };
+      const next = updateClaudeProjectMcp(current.text, input, sourceName);
+      await window.manager.write(item.path, next, current.hash);
+      setMsg(remove ? 'MCP 서버 항목을 제거했습니다.' : 'MCP 서버 설정을 저장했습니다.');
+      onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="claude-project-mcp-editor">
+    <div className="title">Claude Code 프로젝트 MCP 설정</div>
+    <div className="note">연결 상태: 미확인 · 실제 연결/인증은 Claude Code에서 확인하세요.</div>
+    <label className="sub">서버 이름</label><input className="input" data-testid="mcp-edit-name" value={name} onChange={(e) => setName(e.target.value)} />
+    <label className="sub">연결 방식</label><select className="input" data-testid="mcp-edit-transport" value={transport} onChange={(e) => setTransport(e.target.value as 'stdio' | 'http' | 'sse')}><option value="stdio">Local · stdio</option><option value="http">Remote · HTTP</option><option value="sse">Remote · SSE</option></select>
+    {transport === 'stdio' ? <><label className="sub">실행 파일</label><input className="input" data-testid="mcp-edit-command" value={command} onChange={(e) => setCommand(e.target.value)} /><div className="note">저장해도 기존 인수와 환경 변수 값은 공개하거나 변경하지 않습니다. 고급 편집은 원본에서 합니다.</div></> : <><label className="sub">서버 주소</label><input className="input" data-testid="mcp-edit-url" value={url} onChange={(e) => setUrl(e.target.value)} /><div className="note">주소에 포함된 토큰 형태는 화면에서 가려집니다. 변경하려면 새 주소를 입력하세요.</div></>}
+    <button className="btn" data-testid="btn-update-mcp" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-mcp" onClick={() => { if (window.confirm('이 프로젝트 MCP 서버 설정만 제거할까요?')) void save(true); }}>서버 제거</button>
+    {msg && <div className="note" data-testid="mcp-edit-msg">{msg}</div>}
   </div>;
 }
 

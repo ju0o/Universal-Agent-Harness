@@ -10,7 +10,7 @@ export {
   statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, mdSections,
   setJsonKey, addPermissionRule, removePermissionRule, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments, setSkillInvocationDisabled, updateClaudeCommandHook,
   FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard, type SettingsLayer, type ScopeRow,
-  type ClaudeCommandHook,
+  type ClaudeCommandHook, updateClaudeProjectMcp, type ClaudeMcpServerInput, codexAgentToml,
 } from './ui-utils.js';
 export interface ScannedFile {
   key: string;

@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled, updateClaudeCommandHook } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, codexAgentToml } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -71,6 +71,31 @@ describe('maskSecretsInText and settingHelp', () => {
     const removed = JSON.parse(updateClaudeCommandHook(JSON.stringify(edited), null, { event: 'PreToolUse', ruleIndex: 0, hookIndex: 0 }));
     assert.equal(removed.hooks.PreToolUse, undefined);
     assert.equal(removed.hooks.PostToolUse[0].hooks[0].command, 'notify');
+  });
+  it('updates only one Claude project MCP server and preserves opaque fields', () => {
+    const base = JSON.stringify({ custom: true, mcpServers: { docs: { command: 'npx', args: ['old'], env: { TOKEN: 'keep-private' } }, other: { type: 'http', url: 'https://example.test/mcp' } } });
+    const changed = JSON.parse(updateClaudeProjectMcp(base, { name: 'docs', transport: 'stdio', command: 'node' }, 'docs'));
+    assert.equal(changed.custom, true);
+    assert.equal(changed.mcpServers.docs.command, 'node');
+    assert.deepEqual(changed.mcpServers.docs.args, ['old']);
+    assert.deepEqual(changed.mcpServers.docs.env, { TOKEN: 'keep-private' });
+    assert.equal(changed.mcpServers.other.url, 'https://example.test/mcp');
+    const removed = JSON.parse(updateClaudeProjectMcp(JSON.stringify(changed), null, 'docs'));
+    assert.equal(removed.mcpServers.docs, undefined);
+    assert.equal(removed.mcpServers.other.url, 'https://example.test/mcp');
+    assert.throws(() => updateClaudeProjectMcp('{}', { name: 'bad name', transport: 'stdio', command: 'npx' }), /mcp-name-invalid/);
+    assert.throws(() => updateClaudeProjectMcp('{}', { name: 'docs', transport: 'http', url: 'not-a-url' }), /mcp-http-url-required/);
+  });
+});
+
+describe('Codex custom agent creation', () => {
+  it('writes required official TOML fields with escaped strings', () => {
+    const toml = codexAgentToml('code_reviewer', 'Review "carefully"', 'Line one\nLine two');
+    assert.match(toml, /^name = "code_reviewer"/);
+    assert.match(toml, /description = "Review \\"carefully\\""/);
+    assert.match(toml, /developer_instructions = "Line one\\nLine two"/);
+    assert.throws(() => codexAgentToml('invalid name', 'desc', 'instructions'), /agent-name-invalid/);
+    assert.throws(() => codexAgentToml('valid', '', 'instructions'), /agent-description-required/);
   });
 });
 

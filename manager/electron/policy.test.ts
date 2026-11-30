@@ -62,4 +62,17 @@ describe('buildPolicy', () => {
     assert.equal(checkCreate('C:\\U\\.codex\\agents\\reviewer.toml', p).ok, true);
     assert.equal(checkCreate('C:\\U\\.codex\\other\\reviewer.toml', p).ok, false);
   });
+  it('allows editing and creating only discovered project MCP config files', () => {
+    const p = buildPolicy({
+      files: [],
+      projects: [{ files: [
+        { kind: 'tools', path: 'C:\\P\\.mcp.json', scope: 'project', status: { exists: false } },
+        { kind: 'tools', path: 'C:\\Q\\.mcp.json', scope: 'project', status: { exists: true } },
+      ] }],
+    });
+    assert.equal(checkCreate('C:\\P\\.mcp.json', p).ok, true);
+    assert.equal(checkEdit('C:\\Q\\.mcp.json', p).ok, true);
+    assert.equal(checkCreate('C:\\P\\other.json', p).ok, false);
+    assert.equal(checkEdit('C:\\Q\\not-discovered.json', p).ok, false);
+  });
 });

@@ -46,7 +46,7 @@ export function createManaged(path: string, text: string): { hash: string; backu
   if (!gate.ok) throw new Error(gate.reason);
   const base = basename(path);
   // Policy checks exact missing official files or provider-shaped skill/role/rule paths.
-  if (!EDITABLE_JSON.has(base) && !/\.(md|jsonc|json)$/i.test(base)) throw new Error('create-scope-denied');
+  if (!EDITABLE_JSON.has(base) && !/\.(md|toml|jsonc|json)$/i.test(base)) throw new Error('create-scope-denied');
   if (existsSync(path)) throw new Error('already-exists');
   validateForSave(path, text);
   mkdirSync(dirname(path), { recursive: true });
