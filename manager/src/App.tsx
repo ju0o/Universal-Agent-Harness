@@ -585,7 +585,7 @@ export default function App() {
             <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths((paths) => [projectInput.trim(), ...paths.filter((p) => p !== projectInput.trim())].slice(0, 24)); setProjectInput(''); }}>경로 등록</button>
           </details>
           {scan.projects.length > 0 && <div className="section-label">최근 작업</div>}
-          {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 위에서 경로를 추가하세요.</div>}
+          {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 폴더를 선택해 추가하세요.</div>}
           {scan.projects.filter((p) => p.input.toLocaleLowerCase().includes(projectSearch.toLocaleLowerCase())).map((p) => (
             <button key={p.input} className="project-row" data-testid={`project-${p.input}`} onClick={() => { setProjectPaths((paths) => [p.input, ...paths.filter((path) => path !== p.input)].slice(0, 24)); setScreen({ name: 'funcs', scope: 'project', projectInput: p.input, back }); }}>
               <span className="project-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7" /></svg></span><span className="project-copy"><span className="title">{p.input.split(/[\\/]/).filter(Boolean).pop() ?? '등록 프로젝트'}</span><span className="sub">{!p.exists ? '경로 확인 필요' : p.isGitWorktree ? 'Git 작업 폴더' : '등록된 폴더'}</span></span><span className="project-open">›</span>

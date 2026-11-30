@@ -19,8 +19,9 @@ V0.2.0의 2열 기능 대시보드와 공급자 전환 구조는 유지했다. �
 
 - `npm test`: 72/72 통과 (26개 suite, 실패 0).
 - `npm run build`: TypeScript 및 Vite production build 통과. 기존 `ui-utils.ts` 정적/동적 import 혼용 경고는 남아 있다.
-- Windows x64 Portable 패키징 통과: `manager/release/Harness-Manager-0.2.1-portable.exe`, 94,322,259 bytes, SHA-256 `7470CC70E65F8309CAEEADCE73D4454056D88DB99F319EBC0A72E8E7A6DDD1F1`.
+- Windows x64 Portable 패키징 통과: `manager/release/Harness-Manager-0.2.1-portable.exe`, 94,328,851 bytes, SHA-256 `A6D39A3F6E0188223F5C5B2C6BEF69BEADE8F8AD218EC27EB4D45258087DC468`.
 - 패키지 `--smoke-gui` 종료 코드 0.
+- 격리 합성 Claude 설정을 사용한 Electron renderer tour와 Memory 목록/상세 캡처. 사용자 설정·기억은 읽거나 변경하지 않았다.
 - 기존 Portable 0.2.0 SHA-256 `26A6B21F4C85DD8D390D83C653FC39CBB4A1B864834FF4FB42CA0F8E285C03DE`, 0.1.0 SHA-256 `0221831850DE823B4546DF62C4DD1840374906132CB69FA9F74028067868ACEB` 확인. 기존 파일은 보존했다.
 
 ## 남은 확인 범위
@@ -29,3 +30,11 @@ V0.2.0의 2열 기능 대시보드와 공급자 전환 구조는 유지했다. �
 - Native CLI가 지침을 실제로 적용했는지, 외부 참조 승인이 완료됐는지 확인하지 않았다. Hooks의 명령 내부 조건은 분석하지 않는다.
 - Projects는 Manager가 저장해 둔 등록 경로를 사용한다. Claude Code/Codex/OpenCode의 별도 최근 프로젝트 기록은 이번 변경에서 탐색하지 않는다. 전체 드라이브 검색도 수행하지 않는다.
 - 이 문서는 Electron Portable 실행 후보를 기록한다. 코드 서명, 공개 배포, PR 병합은 수행하지 않았다. 파일은 로컬 `manager/release/`의 개인용 산출물이다.
+
+## 화면 캡처
+
+숨김 Electron renderer에서 격리한 `CLAUDE_CONFIG_DIR`와 합성 기억 파일을 사용해 캡처했다. 사용자 기억이나 실제 설정 파일을 캡처하거나 수정하지 않았다.
+
+![Memory 목록](harness-manager/evidence/uiux-0.2.1/memory-list.png)
+
+![Memory 상세](harness-manager/evidence/uiux-0.2.1/memory-detail.png)
