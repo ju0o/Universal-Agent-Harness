@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -51,6 +51,15 @@ describe('maskSecretsInText and settingHelp', () => {
     assert.equal(fm.tools, 'Read, Bash');
     assert.equal(fm.model, 'opus');
     assert.deepEqual(parseAgentFrontmatter('no frontmatter'), {});
+  });
+  it('toggles supported Skill auto-invocation without changing the body', () => {
+    const source = '---\nname: deploy\ndescription: Deploy safely\n---\n\nBody stays.';
+    const disabled = setSkillInvocationDisabled(source, true)!;
+    assert.match(disabled, /disable-model-invocation: true/);
+    assert.ok(disabled.endsWith('\n\nBody stays.'));
+    const enabled = setSkillInvocationDisabled(disabled, false)!;
+    assert.match(enabled, /disable-model-invocation: false/);
+    assert.equal(setSkillInvocationDisabled('no frontmatter', true), null);
   });
 });
 

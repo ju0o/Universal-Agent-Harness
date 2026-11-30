@@ -1,17 +1,18 @@
 // Policy tests: path-based allowlist from a real scan shape.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPolicy, checkEdit, checkCreate } from './policy.js';
+import { buildPolicy, checkEdit, checkCreate, checkDelete } from './policy.js';
 
 const fakeScan = {
   files: [
-    { kind: 'settings', path: 'C:\\U\\.claude\\settings.json' },
-    { kind: 'memory', path: 'C:\\U\\.claude\\CLAUDE.md' },
-    { kind: 'auth', path: 'C:\\U\\.claude\\.credentials.json' },
-    { kind: 'dir', path: 'C:\\U\\.claude\\projects' },
+    { kind: 'settings', path: 'C:\\U\\.claude\\settings.json', scope: 'user', status: { exists: true } },
+    { kind: 'context', path: 'C:\\U\\.claude\\CLAUDE.md', scope: 'user', status: { exists: true } },
+    { kind: 'context', path: 'C:\\U\\.claude\\AGENTS.md', scope: 'user', status: { exists: false } },
+    { kind: 'auth', path: 'C:\\U\\.claude\\.credentials.json', scope: 'user', status: { exists: true } },
+    { kind: 'dir', path: 'C:\\U\\.claude\\projects', scope: 'user', status: { exists: true } },
   ],
   projects: [
-    { files: [{ kind: 'settings', path: 'C:\\P\\.claude\\settings.json' }] },
+    { files: [{ kind: 'settings', path: 'C:\\P\\.claude\\settings.json', scope: 'project', status: { exists: true } }] },
   ],
 };
 
@@ -30,18 +31,27 @@ describe('buildPolicy', () => {
     assert.equal(checkEdit('C:\\U\\.claude\\other.json', p).ok, false);
     assert.equal(checkEdit('C:\\U\\.claude\\settings.json ', p).ok, false);
   });
-  it('checkCreate allows discovered config dirs only', () => {
+  it('checkCreate allows exact missing official files only', () => {
     const p = buildPolicy(fakeScan);
-    assert.equal(checkCreate('C:\\U\\.claude\\NEW.md', p).ok, true);
+    assert.equal(checkCreate('C:\\U\\.claude\\AGENTS.md', p).ok, true);
+    assert.equal(checkCreate('C:\\U\\.claude\\NEW.md', p).ok, false);
     assert.equal(checkCreate('C:\\U\\evil.md', p).ok, false);
+  });
+  it('allows backup-first deletion only for discovered Markdown/TOML harness items', () => {
+    const p = buildPolicy(fakeScan);
+    assert.equal(checkDelete('C:\\U\\.claude\\CLAUDE.md', p).ok, true);
+    assert.equal(checkDelete('C:\\U\\.claude\\settings.json', p).ok, false);
+    assert.equal(checkDelete('C:\\U\\.claude\\missing.md', p).ok, false);
   });
   it('includes discovered children paths', () => {
     const withKids = {
-      files: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills', children: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills\\a\\SKILL.md' }] }],
+      files: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills', scope: 'user', status: { exists: false }, children: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills\\a\\SKILL.md', scope: 'user', status: { exists: true } }] }],
       projects: [],
     };
     const p = buildPolicy(withKids);
     assert.equal(checkEdit('C:\\U\\.claude\\skills\\a\\SKILL.md', p).ok, true);
     assert.equal(checkEdit('C:\\U\\.claude\\skills\\b\\SKILL.md', p).ok, false);
+    assert.equal(checkCreate('C:\\U\\.claude\\skills\\b\\SKILL.md', p).ok, true);
+    assert.equal(checkCreate('C:\\U\\.claude\\skills\\nested\\b\\SKILL.md', p).ok, false);
   });
 });

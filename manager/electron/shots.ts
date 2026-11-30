@@ -207,9 +207,47 @@ export async function uiTest(projectDir: string, outDir: string, wslHome?: strin
     await shot(win, outDir, 't06-restored');
     step('restore-verified-on-disk', true);
 
+    await click(win, 'btn-back');
+    await click(win, 'btn-back');
+    await click(win, 'func-skills');
+    await waitFor(win, 'btn-create-skill', 20000);
+    await click(win, 'btn-create-skill');
+    await waitFor(win, 'create-item-form');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="create-item-name"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,'manager-check'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-create-save');
+    const createdSkill = join(projectDir, '.claude', 'skills', 'manager-check', 'SKILL.md');
+    const createAt = Date.now();
+    while (Date.now() - createAt < 30000 && !existsSync(createdSkill)) await new Promise((r) => setTimeout(r, 200));
+    if (!existsSync(createdSkill) || !readFileSync(createdSkill, 'utf8').includes('name: manager-check')) throw new Error('project Skill create did not write the official SKILL.md layout');
+    const listedAt = Date.now();
+    const skillListed = async () => win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid^="funcitem-sk-"]')].some(e=>e.innerText.includes('manager-check'))`) as Promise<boolean>;
+    while (Date.now() - listedAt < 30000 && !(await skillListed())) await new Promise((r) => setTimeout(r, 200));
+    if (!(await skillListed())) throw new Error('created project Skill was not discovered after the refreshed scan');
+    step('project-skill-created-through-gui', true, 'project-scoped <.claude/skills>/<id>/SKILL.md created and discovered');
+    await win.webContents.executeJavaScript(`(() => [...document.querySelectorAll('[data-testid^="funcitem-sk-"]')].find(e=>e.innerText.includes('manager-check'))?.click())()`);
+    await waitFor(win, 'item-detail');
+    await click(win, 'btn-toggle-skill-autoload');
+    if (!readFileSync(createdSkill, 'utf8').includes('disable-model-invocation: true')) throw new Error('Claude Skill auto-invocation disable field was not written');
+    await click(win, 'btn-toggle-skill-autoload');
+    if (!readFileSync(createdSkill, 'utf8').includes('disable-model-invocation: false')) throw new Error('Claude Skill auto-invocation enable field was not restored');
+    const backupsBeforeDelete = (await win.webContents.executeJavaScript(`window.manager.backups(${JSON.stringify(createdSkill)})`) as string[]).length;
+    step('project-skill-auto-invocation-toggle', true, 'Claude Code disable-model-invocation metadata toggles and creates backups');
+    await click(win, 'btn-open-parent');
+    await waitFor(win, 'btn-delete-managed');
+    await win.webContents.executeJavaScript('window.confirm = () => true; true');
+    await click(win, 'btn-delete-managed');
+    await waitFor(win, 'detail-msg');
+    if (!((await text(win, 'detail-msg')).includes('제거됨')) || existsSync(createdSkill)) throw new Error('backup-first Skill removal did not remove the selected file');
+    const deleteBackups = await win.webContents.executeJavaScript(`window.manager.backups(${JSON.stringify(createdSkill)})`) as string[];
+    if (deleteBackups.length !== backupsBeforeDelete + 1) throw new Error('removed Skill did not add one restoration backup');
+    await click(win, 'btn-restore');
+    if (!(await text(win, 'detail-msg')).includes('복구됨') || !existsSync(createdSkill) || !readFileSync(createdSkill, 'utf8').includes('name: manager-check')) throw new Error('removed project Skill did not restore and reopen from backup');
+    step('project-skill-delete-and-restore', true, 'remove kept same-directory backup; restore recreated the exact SKILL.md');
+    await click(win, 'btn-back');
+    await click(win, 'btn-back');
+
     // Profile discovery is a read-only live check. It never opens auth.json;
     // the UI only receives account-home paths and file-existence metadata.
-    await click(win, 'btn-back');
     await click(win, 'btn-back');
     await click(win, 'btn-back');
     await click(win, 'btn-back-ai');
@@ -280,17 +318,60 @@ export async function uiTest(projectDir: string, outDir: string, wslHome?: strin
         if (!target) throw new Error('wsl-home-registration-timeout');
         cleanupTargetId = target.id;
       }
+      const targetOptionAt = Date.now();
+      while (Date.now() - targetOptionAt < 15000 && !(await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid="execution-target-select"] option')].some(o=>o.value===${JSON.stringify(target.id)}))`))) await new Promise((r) => setTimeout(r, 100));
       await win.webContents.executeJavaScript(`(() => {
         const select = document.querySelector('[data-testid="execution-target-select"]');
         const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
         setValue.call(select, ${JSON.stringify(target.id)}); select.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
+      if (!(await win.webContents.executeJavaScript(`document.querySelector('[data-testid="execution-target-select"]')?.value===${JSON.stringify(target.id)}`))) throw new Error('WSL target did not become the selected environment');
       await click(win, 'ai-claude');
       await waitFor(win, 'cli-status', 90000);
       const runtime = await text(win, 'runtime-environment');
       const cliStatus = await text(win, 'cli-status');
       if (!runtime.includes('WSL Native') || !cliStatus.includes('실행 확인 안 됨')) throw new Error(`WSL target was not shown honestly: ${runtime}; ${cliStatus}`);
       step('wsl-native-gui-scan', true, 'WSL Native selected; configuration scan completed; CLI execution not probed');
+
+      const registeredTargets = await win.webContents.executeJavaScript('window.manager.targets()') as { id: string; kind: string; homePath: string; wrappers?: { codex?: { executable: string; profiles: { alias: string; home: string }[] }; claude?: { executable: string; alias: string }; opencode?: { executable: string; alias: string } } }[];
+      const wrapperTarget = registeredTargets.find((t) => t.kind === 'wsl-windows-wrapper' && t.id.startsWith(`${target!.id}:`));
+      if (!wrapperTarget?.wrappers?.codex || wrapperTarget.wrappers.codex.profiles.length < 3 || !wrapperTarget.wrappers.claude || !wrapperTarget.wrappers.opencode) throw new Error('expected WSL Windows CLI wrapper definitions were not discovered');
+      await click(win, 'btn-back-ai');
+      await waitFor(win, 'execution-target-picker');
+      while (!(await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid="execution-target-select"] option')].some(o=>o.value===${JSON.stringify(wrapperTarget.id)}))`))) await new Promise((r) => setTimeout(r, 100));
+      await win.webContents.executeJavaScript(`(() => { const s=document.querySelector('[data-testid="execution-target-select"]'); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,${JSON.stringify(wrapperTarget.id)}); s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+      if (!(await win.webContents.executeJavaScript(`document.querySelector('[data-testid="execution-target-select"]')?.value===${JSON.stringify(wrapperTarget.id)}`))) throw new Error('WSL Windows wrapper target did not become the selected environment');
+      await click(win, 'ai-codex');
+      await waitFor(win, 'codex-profile-select', 45000);
+      await waitFor(win, 'cli-status', 45000);
+      const wrapperRuntime = await text(win, 'runtime-environment');
+      const wrapperCli = await text(win, 'cli-status');
+      const selectedRoot = await text(win, 'codex-profile-path');
+      const accountOptions = await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid="codex-profile-select"] option')].map(o=>o.textContent||''))`) as string[];
+      const profiles = wrapperTarget.wrappers.codex.profiles;
+      if (!wrapperRuntime.includes('WSL → Windows CLI wrapper') || !wrapperRuntime.includes('/home/') || !wrapperCli.includes('실행 확인 안 됨') || selectedRoot.toLowerCase() !== profiles[0].home.toLowerCase() || !profiles.every((p) => accountOptions.some((label) => label.includes(p.alias)))) throw new Error(`wrapper target did not map to its Windows Codex profile: ${wrapperRuntime}; ${selectedRoot}`);
+      const discoveredProfiles = await win.webContents.executeJavaScript(`window.manager.codexProfiles(${JSON.stringify(wrapperTarget.id)})`) as { path: string; authFilePresent: boolean }[];
+      if (!profiles.every((p) => discoveredProfiles.some((candidate) => candidate.path.toLowerCase() === p.home.toLowerCase() && candidate.authFilePresent))) throw new Error('Codex wrapper profiles or auth.json file-presence metadata were not found for every alias');
+      for (const profile of profiles.slice(1)) {
+        await win.webContents.executeJavaScript(`(() => { const s=document.querySelector('[data-testid="codex-profile-select"]'); s.value=${JSON.stringify(profile.home)}; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+        const switchAt = Date.now();
+        while (Date.now() - switchAt < 45000 && (await text(win, 'codex-profile-path')).toLowerCase() !== profile.home.toLowerCase()) await new Promise((r) => setTimeout(r, 200));
+        if ((await text(win, 'codex-profile-path')).toLowerCase() !== profile.home.toLowerCase()) throw new Error(`${profile.alias} selection did not switch the scanned CODEX_HOME`);
+      }
+      step('wsl-windows-wrapper-codex-profiles', true, 'all three aliases map to separate Windows CODEX_HOME paths; auth file existence only; CLI not run');
+
+      for (const provider of ['claude', 'opencode'] as const) {
+        await click(win, 'btn-back-ai');
+        await waitFor(win, 'execution-target-picker');
+        await win.webContents.executeJavaScript(`(() => { const s=document.querySelector('[data-testid="execution-target-select"]'); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,${JSON.stringify(wrapperTarget.id)}); s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+        await click(win, provider === 'claude' ? 'ai-claude' : 'ai-opencode');
+        await waitFor(win, 'cli-status', 45000);
+        const expected = provider === 'claude' ? wrapperTarget.wrappers.claude! : wrapperTarget.wrappers.opencode!;
+        const rendered = await win.webContents.executeJavaScript(`(() => ({ paths:[...document.querySelectorAll('[data-testid="runtime-environment"] .path')].map(e=>e.innerText), cli:document.querySelector('[data-testid="cli-status"]')?.parentElement?.querySelector('.path')?.innerText ?? '' }))()`) as { paths: string[]; cli: string };
+        const expectedConfig = provider === 'claude' ? `${wrapperTarget.homePath}\\.claude` : `${wrapperTarget.homePath}\\.config\\opencode`;
+        if (!(await text(win, 'runtime-environment')).includes('WSL → Windows CLI wrapper') || !(await text(win, 'cli-status')).includes('실행 확인 안 됨') || rendered.cli.toLowerCase() !== expected.executable.toLowerCase() || rendered.paths.at(-1)?.toLowerCase() !== expectedConfig.toLowerCase()) throw new Error(`${provider} wrapper target did not map to its actual executable/config root: ${JSON.stringify(rendered)}`);
+      }
+      step('wsl-windows-wrapper-provider-selection', true, 'Claude and OpenCode wrapper targets render without CLI execution');
     }
   } catch (e) {
     step('error', false, String(e).slice(0, 300));

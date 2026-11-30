@@ -128,6 +128,17 @@ export function parseSkillMd(text: string): { name?: string; description?: strin
   return out;
 }
 
+/** Toggle the official no-auto-invocation frontmatter field supported by Claude Code and OpenCode. */
+export function setSkillInvocationDisabled(text: string, disabled: boolean): string | null {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return null;
+  const lines = match[1].split(/\r?\n/);
+  const index = lines.findIndex((line) => /^\s*disable-model-invocation\s*:/i.test(line));
+  if (index >= 0) lines[index] = `disable-model-invocation: ${disabled ? 'true' : 'false'}`;
+  else lines.push(`disable-model-invocation: ${disabled ? 'true' : 'false'}`);
+  return `---\n${lines.join('\n')}\n---${text.slice(match[0].length)}`;
+}
+
 /** Split markdown into heading sections (title + excerpt). For memory browsing. */
 export function mdSections(text: string, cap = 20): { title: string; excerpt: string; line: number }[] {
   const lines = text.split(/\r?\n/);

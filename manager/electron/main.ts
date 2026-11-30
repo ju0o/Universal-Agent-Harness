@@ -9,8 +9,8 @@ import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
 import { shotTour, uiTest } from './shots.js';
-import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } from './files.js';
-import { buildPolicy, checkEdit, checkCreate, type EditPolicy } from './policy.js';
+import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
+import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
 import { discoverCodexProfiles, readCodexProfileRegistry, registerCodexProfile, unregisterCodexProfile } from './profiles.js';
 import { buildExecutionTargets, defaultWslHomePickerPath, discoverWslDistributions, readWslHomeRegistry, unregisterWslHome, validateWslHome, wslShareRoot, type ExecutionTarget } from './targets.js';
@@ -20,13 +20,25 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 // Path allowlist from the latest scan. Reads/writes/creates/restores are
 // refused unless the path was discovered as an editable official file/dir.
-let policy: EditPolicy = { files: new Set(), dirs: new Set() };
+let policy: EditPolicy = { files: new Set(), removable: new Set(), createFiles: new Set(), skillRoots: new Set(), agentRoots: new Set(), ruleRoots: new Set() };
 function gateEdit(path: string) {
   const c = checkEdit(String(path), policy);
-  if (!c.ok) throw new Error(c.reason);
+  if (c.ok) return;
+  const knownCreateShape = checkCreate(String(path), policy);
+  if (!knownCreateShape.ok) throw new Error(c.reason);
 }
 function gateCreate(path: string) {
   const c = checkCreate(String(path), policy);
+  if (!c.ok) throw new Error(c.reason);
+}
+function gateRestore(path: string) {
+  const edit = checkEdit(String(path), policy);
+  if (edit.ok) return;
+  const create = checkCreate(String(path), policy);
+  if (!create.ok) throw new Error(create.reason);
+}
+function gateDelete(path: string) {
+  const c = checkDelete(String(path), policy);
   if (!c.ok) throw new Error(c.reason);
 }
 
@@ -88,7 +100,9 @@ ipcMain.handle('manager:register-wsl-home', async (_e, distribution: string, hom
   return executionTargets();
 });
 ipcMain.handle('manager:unregister-wsl-home', (_e, id: string) => {
-  unregisterWslHome(wslHomeRegistryPath(), String(id));
+  const target = executionTargets().find((item) => item.id === String(id));
+  const baseId = target?.kind === 'wsl-windows-wrapper' ? target.id.replace(/:windows-wrappers$/, '') : String(id);
+  unregisterWslHome(wslHomeRegistryPath(), baseId);
   return executionTargets();
 });
 ipcMain.handle('manager:codex-profiles', async (_e, targetId?: string) => {
@@ -136,6 +150,20 @@ async function scanWsl(provider: 'claude' | 'codex' | 'opencode', target: Execut
   });
 }
 
+function scanWslWindowsWrapper(provider: 'claude' | 'codex' | 'opencode', target: ExecutionTarget, projects: string[], configHome: string) {
+  const wrapper = target.wrappers?.[provider];
+  const cli = { found: null, path: wrapper?.executable ?? null, version: null,
+    error: wrapper ? `WSL 별칭 경로를 읽었습니다 (${provider === 'codex' ? target.wrappers?.codex?.profiles.map((p) => p.alias).join(', ') : ('alias' in wrapper ? wrapper.alias : '')}). GUI에서 CLI를 실행하지 않았습니다.` : '이 WSL 홈에서 해당 Windows CLI 래퍼를 찾지 못했습니다.' };
+  const runtime: RuntimeEnvironment = {
+    platform: 'win32', kind: 'windows', label: `WSL → Windows CLI wrapper · ${target.distribution}`,
+    home: target.homePath, invocationHome: target.runtimeHome,
+  };
+  const options = { runtime, cli, queryCli: false, queryMcp: false };
+  if (provider === 'codex') return scanCodex(target.homePath, projects, configHome, options);
+  if (provider === 'opencode') return scanOpencode(target.homePath, projects, configHome, options);
+  return scanClaude(target.homePath, projects, configHome, options);
+}
+
 ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null, targetId?: string | null) => {
   const target = executionTarget(targetId);
   const h = home ?? target.homePath;
@@ -144,13 +172,15 @@ ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[
   const selected = normalizedProvider === 'codex' && codexHome ? codexProfiles(target.id).find((p) => p.path === codexHome)?.path : undefined;
   if (normalizedProvider === 'codex' && codexHome && !selected) throw new Error('codex-profile-not-registered-for-target');
   const wsl = target.kind === 'wsl';
+  const wrapper = target.kind === 'wsl-windows-wrapper';
   const pathJoin = process.platform === 'win32' ? win32.join : join;
-  const claudeHome = wsl ? pathJoin(h, '.claude') : currentProviderConfigHome('claude', h).path;
-  const codexRoot = selected ?? (wsl ? pathJoin(h, '.codex') : currentProviderConfigHome('codex', h).path);
-  const opencodeHome = wsl ? pathJoin(h, '.config', 'opencode') : currentProviderConfigHome('opencode', h).path;
+  const claudeHome = wsl ? pathJoin(h, '.claude') : wrapper ? win32.join(h, '.claude') : currentProviderConfigHome('claude', h).path;
+  const codexRoot = selected ?? (wsl ? pathJoin(h, '.codex') : wrapper ? win32.join(h, '.codex') : currentProviderConfigHome('codex', h).path);
+  const opencodeHome = wsl ? pathJoin(h, '.config', 'opencode') : wrapper ? win32.join(h, '.config', 'opencode') : currentProviderConfigHome('opencode', h).path;
   const runtime = wsl ? { platform: 'linux' as const, kind: 'wsl' as const, label: `WSL Native · ${target.distribution}`, home: target.runtimeHome } : undefined;
   const r = wsl
     ? await scanWsl(normalizedProvider, target, ps, normalizedProvider === 'claude' ? claudeHome : normalizedProvider === 'codex' ? codexRoot : opencodeHome)
+    : wrapper ? scanWslWindowsWrapper(normalizedProvider, target, ps, normalizedProvider === 'claude' ? claudeHome : normalizedProvider === 'codex' ? codexRoot : opencodeHome)
     : normalizedProvider === 'codex' ? scanCodex(h, ps, codexRoot) : normalizedProvider === 'opencode' ? scanOpencode(h, ps, opencodeHome) : scanClaude(h, ps, claudeHome);
   if (runtime) r.runtime = runtime;
   policy = buildPolicy(r);
@@ -183,9 +213,13 @@ ipcMain.handle('manager:create', (_e, path: string, text: string) => {
   gateCreate(path);
   return isWslShare(String(path)) ? runIoWorker({ operation: 'create', path: String(path), text: String(text) }) : createManaged(String(path), String(text));
 });
-ipcMain.handle('manager:backups', (_e, path: string) => { gateEdit(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'backups', path: String(path) }) : listBackups(String(path)); });
+ipcMain.handle('manager:delete', (_e, path: string, expectedHash: string) => {
+  gateDelete(String(path));
+  return isWslShare(String(path)) ? runIoWorker({ operation: 'delete', path: String(path), hash: String(expectedHash) }) : deleteManaged(String(path), String(expectedHash));
+});
+ipcMain.handle('manager:backups', (_e, path: string) => { gateRestore(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'backups', path: String(path) }) : listBackups(String(path)); });
 ipcMain.handle('manager:restore', (_e, path: string, backup: string, expectedHash: string | undefined) => {
-  gateEdit(path);
+  gateRestore(path);
   return isWslShare(String(path)) ? runIoWorker({ operation: 'restore', path: String(path), backup: String(backup), hash: expectedHash === undefined ? undefined : String(expectedHash) }) : restoreBackup(String(path), String(backup), expectedHash === undefined ? undefined : String(expectedHash));
 });
 

@@ -8,7 +8,7 @@ export interface FileStatus {
 
 export {
   statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, mdSections,
-  setJsonKey, addPermissionRule, removePermissionRule, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
+  setJsonKey, addPermissionRule, removePermissionRule, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments, setSkillInvocationDisabled,
   FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard, type SettingsLayer, type ScopeRow,
 } from './ui-utils.js';
 export interface ScannedFile {
@@ -60,8 +60,8 @@ export interface ClaudeScan {
   provider: 'claude' | 'codex' | 'opencode';
   home: string;
   configHome: string;
-  runtime: { platform: string; kind: 'windows' | 'wsl' | 'macos' | 'linux'; label: string; home: string };
-  cli: { found: boolean; path: string | null; version: string | null; error?: string };
+  runtime: { platform: string; kind: 'windows' | 'wsl' | 'macos' | 'linux'; label: string; home: string; invocationHome?: string };
+  cli: { found: boolean | null; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: {
     input: string;
@@ -93,11 +93,16 @@ export interface CodexProfile {
 
 export interface ExecutionTarget {
   id: string;
-  kind: 'windows' | 'wsl';
+  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper';
   label: string;
   homePath: string;
   runtimeHome: string;
   distribution?: string;
+  wrappers?: {
+    codex?: { executable: string; profiles: { alias: string; home: string }[] };
+    claude?: { executable: string; alias: string };
+    opencode?: { executable: string; alias: string };
+  };
 }
 export interface WslDistribution { id: string; name: string }
 
@@ -116,6 +121,7 @@ declare global {
       read: (path: string) => Promise<{ text: string; hash: string; size: number }>;
       write: (path: string, text: string, expectedHash: string) => Promise<{ hash: string; backup: string; bytes: number }>;
       create: (path: string, text: string) => Promise<{ hash: string; backup: null }>;
+      delete: (path: string, expectedHash: string) => Promise<{ backup: string }>;
       backups: (path: string) => Promise<string[]>;
       restore: (path: string, backup: string, expectedHash?: string) => Promise<{ hash: string }>;
     };

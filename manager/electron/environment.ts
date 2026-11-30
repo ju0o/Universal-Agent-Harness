@@ -10,6 +10,8 @@ export interface RuntimeEnvironment {
   kind: RuntimeKind;
   label: string;
   home: string;
+  /** Linux home of the WSL shell when it invokes a Windows-native CLI. */
+  invocationHome?: string;
 }
 
 export interface EnvironmentInput {

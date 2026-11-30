@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { readManaged, writeManaged, createManaged, listBackups, restoreBackup, sha256 } from './files.js';
+import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup, sha256 } from './files.js';
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'hm-edit-'));
@@ -86,6 +86,19 @@ describe('restore verifies content', () => {
   it('outside-dir and missing backups are refused', () => {
     const root = fixture();
     assert.throws(() => restoreBackup(join(root, 'settings.json'), join(tmpdir(), 'other.json')), /backup-outside-dir|backup-missing/);
+    rmSync(root, { recursive: true, force: true });
+  });
+  it('deletes discovered markdown with a backup and restores a missing target', () => {
+    const root = fixture();
+    const path = join(root, 'CLAUDE.md');
+    const original = readManaged(path);
+    const removed = deleteManaged(path, original.hash);
+    assert.equal(readFileSync(removed.backup, 'utf8'), '# hi\n');
+    assert.deepEqual(listBackups(path), [removed.backup]);
+    assert.throws(() => readManaged(path), /ENOENT/);
+    const restored = restoreBackup(path, removed.backup, original.hash);
+    assert.equal(restored.hash, original.hash);
+    assert.equal(readFileSync(path, 'utf8'), '# hi\n');
     rmSync(root, { recursive: true, force: true });
   });
   it('restore with a stale hash is refused (simultaneous change)', () => {

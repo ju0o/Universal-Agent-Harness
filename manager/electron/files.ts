@@ -13,7 +13,6 @@ import { stripJsonComments } from '../src/ui-utils.js';
 
 const DENIED_BASES = new Set(['.credentials.json', 'auth.json', '.claude.json']);
 const EDITABLE_JSON = new Set(['settings.json']);
-const EDITABLE_MD = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
@@ -39,15 +38,15 @@ function validateForSave(path: string, text: string): void {
   const base = basename(path);
   if (EDITABLE_JSON.has(base)) JSON.parse(text); // throws on malformed
   else if (/\.jsonc$/i.test(base)) JSON.parse(stripJsonComments(text)); // comments allowed, structure must parse
+  else if (/\.json$/i.test(base)) JSON.parse(text);
 }
 
 export function createManaged(path: string, text: string): { hash: string; backup: null } {
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
   const base = basename(path);
-  // Creation is allowed for official markdown docs anywhere in a discovered
-  // config dir (the policy layer enforces the directory). JSON stays restricted.
-  if (!EDITABLE_JSON.has(base) && !base.toLowerCase().endsWith('.md')) throw new Error('create-scope-denied');
+  // Policy checks exact missing official files or provider-shaped skill/role/rule paths.
+  if (!EDITABLE_JSON.has(base) && !/\.(md|jsonc|json)$/i.test(base)) throw new Error('create-scope-denied');
   if (existsSync(path)) throw new Error('already-exists');
   validateForSave(path, text);
   mkdirSync(dirname(path), { recursive: true });
@@ -82,6 +81,20 @@ export function writeManaged(path: string, text: string, expectedHash: string): 
   return { hash: sha256(text), backup, bytes: Buffer.byteLength(text) };
 }
 
+export function deleteManaged(path: string, expectedHash: string): { backup: string } {
+  const gate = editAllowed(path);
+  if (!gate.ok) throw new Error(gate.reason);
+  if (!/\.(md|toml)$/i.test(basename(path))) throw new Error('delete-format-denied');
+  const current = readManaged(path);
+  if (current.hash !== expectedHash) throw new Error('simultaneous-change');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backup = `${path}.uah-backup-${stamp}`;
+  copyFileSync(path, backup);
+  unlinkSync(path);
+  if (existsSync(path)) throw new Error('delete-unverified');
+  return { backup };
+}
+
 export function listBackups(path: string): string[] {
   const dir = dirname(path);
   const base = basename(path);
@@ -98,15 +111,18 @@ export function restoreBackup(path: string, backupPath: string, expectedHash?: s
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
   const resolved = resolve(backupPath);
-  if (!resolved.startsWith(resolve(dirname(path)))) throw new Error('backup-outside-dir');
+  if (dirname(resolved) !== resolve(dirname(path)) || !basename(resolved).startsWith(`${basename(path)}.uah-backup-`)) throw new Error('backup-outside-dir');
   if (!existsSync(resolved)) throw new Error('backup-missing');
-  if (expectedHash !== undefined) {
+  const targetExists = existsSync(path);
+  if (expectedHash !== undefined && targetExists) {
     const current = readManaged(path);
     if (current.hash !== expectedHash) throw new Error('simultaneous-change');
   }
   const want = readFileSync(resolved, 'utf8');
+  validateForSave(path, want);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  copyFileSync(path, `${path}.uah-backup-${stamp}`);
+  if (targetExists) copyFileSync(path, `${path}.uah-backup-${stamp}`);
+  else mkdirSync(dirname(path), { recursive: true });
   atomicReplace(path, want);
   const after = readFileSync(path, 'utf8');
   if (after !== want) throw new Error('restore-unverified');

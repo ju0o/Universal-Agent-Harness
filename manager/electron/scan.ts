@@ -582,7 +582,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     projects,
     memory,
     mcp,
-    ...(options.queryMcp === false ? { mcpNote: '선택한 WSL Native 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}),
+    ...(options.queryMcp === false ? { mcpNote: '선택한 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}),
     plugins,
     applied: 'unknown',
     appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',

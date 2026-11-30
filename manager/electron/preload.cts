@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('manager', {
   read: (path: string) => ipcRenderer.invoke('manager:read', path),
   write: (path: string, text: string, expectedHash: string) => ipcRenderer.invoke('manager:write', path, text, expectedHash),
   create: (path: string, text: string) => ipcRenderer.invoke('manager:create', path, text),
+  delete: (path: string, expectedHash: string) => ipcRenderer.invoke('manager:delete', path, expectedHash),
   backups: (path: string) => ipcRenderer.invoke('manager:backups', path),
   restore: (path: string, backup: string, expectedHash?: string) => ipcRenderer.invoke('manager:restore', path, backup, expectedHash),
   layers: (home?: string, project?: string, targetId?: string) => ipcRenderer.invoke('manager:layers', home ?? null, project ?? null, targetId ?? null),

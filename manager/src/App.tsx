@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
-  setJsonKey, addPermissionRule, removePermissionRule,
+  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
@@ -375,9 +375,9 @@ export default function App() {
             {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
             {!targets.length && <option value="windows-native">Windows Native</option>}
           </select>
-          {targetId !== 'windows-native' && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 연결만 해제</button>}
+          {targets.find((target) => target.id === targetId)?.kind !== 'windows' && targetId !== 'windows-native' && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 연결만 해제</button>}
           {wslDistributions.length > 0 && <>
-            <div className="sub" style={{ marginTop: 8 }}>WSL Native 사용자 홈 연결 (Windows 실행 파일 래퍼 계정과 분리)</div>
+          <div className="sub" style={{ marginTop: 8 }}>WSL Native 홈과 감지된 WSL → Windows CLI 래퍼를 별도 환경으로 연결합니다.</div>
             <select className="input" data-testid="wsl-distro-select" value={wslDistribution} onChange={(e) => setWslDistribution(e.target.value)}>
               {wslDistributions.map((distro) => <option key={distro.id} value={distro.name}>{distro.name}</option>)}
             </select>
@@ -399,13 +399,13 @@ export default function App() {
           <div className="title">OpenCode</div>
           <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
         </div>
-        <div className="note">Windows Native와 연결한 WSL Native를 구분합니다. WSL 셸 명령은 실행하지 않고 등록한 홈의 설정 파일을 직접 탐색합니다.</div>
+        <div className="note">Windows Native, WSL Native, WSL에서 호출하는 Windows CLI 래퍼 환경을 구분합니다. 래퍼 대상은 확인한 Windows 설정 파일을 탐색하며 CLI를 실행하지 않습니다.</div>
       </div>
     );
   }
 
   if (screen.name === 'detail') {
-    return <DetailView file={screen.file} onBack={() => setScreen(screen.back)} />;
+    return <DetailView file={screen.file} onBack={() => setScreen(screen.back)} onChanged={() => { loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId).then(setScan).catch((e) => setError(String(e).slice(0, 300))); }} />;
   }
 
   if (screen.name === 'itemdetail') {
@@ -417,7 +417,7 @@ export default function App() {
   }
 
   if (screen.name === 'funclist') {
-    return <FuncListScreen scan={scan} func={screen.func} scope={screen.scope} projectInput={screen.projectInput} onBack={() => setScreen(screen.back)} onOpenFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} onOpenItem={(item) => setScreen({ name: 'itemdetail', item, back: screen })} />;
+    return <FuncListScreen scan={scan} func={screen.func} scope={screen.scope} projectInput={screen.projectInput} onBack={() => setScreen(screen.back)} onChanged={() => { loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId).then(setScan).catch((e) => setError(String(e).slice(0, 300))); }} onOpenFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} onOpenItem={(item) => setScreen({ name: 'itemdetail', item, back: screen })} />;
   }
 
   const tab = screen.tab;
@@ -440,7 +440,7 @@ export default function App() {
           <select className="input" data-testid="codex-profile-select" value={codexHome || scan.configHome} onChange={(e) => setCodexHome(e.target.value)} style={{ marginTop: 8 }}>
             {!codexProfiles.some((profile) => profile.path === (codexHome || scan.configHome)) && <option value={codexHome || scan.configHome}>{scan.configHome} · 현재 실행 환경</option>}
             {codexProfiles.map((profile) => <option key={profile.id} value={profile.path}>
-              {profile.name} · {profile.source === 'environment' ? '환경 변수' : profile.source === 'default' ? '기본 경로' : profile.source === 'registered' ? '등록됨' : '발견됨'} · {profile.exists ? '폴더 있음' : '폴더 없음'}
+              {targets.find((target) => target.id === targetId)?.wrappers?.codex?.profiles.find((entry) => entry.home.toLowerCase() === profile.path.toLowerCase())?.alias ?? profile.name} · {profile.source === 'environment' ? '환경 변수' : profile.source === 'default' ? '기본 경로' : profile.source === 'registered' ? '등록됨' : '발견됨'} · {profile.exists ? '폴더 있음' : '폴더 없음'}
             </option>)}
           </select>
           <div className="path" data-testid="codex-profile-path" style={{ marginTop: 6 }}>{scan.configHome}</div>
@@ -453,7 +453,7 @@ export default function App() {
           {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}
           {profileError && <div className="error" data-testid="codex-profile-error">등록 경로를 처리하지 못했습니다: {profileError}</div>}
           <div className="note">Windows, WSL, macOS, Linux는 각각 앱이 실행된 환경을 기준으로 탐색합니다. Windows에서 WSL Native 경로를 같은 계정으로 합치지 않습니다.</div>
-          {targetId === 'windows-native' && <div className="note">codex1/2/3 WSL 별칭은 Windows CLI와 각 Windows CODEX_HOME을 사용합니다. 이 선택기는 Windows 프로필이며 WSL Native 인증과 분리되어 있습니다.</div>}
+          {targets.find((target) => target.id === targetId)?.kind === 'wsl-windows-wrapper' && <div className="note" data-testid="wsl-wrapper-codex-note">WSL 래퍼 계정을 선택했습니다. 각 codex 별칭은 Windows CLI를 실행하며 선택한 Windows CODEX_HOME의 실제 설정 파일을 탐색합니다. 인증 내용은 읽지 않습니다.</div>}
         </div>
       )}
       {error && <div className="error">{error}</div>}
@@ -469,6 +469,7 @@ export default function App() {
             <div className="title">실행 환경 · {scan.runtime.label}</div>
             <div className="sub">사용자 HOME</div>
             <div className="path">{scan.runtime.home}</div>
+            {scan.runtime.invocationHome && <><div className="sub" style={{ marginTop: 6 }}>호출 셸 HOME (WSL)</div><div className="path">{scan.runtime.invocationHome}</div></>}
             <div className="sub" style={{ marginTop: 6 }}>공급자 설정 경로</div>
             <div className="path">{scan.configHome}</div>
           </div>
@@ -478,8 +479,8 @@ export default function App() {
       )}
       {scan && tab === 'projects' && (
         <>
-          <input className="input" data-testid="project-input" placeholder={targetId === 'windows-native' ? 'Windows 프로젝트 경로 (예: C:\\work\\proj)' : `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)`} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
-          {targetId !== 'windows-native' && <div className="note">Windows GUI에서 WSL 프로젝트를 탐색할 때는 이 배포판의 `\\wsl$` 공유 경로를 입력하세요.</div>}
+          <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
+          {targets.find((target) => target.id === targetId)?.kind === 'wsl' && <div className="note">Windows GUI에서 WSL Native 프로젝트를 탐색할 때는 이 배포판의 `\\wsl$` 공유 경로를 입력하세요. Windows CLI 래퍼 환경에서는 Windows 경로를 사용하세요.</div>}
           <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths([...projectPaths, projectInput.trim()]); setProjectInput(''); }}>추가</button>
           {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 위에서 경로를 추가하세요.</div>}
           {scan.projects.map((p) => (
@@ -558,7 +559,7 @@ function ScopeAnalysis({ scan, projectPaths, targetId }: { scan: ClaudeScan | nu
   );
 }
 
-function DetailView({ file: f, onBack }: { file: ScannedFile; onBack: () => void }) {
+function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack: () => void; onChanged: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [hash, setHash] = useState('');
   const [editing, setEditing] = useState(false);
@@ -568,6 +569,7 @@ function DetailView({ file: f, onBack }: { file: ScannedFile; onBack: () => void
   const [msg, setMsg] = useState('');
   const [isErr, setIsErr] = useState(false);
   const editable = !f.section && f.status.exists && (f.kind === 'settings' || f.kind === 'memory' || f.kind === 'skills' || f.kind === 'agents' || f.kind === 'context' || f.kind === 'rules');
+  const deletable = !f.section && f.status.exists && ['skills', 'agents', 'context', 'rules'].includes(f.kind) && /\.(md|toml)$/i.test(f.path);
 
   useEffect(() => {
     if (!window.manager) { setMsg('앱 다리가 없습니다'); setIsErr(true); return; }
@@ -598,6 +600,18 @@ function DetailView({ file: f, onBack }: { file: ScannedFile; onBack: () => void
       const cur = await window.manager.read(f.path);
       setText(cur.text); setDraft(cur.text); setHash(cur.hash); setEditing(false); setPreview(false);
       setMsg('복구됨 · 내용 확인됨'); setIsErr(false);
+      onChanged();
+    } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
+  };
+
+  const remove = async () => {
+    if (!window.manager || !hash || !window.confirm('이 항목을 제거하고 같은 폴더에 복구용 백업을 보관할까요?')) return;
+    try {
+      const result = await window.manager.delete(f.path, hash);
+      setText(null); setEditing(false); setPreview(false);
+      setBackups(await window.manager.backups(f.path));
+      setMsg(`제거됨 · 복구 백업 보관: ${result.backup.split(/[/\\]/).pop()}`); setIsErr(false);
+      onChanged();
     } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
   };
 
@@ -628,6 +642,7 @@ function DetailView({ file: f, onBack }: { file: ScannedFile; onBack: () => void
           <>
             <pre className="path" data-testid="detail-content" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>
             {editable && <button className="btn" data-testid="btn-edit" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>}
+            {deletable && <button className="back" data-testid="btn-delete-managed" onClick={remove}>백업 후 제거</button>}
           </>
         )}
         {editable && editing && !preview && (
@@ -710,15 +725,44 @@ function FuncsScreen({ scan, scope, projectInput, onBack, onOpen }: {
   );
 }
 
-function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, onOpenItem }: {
+function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, onOpenFile, onOpenItem }: {
   scan: ClaudeScan | null; func: FuncId; scope: 'user' | 'project'; projectInput?: string;
-  onBack: () => void; onOpenFile: (f: ScannedFile) => void; onOpenItem: (i: FuncItem) => void;
+  onBack: () => void; onChanged: () => void; onOpenFile: (f: ScannedFile) => void; onOpenItem: (i: FuncItem) => void;
 }) {
   const [items, setItems] = useState<FuncItem[] | null>(null);
   const [autoNote, setAutoNote] = useState('');
   const [msg, setMsg] = useState('');
+  const [createSpec, setCreateSpec] = useState<{ kind: 'context' | 'skill' | 'role' | 'rule' | 'settings'; path: string } | null>(null);
+  const [createName, setCreateName] = useState('');
+  const [createBody, setCreateBody] = useState('');
+  const [createBusy, setCreateBusy] = useState(false);
   const files = filesOf(scan, scope, projectInput);
   const card = FUNC_CARDS.find((c) => c.id === func)!;
+  const pathsInScope = (f: ScannedFile) => scope === 'project' ? f.scope === 'project' : f.scope === 'user';
+  const missingContexts = files.filter((f) => f.kind === 'context' && !f.status.exists && pathsInScope(f));
+  const roots = (kind: 'skills' | 'agents' | 'rules') => files.filter((f) => f.kind === kind && f.path.split(/[/\\]/).pop()?.toLowerCase() === kind && pathsInScope(f));
+  const startCreate = (kind: 'context' | 'skill' | 'role' | 'rule' | 'settings', path: string) => {
+    const base = path.split(/[/\\]/).pop() ?? '';
+    setCreateSpec({ kind, path });
+    setCreateName(kind === 'context' || kind === 'settings' ? base : '');
+    setCreateBody(kind === 'settings' ? '{}\n' : kind === 'context' ? `# ${base.replace(/\.md$/i, '')}\n\n` : `---\nname: ${kind === 'skill' || kind === 'role' ? 'new-item' : 'new-rule'}\ndescription: Describe when this ${kind} applies.\n---\n\n# ${kind === 'skill' || kind === 'role' ? 'New item' : 'New rule'}\n\n`);
+    setMsg('');
+  };
+  const saveNewItem = async () => {
+    if (!createSpec || !window.manager) return;
+    const slug = createName.toLowerCase().trim().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+    if (['skill', 'role', 'rule'].includes(createSpec.kind) && !slug) { setMsg('영문 또는 숫자로 항목 ID를 입력하세요.'); return; }
+    const path = createSpec.kind === 'skill' ? `${createSpec.path}/${slug}/SKILL.md`
+      : createSpec.kind === 'role' || createSpec.kind === 'rule' ? `${createSpec.path}/${slug}.md` : createSpec.path;
+    const content = createBody.replace(/new-item/g, slug || 'new-item').replace(/new-rule/g, slug || 'new-rule').replace(/# New item/g, `# ${slug}`).replace(/# New rule/g, `# ${slug}`);
+    setCreateBusy(true); setMsg('');
+    try {
+      await window.manager.create(path, content);
+      setCreateSpec(null); setMsg('공식 경로에 생성했습니다. 새로 탐색했습니다.');
+      onChanged();
+    } catch (e) { setMsg(friendlyError(e)); }
+    finally { setCreateBusy(false); }
+  };
 
   useEffect(() => {
     if (!window.manager) { setMsg('앱 다리가 없습니다'); return; }
@@ -759,6 +803,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, o
       {msg && <div className="error">{msg}</div>}
       {items === null && !msg && <div className="note">읽는 중…</div>}
       {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
+      {func === 'context' && missingContexts.length > 0 && <div className="card" data-testid="create-context-options"><div className="title">누락된 공식 지침 파일</div>{missingContexts.filter((f) => !/managed-claude-md/i.test(f.key)).map((f) => <button key={f.path} className="back" data-testid={`create-context-${f.key}`} onClick={() => startCreate('context', f.path)}>{f.key} 만들기 · {f.scope}</button>)}</div>}
+      {func === 'skills' && roots('skills').length > 0 && <button className="btn" data-testid="btn-create-skill" onClick={() => startCreate('skill', roots('skills')[0].path)}>새 Skill 만들기 · SKILL.md</button>}
+      {func === 'roles' && scan?.provider === 'claude' && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>새 Claude Agent 만들기</button>}
+      {func === 'rules' && scan?.provider === 'claude' && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>새 규칙 파일 만들기</button>}
+      {func === 'settings' && ['claude', 'opencode'].includes(scan?.provider ?? '') && files.filter((f) => f.kind === 'settings' && !f.status.exists && pathsInScope(f) && /^(settings\.json|opencode\.json)$/i.test(f.path.split(/[/\\]/).pop() ?? '')).map((f) => <button key={f.path} className="btn" data-testid="btn-create-settings" onClick={() => startCreate('settings', f.path)}>{f.key} 만들기</button>)}
+      {createSpec && <div className="card" data-testid="create-item-form">
+        <div className="title">새 {createSpec.kind} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
+        <div className="path">{createSpec.path}{createSpec.kind === 'skill' ? '/<id>/SKILL.md' : ['role', 'rule'].includes(createSpec.kind) ? '/<id>.md' : ''}</div>
+        {['skill', 'role', 'rule'].includes(createSpec.kind) && <input className="input" data-testid="create-item-name" placeholder="영문 ID" value={createName} onChange={(e) => setCreateName(e.target.value)} />}
+        <textarea className="input" data-testid="create-item-content" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={createBody} onChange={(e) => setCreateBody(e.target.value)} />
+        <button className="btn" data-testid="btn-create-save" disabled={createBusy} onClick={saveNewItem}>새 항목 저장</button>
+        <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
+      </div>}
+      {msg && <div className="note" data-testid="create-item-msg">{msg}</div>}
       {(items ?? []).map((it) => (
         <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
           <div className="title">{it.title}</div>
@@ -789,12 +847,16 @@ function RawFileRow({ files, onOpenFile }: { files: ScannedFile[]; onOpenFile: (
 function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack: () => void; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {
   const [extra, setExtra] = useState<string | null>(null);
   const [rawHead, setRawHead] = useState<string | null>(null);
+  const [skillSource, setSkillSource] = useState('');
+  const [skillHash, setSkillHash] = useState('');
+  const [skillMsg, setSkillMsg] = useState('');
   useEffect(() => {
     if (!window.manager) return;
     if (item.kind === 'skill' || item.kind === 'role') {
       window.manager.read(item.path).then((r) => {
         setRawHead(r.text.split('\n').slice(0, 6).join('\n'));
         if (item.kind === 'skill') {
+          setSkillSource(r.text); setSkillHash(r.hash);
           const p = parseSkillMd(r.text);
           setExtra([p.name ? `이름: ${p.name}` : null, p.description ? `설명: ${p.description}` : null, p.whenToUse ? `사용 목적: ${p.whenToUse}` : null, p.method ? `방법: ${p.method}` : null, p.model ? `모델: ${p.model}` : null, p.tools ? `도구: ${p.tools}` : null].filter(Boolean).join('\n') || null);
         } else {
@@ -809,6 +871,17 @@ function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.path]);
+  const skillDisabled = /(?:^|\n)\s*disable-model-invocation\s*:\s*(?:true|yes|on|1)\s*(?:\r?$)/im.test(skillSource);
+  const toggleSkillInvocation = async () => {
+    if (!window.manager) return;
+    const next = setSkillInvocationDisabled(skillSource, !skillDisabled);
+    if (next === null) { setSkillMsg('Frontmatter가 없어 안전하게 비활성화할 수 없습니다.'); return; }
+    try {
+      const saved = await window.manager.write(item.path, next, skillHash);
+      setSkillSource(next); setSkillHash(saved.hash); setRawHead(next.split('\n').slice(0, 6).join('\n'));
+      setSkillMsg(!skillDisabled ? '자동 호출을 껐습니다. 직접 호출은 유지됩니다.' : '자동 호출을 허용했습니다.');
+    } catch (e) { setSkillMsg(friendlyError(e)); }
+  };
   const openParent = (kind: ScannedFile['kind']) => goFile({ key: item.path.split(/[/\\]/).pop() ?? '', path: item.path, scope: item.scope as 'user' | 'project', kind, status: { exists: true, size: 0, readable: true } });
   return (
     <div className="app">
@@ -818,6 +891,11 @@ function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack
       </div>
       <div className="detail" data-testid="item-detail">
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
+        {item.kind === 'skill' && (scan?.provider === 'claude' || scan?.provider === 'opencode') && <>
+          <div className="row"><span>자동 호출</span><span>{skillDisabled ? '중지됨 · 직접 호출 가능' : '허용됨'}</span></div>
+          <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
+          {skillMsg && <div className="note" data-testid="skill-toggle-msg">{skillMsg}</div>}
+        </>}
         {item.kind === 'memory' && <div className="note">저장 위치: <span className="path">{item.path}{item.line ? `:${item.line}` : ''}</span></div>}
         {(item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool') && (
           <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'hook' || item.kind === 'rule' ? (item.kind === 'hook' ? 'settings' : 'settings') as ScannedFile['kind'] : 'settings')}>원본 파일에서 보기·편집</button>

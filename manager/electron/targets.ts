@@ -6,13 +6,51 @@ const LXSS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss';
 
 export interface WslDistribution { id: string; name: string }
 export interface WslHomeRecord { distribution: string; homePath: string; linuxHome: string }
+export interface WslWindowsWrappers {
+  codex?: { executable: string; profiles: { alias: string; home: string }[] };
+  claude?: { executable: string; alias: string };
+  opencode?: { executable: string; alias: string };
+}
 export interface ExecutionTarget {
   id: string;
-  kind: 'windows' | 'wsl';
+  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper';
   label: string;
   homePath: string;
   runtimeHome: string;
   distribution?: string;
+  wrappers?: WslWindowsWrappers;
+}
+
+function mntPathToWindows(value: string): string | null {
+  const match = value.match(/^\/mnt\/([a-z])\/(.+)$/i);
+  return match ? `${match[1].toUpperCase()}:\\${match[2].replace(/\//g, '\\')}` : null;
+}
+
+/** Read only the literal command paths and CODEX_HOME arguments from known WSL aliases. */
+export function parseWslWindowsWrappers(text: string): WslWindowsWrappers {
+  const codexExeMatch = text.match(/^\s*__uah_codex_exe\s*=\s*["']([^"']+)["']/m);
+  const codexExecutable = codexExeMatch ? mntPathToWindows(codexExeMatch[1]) : null;
+  const profiles = ['1', '2', '3'].flatMap((n) => {
+    const match = text.match(new RegExp(`^\\s*codex${n}\\(\\)\\s*\\{\\s*__uah_run_codex\\s+([^\\s;]+)`, 'm'));
+    const home = match ? mntPathToWindows(match[1]) : null;
+    return home ? [{ alias: `codex${n}`, home }] : [];
+  });
+  const direct = (alias: string) => {
+    const match = text.match(new RegExp(`^\\s*${alias}\\(\\)\\s*\\{\\s*([^\\s;]+)`, 'm'));
+    return match ? mntPathToWindows(match[1]) : null;
+  };
+  const claude = direct('claudew');
+  const opencode = direct('opencodew');
+  return {
+    ...(codexExecutable && profiles.length ? { codex: { executable: codexExecutable, profiles } } : {}),
+    ...(claude ? { claude: { executable: claude, alias: 'claudew' } } : {}),
+    ...(opencode ? { opencode: { executable: opencode, alias: 'opencodew' } } : {}),
+  };
+}
+
+function readWslWindowsWrappers(record: WslHomeRecord): WslWindowsWrappers {
+  try { return parseWslWindowsWrappers(readFileSync(join(record.homePath, '.bash_aliases'), 'utf8')); }
+  catch { return {}; }
 }
 
 export function parseRegistryKeys(text: string): string[] {
@@ -95,11 +133,20 @@ export function wslTargetId(record: WslHomeRecord): string {
 export function buildExecutionTargets(windowsHome: string, records: WslHomeRecord[]): ExecutionTarget[] {
   return [
     { id: 'windows-native', kind: 'windows', label: 'Windows Native', homePath: windowsHome, runtimeHome: windowsHome },
-    ...records.map((record) => ({
-      id: wslTargetId(record), kind: 'wsl' as const,
-      label: `WSL · ${record.distribution} · ${record.linuxHome}`,
-      homePath: record.homePath, runtimeHome: record.linuxHome, distribution: record.distribution,
-    })),
+    ...records.flatMap((record) => {
+      const wrappers = readWslWindowsWrappers(record);
+      const native: ExecutionTarget = {
+        id: wslTargetId(record), kind: 'wsl',
+        label: `WSL Native · ${record.distribution} · ${record.linuxHome}`,
+        homePath: record.homePath, runtimeHome: record.linuxHome, distribution: record.distribution,
+      };
+      const hasWrappers = Boolean(wrappers.codex || wrappers.claude || wrappers.opencode);
+      return [native, ...(hasWrappers ? [{
+        id: `${wslTargetId(record)}:windows-wrappers`, kind: 'wsl-windows-wrapper' as const,
+        label: `WSL → Windows CLI · ${record.distribution} · ${record.linuxHome}`,
+        homePath: windowsHome, runtimeHome: record.linuxHome, distribution: record.distribution, wrappers,
+      }] : [])];
+    }),
   ];
 }
 
