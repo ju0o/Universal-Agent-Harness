@@ -58,6 +58,9 @@ export interface PluginInfo {
 }
 export interface ClaudeScan {
   provider: 'claude' | 'codex' | 'opencode';
+  home: string;
+  configHome: string;
+  runtime: { platform: string; kind: 'windows' | 'wsl' | 'macos' | 'linux'; label: string; home: string };
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: {
@@ -76,10 +79,25 @@ export interface ClaudeScan {
   appliedNote: string;
 }
 
+export interface CodexProfile {
+  id: string;
+  name: string;
+  path: string;
+  source: 'environment' | 'default' | 'discovered' | 'registered';
+  active: boolean;
+  registered: boolean;
+  exists: boolean;
+  configPresent: boolean;
+  authFilePresent: boolean;
+}
+
 declare global {
   interface Window {
   manager?: {
-    scan: (home?: string, projects?: string[], provider?: string) => Promise<ClaudeScan>;
+    scan: (home?: string, projects?: string[], provider?: string, codexHome?: string) => Promise<ClaudeScan>;
+    codexProfiles: () => Promise<CodexProfile[]>;
+    registerCodexProfile: (name?: string) => Promise<CodexProfile[]>;
+    unregisterCodexProfile: (id: string) => Promise<CodexProfile[]>;
     layers: (home?: string, project?: string) => Promise<SettingsLayer[]>;
       read: (path: string) => Promise<{ text: string; hash: string; size: number }>;
       write: (path: string, text: string, expectedHash: string) => Promise<{ hash: string; backup: string; bytes: number }>;
@@ -90,9 +108,9 @@ declare global {
   }
 }
 
-export async function loadScan(provider: string, projectPaths: string[]): Promise<ClaudeScan> {
+export async function loadScan(provider: string, projectPaths: string[], codexHome?: string): Promise<ClaudeScan> {
   if (!window.manager) throw new Error('manager-bridge-missing');
-  return window.manager.scan(undefined, projectPaths, provider);
+  return window.manager.scan(undefined, projectPaths, provider, codexHome);
 }
 
 export function friendlyError(e: unknown): string {

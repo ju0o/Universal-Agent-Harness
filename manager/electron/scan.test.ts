@@ -73,6 +73,16 @@ describe('fixture: populated home', () => {
     const secs = (byKey['user-settings'].children ?? []).map((c) => c.section);
     assert.ok(secs.includes('hooks'), `settings sections: ${secs.join(',')}`);
   });
+
+  it('honors an explicit CLAUDE_CONFIG_DIR while keeping project paths separate', () => {
+    const configDir = join(fullHome, 'claude-override');
+    mkdirSync(configDir, { recursive: true });
+    writeFileSync(join(configDir, 'settings.json'), JSON.stringify({ model: 'test-model' }));
+    const r = scanClaude(fullHome, [], configDir);
+    assert.equal(r.configHome, configDir);
+    assert.equal(r.files.find((f) => f.key === 'user-settings')?.path, join(configDir, 'settings.json'));
+    assert.equal(r.files.find((f) => f.key === 'user-settings')?.status.exists, true);
+  });
 });
 
 describe('fixture: malformed and odd paths', () => {

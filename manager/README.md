@@ -1,4 +1,4 @@
-# Harness Manager (M1/M2 + #30 적용 범위 + #31 Codex/OpenCode)
+# Harness Manager (#28–#31 환경·탐색·편집·공급자 지원)
 
 Native-first 로컬 데스크톱 앱. 공식 AI 환경을 탐색·수정·복구한다.
 새 하네스·모델 실행 엔진을 설치하지 않는다. 동일 UI로 Claude Code,
@@ -33,7 +33,7 @@ npx electron .                      # 실제 앱 실행
 - 인증·민감 설정은 존재 여부만 (내용 읽기 금지 — 테스트로 보장).
 - 프로젝트 경로(사용자 지정) + Git worktree 감지. 파일 존재와 실제 적용은
   구분하고 적용 판단은 `unknown`으로 둔다 (#30 범위).
-- macOS/Linux는 미검증 범위로 명시한다.
+- Windows Native 앱 검증 완료. WSL/macOS/Linux는 경로 resolver 테스트와 Native 앱 실행 검증을 구분한다. 현재 WSL/macOS/Linux 앱 실행은 미검증이다.
 
 ## #29 범위 (편집)
 
@@ -53,3 +53,11 @@ npx electron .                      # 실제 앱 실행
 - Codex: AGENTS.md/override·config.toml(섹션·키만 표시)·hooks.json·skills·agents(.toml)·project chain(루트→현재)·`codex mcp list` 상태. 지원 안 함: 자동 기억 내용 표시(sqlite), 프로젝트→전역 아닌 추가 스코프.
 - OpenCode: AGENTS.md·opencode.json(c)(주석 보존 읽기)·skills·프로젝트 설정·`opencode mcp list`·plugins 이름. 지원 안 함: agents/commands 전용 폴더(없으면 빈 상태), MCP OAuth 실행.
 - 공통: Memory 프로젝트 필터, 파일 발견≠적용 구분, 경로 기반 편집 허용, 원자 저장·복구, 비밀값 마스킹.
+
+## 실행 환경과 Codex 홈
+
+- 현재 앱이 실행된 OS/HOME만 표시한다. Windows에서 WSL Native 설정이나 원격 호스트를 같은 계정으로 합치지 않는다. Linux 실행에서는 `WSL_DISTRO_NAME` 또는 커널 정보를 기준으로 WSL을 표시한다.
+- Claude는 `CLAUDE_CONFIG_DIR` 또는 `~/.claude`, Codex는 `CODEX_HOME` 또는 `~/.codex`, OpenCode는 `OPENCODE_CONFIG_DIR` 또는 `$XDG_CONFIG_HOME/opencode` (기본 `~/.config/opencode`)를 읽는다.
+- Codex는 현재 `CODEX_HOME`, 기본 홈, HOME의 직접 `.codex*` 폴더를 발견한다. 사용자가 선택한 기존 폴더를 Manager의 `userData/codex-profiles.json`에 이름/경로로 등록한다. 폴더 선택 등록 UI는 아직 수동 실행 검증 전이다. 등록/해제는 CLI 설정이나 인증 파일을 변경하지 않는다.
+- 인증 파일은 존재 여부만 확인한다. 값·계정 식별자·토큰은 읽거나 등록 정보에 저장하지 않는다. 선택한 홈의 설정 파일은 기존 경로 기반 보호·편집 정책으로 연다.
+- Windows/WSL/macOS/Linux 경로 테스트와 실제 OS의 앱 실행 검증을 구분한다. 이 구현만으로 네 OS의 실사용 검증을 모두 마쳤다고 주장하지 않는다.

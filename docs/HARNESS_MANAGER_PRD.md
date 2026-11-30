@@ -1,6 +1,6 @@
 # Harness Manager — 제품 정의 (2026-11-29)
 
-**신규 제품 방향 승인 / 구현 미착수.** [Master Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 이전 Passive/Active 제품 정의 및 구현은 보존 자산이며 신규 Manager의 완료 증거가 아니다.
+**신규 제품 방향 정본.** [Master Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 이어간다. 이전 Passive/Active 제품 정의 및 구현은 보존 자산이며 Manager의 완료 증거와 분리한다.
 
 ## 제품 목적
 사람이 기존 AI의 공식 업무 환경을 직접 발견하고, 이해하고, 수정하고, 복구할 수 있는 작고 가벼운 로컬 관리 앱. 새 하네스나 모델 실행 엔진을 설치하는 제품이 아니다. Claude Code, Codex, OpenCode의 공식 규격과 기존 사용자 설정을 그대로 존중한다.
@@ -11,7 +11,7 @@
 ```text
 My Agent Environment
   감지된 AI 도구 / 다시 스캔
-  Claude Code / Codex / OpenCode
+  Claude Code / Codex (설정 홈 선택) / OpenCode
     Home (~)                사용자 전역
     Projects                프로젝트별 설정
       프로젝트 선택
@@ -26,7 +26,7 @@ Home/Projects에는 공급자·버전에서 실제 지원하는 Instructions/Con
 상세: 항목 이름/쉬운 설명/실제 파일 경로/적용 범위/원문/편집/변경 미리보기/저장/복구. 파일 존재만으로 실제 AI 적용을 단정하지 않는다.
 
 ## 구현 경계
-- `manager/` (제안): 신규 독립 로컬 앱. Tauri 2 + React/TypeScript + Rust는 우선 기술 후보이며 환경 검증 후 확정. 기존 TS 런타임에 직접 의존하지 않는다. 첫 MVP는 Windows의 Claude Code. macOS/Linux 및 Codex/OpenCode는 범위와 실제 검증을 구분해 확장.
+- `manager/`: 기존 PR #35의 Electron + React/Vite/TypeScript 앱을 재사용한다. 별도 GUI이며 AI 실행·터미널·tmux 관리 엔진을 만들지 않는다. Node `process.platform`, HOME 및 공식 환경 변수를 기준으로 Windows, WSL, macOS, Linux의 현재 실행 환경을 표시한다. Windows에서 WSL Native 설정을 Windows 계정과 합치지 않는다. Codex는 `CODEX_HOME` 경로별 설정 홈을 탐색·등록·전환하되 인증 내용은 읽지 않는다.
 - `harness/`: PR #26 기존 공통 지침·기억 검색·설치 자산은 보존. Manager 기본 설치/실행에서 자동 적용 금지. 공유 기능에 필요한 부분만 비교하여 재사용.
 - `orchestration/` 및 기존 `runtime/`: 독립 협업 도구의 기존 자산. Manager 없이도 사용 가능, Manager는 협업 도구 없이도 사용 가능. 사용자가 요청할 때만 실행한다. Rust 재작성 및 강제 통합 금지.
 - 신규 대규모 실행 엔진, 필수 DB, 강제 bootstrap, 자체 세션 압축기, 강제 Agent ID, 항상 켜진 워커, 유료 모델 자동 호출은 범위 밖.
@@ -39,9 +39,11 @@ Home/Projects에는 공급자·버전에서 실제 지원하는 Instructions/Con
 - OpenCode: https://opencode.ai/docs/
 공식 문서는 구현 시점에 재확인하며, 위 링크는 검증 출발점이다.
 
+공급자 사용자 경로는 각각 `${CODEX_HOME:-~/.codex}`, `${CLAUDE_CONFIG_DIR:-~/.claude}`, `${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-~/.config}/opencode}`를 기준으로 읽고 실제 프로세스 환경 변수가 있으면 기본값보다 우선한다. 경로는 현재 앱 실행 OS의 HOME 기준이며 다른 OS나 WSL을 자동 탐색했다고 가정하지 않는다.
+
 ## 사용자 데이터 보존 및 완료 기준
 읽기 전용 감지는 모델 호출 없이 수행. 사용자가 지정한 경로와 실제 config override를 존중한다. 비밀값/인증 파일/개인 세션 전문은 노출·수집·편집하지 않는다. 파일 편집 전 실제 경로, diff, 문법 검증을 제공한다. 기존 미인식 필드/사용자 줄을 보존하며 동시 수정 감지, 원자적 저장, 로컬 백업·복구를 검증한다. Hook은 읽거나 편집하는 것만으로 실행하지 않는다. 앱 제거가 기존 AI 설정이나 기억 삭제로 이어지지 않는다.
-M1/M2 완료는 실제 설치 환경의 발견→Home/Project→공식 파일 열람→미리보기→저장→복구 및 앱 실행 검증으로 판단. fixture/mock과 실제 OS/CLI를 구분한다. 모델 호출은 실제 적용 검증에 필요하고 사용자가 선택한 경우만. 첫 사용 가능 버전을 후속 기능 때문에 지연하지 않는다.
+M1/M2 완료는 실제 설치 환경의 OS·CLI·설정 루트 발견→Home/Project→공식 파일 열람→미리보기→저장→복구 및 앱 실행 검증으로 판단한다. 여러 Codex 홈은 각각 독립 설정 대상으로 표시하고 auth 파일은 존재 여부만 확인한다. Windows Native 검증, WSL/macOS/Linux 경로 테스트, 각 Native OS의 실사용 검증을 구분한다. 모델 호출은 실제 적용 검증에 필요하고 사용자가 선택한 경우만. 첫 사용 가능 버전을 후속 기능 때문에 지연하지 않는다.
 
 ## 이전 작업 보존
 PR #10 head 8648caf60c788ded245071eac68fea3fc82d36cf, PR #26 head eb9a6bad142a151e484d40bb212387730b72c07e, PR #25 head cf7950b6c4c14e8597e4016532fca34a32c20624 는 전환 시점 기록이다. PR #14~#16 포함 기존 브랜치/증거/미완료 검증은 보존. #18~#24는 이전 계획으로 보류·재분류, #22/#23의 독립 협업 자산은 HM-06에서 참조. 기존 개발 후보에서 직접 Manager를 확장하지 않고 별도 영역으로 시작한다. 새 PR과 검증 근거를 남긴다.

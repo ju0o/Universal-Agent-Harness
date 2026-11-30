@@ -3,7 +3,7 @@ import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
   setJsonKey, addPermissionRule, removePermissionRule,
-  FUNC_CARDS, type ClaudeScan, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
+  FUNC_CARDS, type ClaudeScan, type CodexProfile, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
 type Screen =
@@ -274,16 +274,61 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'select' });
   const [scan, setScan] = useState<ClaudeScan | null>(null);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
+  const [codexProfiles, setCodexProfiles] = useState<CodexProfile[]>([]);
+  const [codexHome, setCodexHome] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState('');
   const [error, setError] = useState('');
   const [projectInput, setProjectInput] = useState('');
   const [projectPaths, setProjectPaths] = useState<string[]>([]);
 
-  const pick = (p: 'claude' | 'codex' | 'opencode') => { setProvider(p); setProjectPaths([]); setScreen({ name: 'claude', tab: 'home' }); };
+  const pick = (p: 'claude' | 'codex' | 'opencode') => {
+    setProvider(p); setProjectPaths([]); setScreen({ name: 'claude', tab: 'home' }); setError('');
+    if (p === 'codex') {
+      setProfileError('');
+      window.manager?.codexProfiles().then((profiles) => {
+        setCodexProfiles(profiles);
+        const preferred = profiles.find((profile) => profile.active) ?? profiles.find((profile) => profile.source === 'default') ?? profiles[0];
+        setCodexHome(preferred?.path ?? '');
+      }).catch((e) => setProfileError(String(e).slice(0, 200)));
+    } else setCodexHome('');
+  };
 
   useEffect(() => {
-    loadScan(provider, projectPaths).then(setScan).catch((e) => setError(String(e).slice(0, 300)));
+    let active = true;
+    loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined)
+      .then((result) => { if (active) setScan(result); })
+      .catch((e) => { if (active) setError(String(e).slice(0, 300)); });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, projectPaths.join('|')]);
+  }, [provider, projectPaths.join('|'), codexHome]);
+
+  const registerCodexProfile = async () => {
+    if (!window.manager) return;
+    setProfileBusy(true); setProfileError('');
+    try {
+      const profiles = await window.manager.registerCodexProfile(profileName.trim() || undefined);
+      setCodexProfiles(profiles);
+      const selected = profiles.find((profile) => profile.registered && profile.path !== codexHome) ?? profiles.find((profile) => profile.active) ?? profiles[0];
+      if (selected) setCodexHome(selected.path);
+    } catch (e) { setProfileError(String(e).slice(0, 200)); }
+    finally { setProfileBusy(false); }
+  };
+
+  const unregisterSelectedCodexProfile = async () => {
+    if (!window.manager) return;
+    const selected = codexProfiles.find((profile) => profile.path === codexHome);
+    if (!selected?.registered) return;
+    setProfileBusy(true); setProfileError('');
+    try {
+      const profiles = await window.manager.unregisterCodexProfile(selected.id);
+      setCodexProfiles(profiles);
+      const next = profiles.find((profile) => profile.active) ?? profiles.find((profile) => profile.source === 'default') ?? profiles[0];
+      setCodexHome(next?.path ?? '');
+    } catch (e) { setProfileError(String(e).slice(0, 200)); }
+    finally { setProfileBusy(false); }
+  };
 
   if (screen.name === 'select') {
     return (
@@ -328,13 +373,35 @@ export default function App() {
     <div className="app">
       <div className="header">
         <button className="back" data-testid="btn-back-ai" onClick={() => setScreen({ name: 'select' })}>← AI</button>
-        <h1>{scan?.provider === 'codex' ? 'Codex' : scan?.provider === 'opencode' ? 'OpenCode' : 'Claude Code'}</h1>
+        <h1 data-testid="provider-title">{scan?.provider === 'codex' ? 'Codex' : scan?.provider === 'opencode' ? 'OpenCode' : 'Claude Code'}</h1>
       </div>
       <div className="tabs">
         {([['home', 'Home'], ['projects', 'Projects'], ['roles', 'Agents·Roles'], ['diag', '진단']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
+      {scan?.provider === 'codex' && (
+        <div className="card" data-testid="codex-profile-picker">
+          <div className="title">Codex 설정 환경 선택</div>
+          <div className="sub">계정 내용은 읽지 않습니다. 선택한 CODEX_HOME의 공식 설정 경로만 탐색합니다.</div>
+          <select className="input" data-testid="codex-profile-select" value={codexHome || scan.configHome} onChange={(e) => setCodexHome(e.target.value)} style={{ marginTop: 8 }}>
+            {!codexProfiles.some((profile) => profile.path === (codexHome || scan.configHome)) && <option value={codexHome || scan.configHome}>{scan.configHome} · 현재 실행 환경</option>}
+            {codexProfiles.map((profile) => <option key={profile.id} value={profile.path}>
+              {profile.name} · {profile.source === 'environment' ? '환경 변수' : profile.source === 'default' ? '기본 경로' : profile.source === 'registered' ? '등록됨' : '발견됨'} · {profile.exists ? '폴더 있음' : '폴더 없음'}
+            </option>)}
+          </select>
+          <div className="path" data-testid="codex-profile-path" style={{ marginTop: 6 }}>{scan.configHome}</div>
+          <div className="sub" style={{ marginTop: 4 }}>
+            {codexProfiles.find((profile) => profile.path === (codexHome || scan.configHome))?.authFilePresent ? 'auth.json 파일 존재만 확인 · 인증 내용 미확인' : '인증 상태 미확인'}
+            {' · '}등록 내용은 Manager 사용자 데이터에만 저장합니다.
+          </div>
+          <input className="input" data-testid="codex-profile-name" value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="이 계정 경로를 구분할 이름 (선택)" style={{ marginTop: 8 }} />
+          <button className="btn" data-testid="btn-codex-profile-add" disabled={profileBusy} onClick={registerCodexProfile}>Codex 홈 등록</button>
+          {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}
+          {profileError && <div className="error" data-testid="codex-profile-error">등록 경로를 처리하지 못했습니다: {profileError}</div>}
+          <div className="note">Windows, WSL, macOS, Linux는 각각 앱이 실행된 환경을 기준으로 탐색합니다. Windows에서 WSL Native 경로를 같은 계정으로 합치지 않습니다.</div>
+        </div>
+      )}
       {error && <div className="error">{error}</div>}
       {!scan && !error && <div className="note">읽는 중…</div>}
       {scan && tab === 'home' && (
@@ -343,6 +410,13 @@ export default function App() {
             <div className="title" data-testid="cli-status">실행 파일 {scan.cli.found ? scan.cli.version : '없음'}</div>
             <div className="path">{scan.cli.path ?? '찾지 못함'}</div>
             <div className="sub">설치 경로와 설정 경로는 다릅니다.</div>
+          </div>
+          <div className="card" data-testid="runtime-environment">
+            <div className="title">실행 환경 · {scan.runtime.label}</div>
+            <div className="sub">사용자 HOME</div>
+            <div className="path">{scan.runtime.home}</div>
+            <div className="sub" style={{ marginTop: 6 }}>공급자 설정 경로</div>
+            <div className="path">{scan.configHome}</div>
           </div>
           <button className="btn" data-testid="btn-user-funcs" style={{ width: '100%', marginBottom: 8 }} onClick={() => setScreen({ name: 'funcs', scope: 'user', back })}>내 Home 기능 살펴보기 →</button>
           <div className="note">파일 목록이 아닌 기능별로 봅니다. 적용 여부는 다음 단계에서 판단합니다.</div>

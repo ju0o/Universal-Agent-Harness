@@ -205,6 +205,48 @@ export async function uiTest(projectDir: string, outDir: string): Promise<UiTest
     if (restored !== original) throw new Error('restore content mismatch');
     await shot(win, outDir, 't06-restored');
     step('restore-verified-on-disk', true);
+
+    // Profile discovery is a read-only live check. It never opens auth.json;
+    // the UI only receives account-home paths and file-existence metadata.
+    await click(win, 'btn-back');
+    await click(win, 'btn-back');
+    await click(win, 'btn-back');
+    await click(win, 'btn-back-ai');
+    await click(win, 'ai-codex');
+    await waitFor(win, 'codex-profile-select', 45000);
+    await waitFor(win, 'cli-status', 45000);
+    const providerTitle = await text(win, 'provider-title');
+    if (providerTitle !== 'Codex') throw new Error(`Codex profile picker rendered under ${providerTitle}`);
+    const initialProfile = await win.webContents.executeJavaScript(`(() => {
+      const select = document.querySelector('[data-testid="codex-profile-select"]');
+      const path = document.querySelector('[data-testid="codex-profile-path"]');
+      return { count: select?.options.length ?? 0, selected: select?.value ?? '', shown: path?.innerText ?? '' };
+    })()`);
+    if (!initialProfile.count || !initialProfile.selected || initialProfile.selected !== initialProfile.shown) throw new Error('Codex profile selection does not match scanned config root');
+    await new Promise((r) => setTimeout(r, 400));
+    await shot(win, outDir, 't07-codex-profiles');
+    step('codex-profile-root-visible', true, `profiles=${initialProfile.count}; selected-root-matches-scan=true`);
+
+    if (initialProfile.count > 1) {
+      const selected = await win.webContents.executeJavaScript(`(() => {
+        const select = document.querySelector('[data-testid="codex-profile-select"]');
+        const next = [...select.options].find(option => option.value !== select.value);
+        if (!next) return null;
+        select.value = next.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        return next.value;
+      })()`);
+      if (!selected) throw new Error('additional Codex profile option is missing');
+      const t0 = Date.now();
+      let switched = false;
+      while (Date.now() - t0 < 45000) {
+        switched = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="codex-profile-path"]')?.innerText === ${JSON.stringify(selected)}`);
+        if (switched) break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      if (!switched) throw new Error('Codex profile change did not update the scanned root');
+      step('codex-profile-switch-updates-root', true, 'selected profile changed; scan path followed selection');
+    }
   } catch (e) {
     step('error', false, String(e).slice(0, 300));
     if (existsSync(outDir)) await shot(win, outDir, 't99-error').catch(() => {});

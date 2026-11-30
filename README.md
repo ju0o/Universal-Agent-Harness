@@ -1,9 +1,25 @@
 # Universal Agent Harness
 
-> **2026-11-29 제품 피벗 — Harness Manager (신규 정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·관리하는 Native-first 로컬 도구로 전환한다. [신규 제품 정의](docs/HARNESS_MANAGER_PRD.md) · [신규 WBS](docs/HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 아래 내용은 이전 제품 방향 및 기존 구현 기록으로 보존한다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration에 보존한다. 첫 작업 #28. 이번 변경은 문서/계획 전환이며 코드 구현이나 병합·배포를 뜻하지 않는다.
+> **2026-11-29 제품 피벗 — Harness Manager (정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·복구하는 Native-first 로컬 앱으로 관리한다. [제품 정의](docs/HARNESS_MANAGER_PRD.md) · [신규 WBS](docs/HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 진행 중이며 미병합·미배포다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration으로 보존한다.
 
 
-> **신규 제품 방향 (2026-11-28) — 설계 확정, 구현 미착수.** 기존 CLI에 기본 적용되는 Passive Harness와 명시적으로 호출하는 Active Orchestration Skill을 한 저장소에서 독립 설치 가능하도록 분리합니다. 새 기준: [제품 정의](docs/PRODUCT_DEFINITION.md) · [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18) · [첫 작업 #19](https://github.com/ju0o/Universal-Agent-Harness/issues/19). 아래 내용은 기존 실행 구현 및 검증 기록이며 신규 기능의 완료를 의미하지 않습니다.
+> **이전 제품 방향 기록 (2026-11-28).** Passive Harness와 Active Orchestration 분리 설계의 당시 기준입니다. 현재 정본과 작업 상태는 위 Harness Manager PRD/WBS 및 Draft PR #35를 따릅니다.
+
+## Harness Manager 빠른 시작
+
+Windows에서 기존 앱을 실행하려면 다음을 사용합니다. 현재 구현 브랜치와 PR #35는 Draft이며, 미병합·미배포입니다.
+
+```powershell
+Set-Location manager
+npm install --no-audit --no-fund
+npm start
+```
+
+앱은 실행된 OS의 공식 설정 경로를 탐색하며 tmux나 AI CLI를 자동 실행하지 않습니다. 기존 CLI 환경의 계정 분리는 `docs/cli-environment/` 아래 ACCOUNTS, TMUX, QUICKSTART 및 HANDOFF 문서를 참고하세요.
+
+## 이전 Orchestration 구현 및 검증 기록
+
+아래 CLI·상태 저장소 안내는 이전 독립 협업 도구의 기록이며 Harness Manager가 AI를 실행한다는 뜻이 아닙니다.
 
 
 CLI와 중앙 상태 저장소로 작업 배정·릴레이·검증·정리를 관리하는 독립 검토용 구현입니다. **현재 상태: PARTIAL_FOR_REVIEW.** 새 WSL의 Codex·Claude 실제 수정 릴레이와 세션 재개, MainPC·ASUS·Mac의 실제 Codex 병렬 개발을 확인했습니다. 이전 승인 GitHub 연동과 새 WSL 인증 상태는 구분합니다. 전체 소스 독립 승인과 운영 적용은 별도입니다.

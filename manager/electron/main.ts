@@ -1,6 +1,6 @@
 // Harness Manager shell. Compact window, IPC scan bridge, headless smoke test.
 // No model calls, no hook execution, no writes — ever.
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -9,6 +9,8 @@ import { scanCodex, scanOpencode } from './providers.js';
 import { shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, type EditPolicy } from './policy.js';
+import { currentProviderConfigHome } from './environment.js';
+import { discoverCodexProfiles, readCodexProfileRegistry, registerCodexProfile, unregisterCodexProfile } from './profiles.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -24,15 +26,37 @@ function gateCreate(path: string) {
   if (!c.ok) throw new Error(c.reason);
 }
 
-ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[], provider?: string) => {
+function codexProfileRegistryPath() { return join(app.getPath('userData'), 'codex-profiles.json'); }
+function codexProfiles() {
+  return discoverCodexProfiles({ home: homedir(), platform: process.platform, env: process.env, registered: readCodexProfileRegistry(codexProfileRegistryPath()) });
+}
+
+ipcMain.handle('manager:codex-profiles', () => codexProfiles());
+ipcMain.handle('manager:register-codex-profile', async (_e, name?: string) => {
+  const picked = await dialog.showOpenDialog({ title: 'Codex home 폴더 선택', defaultPath: homedir(), properties: ['openDirectory'] });
+  if (!picked.canceled && picked.filePaths[0]) registerCodexProfile(codexProfileRegistryPath(), picked.filePaths[0], process.platform, name);
+  return codexProfiles();
+});
+ipcMain.handle('manager:unregister-codex-profile', (_e, profileId: string) => {
+  unregisterCodexProfile(codexProfileRegistryPath(), String(profileId), process.platform);
+  return codexProfiles();
+});
+
+ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null) => {
   const h = home ?? homedir();
   const ps = Array.isArray(projects) ? projects : [];
-  const r = provider === 'codex' ? scanCodex(h, ps) : provider === 'opencode' ? scanOpencode(h, ps) : scanClaude(h, ps);
+  const selected = provider === 'codex' && codexHome ? codexProfiles().find((p) => p.path === codexHome)?.path : undefined;
+  const claudeHome = currentProviderConfigHome('claude', h).path;
+  const codexRoot = selected ?? currentProviderConfigHome('codex', h).path;
+  const opencodeHome = currentProviderConfigHome('opencode', h).path;
+  const r = provider === 'codex' ? scanCodex(h, ps, codexRoot) : provider === 'opencode' ? scanOpencode(h, ps, opencodeHome) : scanClaude(h, ps, claudeHome);
   policy = buildPolicy(r);
   return r;
 });
-ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null) =>
-  scanSettingsLayers(home ?? homedir(), project ?? undefined),
+ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null) => {
+  const h = home ?? homedir();
+  return scanSettingsLayers(h, project ?? undefined, currentProviderConfigHome('claude', h).path);
+},
 );
 ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
@@ -59,7 +83,10 @@ function smoke() {
     else if (args[i] === '--provider' && args[i + 1]) provider = args[++i];
   }
   try {
-    const r = provider === 'codex' ? scanCodex(homedir(), projects) : provider === 'opencode' ? scanOpencode(homedir(), projects) : scanClaude(homedir(), projects);
+    const home = homedir();
+    const r = provider === 'codex' ? scanCodex(home, projects, currentProviderConfigHome('codex', home).path)
+      : provider === 'opencode' ? scanOpencode(home, projects, currentProviderConfigHome('opencode', home).path)
+        : scanClaude(home, projects, currentProviderConfigHome('claude', home).path);
     console.log(JSON.stringify(r));
     process.exit(0);
   } catch (e) {

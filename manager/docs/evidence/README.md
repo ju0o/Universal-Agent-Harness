@@ -25,3 +25,12 @@
 - `npm test`: 전부 통과 (공식 매핑·마스킹·병합·허용범위·Memory 필터·#30 우선순위·#31 Codex/OpenCode 스캔·회귀).
 - 인증·민감 파일 읽기 시도 0, 실제 사용자 설정 변경 0, 추가 모델 호출 0.
 - 앱 코드 약 540KB, 로드 약 0.7초, 유휴 RAM 약 311MB(Chromium 기준선).
+
+## Windows Native · Codex 홈 선택 (2026-11-30)
+
+- `codex-02-home.png`: 기존 UI, Codex 홈 선택 UI 추가 전.
+- `codex-profiles-20261130.png`: Windows Native 앱에서 현재 환경/HOME 및 Codex 홈 선택·설정 루트를 표시한 실제 앱 캡처. 인증값과 동적 Orca 계정 경로는 포함하지 않음.
+- 검증: `npm test` 57 passed / 0 failed / 0 skipped; `npm run build` PASS; `npx electron . --smoke-gui` PASS; 격리 fixture UI 저장·복구와 Windows 실제 Codex 홈 전환 PASS.
+- Codex 홈 발견은 `CODEX_HOME`이 설정된 현재 프로세스에서 6개, 해당 override가 없는 격리 실행에서 5개. 경로 resolver 단위 테스트는 Windows/WSL/macOS/Linux 모두 통과.
+- Native WSL/macOS/Linux 앱 실행은 NOT TESTED. Codex 폴더 선택 등록 대화상자의 직접 클릭 검증은 NOT TESTED; 등록/해제 함수는 단위 테스트 통과.
+- 인증 파일 내용 읽기 0; 실제 사용자 설정 변경 0; 모델 호출 0. PR #35는 Draft이며 미병합·미배포.

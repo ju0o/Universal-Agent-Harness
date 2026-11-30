@@ -4,6 +4,7 @@
 import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { currentEnvironment } from './environment.js';
 import { parseSkillMd, parseAgentFrontmatter, maskSecretsInText, stripJsonComments } from '../src/ui-utils.js';
 import type { ScannedFile, FileStatus, ProjectScan, MemoryStore, McpServer, PluginInfo, ClaudeScan } from './scan.js';
 
@@ -142,9 +143,9 @@ function agentTomlChildren(dir: string, scope: 'user' | 'project'): ScannedFile[
   return out.length ? out : undefined;
 }
 
-export function scanCodex(homeDir: string, projectDirs: string[] = []): ProviderScan {
+export function scanCodex(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ProviderScan {
   const home = resolve(homeDir);
-  const cx = join(home, '.codex');
+  const cx = resolve(configHomeDir ?? join(home, '.codex'));
   const files: ScannedFile[] = [];
   const add = (key: string, path: string, scope: 'user', kind: ScannedFile['kind'], status: FileStatus, note?: string) =>
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
@@ -202,20 +203,20 @@ export function scanCodex(homeDir: string, projectDirs: string[] = []): Provider
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = scanCodexMcp();
+  const mcp = scanCodexMcp(cx);
   return {
-    provider: 'codex', at: new Date().toISOString(), home, cli: probe('codex', ['--version']),
+    provider: 'codex', at: new Date().toISOString(), home, configHome: cx, runtime: currentEnvironment(home), cli: probe('codex', ['--version']),
     files, projects, memory: [], mcp, plugins: [],
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }
 
-function scanCodexMcp(): McpServer[] {
+function scanCodexMcp(configHome: string): McpServer[] {
   try {
     const r = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', ['codex'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
     const exe = (r.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter((s) => process.platform !== 'win32' || /\.exe$/i.test(s))[0];
     if (!exe || r.status !== 0) return [];
-    const out = spawnSync(exe, ['mcp', 'list', '--json'], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    const out = spawnSync(exe, ['mcp', 'list', '--json'], { encoding: 'utf8', timeout: 30000, windowsHide: true, env: { ...process.env, CODEX_HOME: configHome } });
     if (out.status !== 0) return [];
     const arr = JSON.parse(out.stdout) as unknown;
     if (!Array.isArray(arr)) return [];
@@ -234,9 +235,9 @@ function scanCodexMcp(): McpServer[] {
   } catch { return []; }
 }
 
-export function scanOpencode(homeDir: string, projectDirs: string[] = []): ProviderScan {
+export function scanOpencode(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ProviderScan {
   const home = resolve(homeDir);
-  const oc = join(home, '.config', 'opencode');
+  const oc = resolve(configHomeDir ?? join(home, '.config', 'opencode'));
   const files: ScannedFile[] = [];
   const add = (key: string, path: string, scope: 'user', kind: ScannedFile['kind'], status: FileStatus, note?: string) =>
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
@@ -282,25 +283,24 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = []): Provi
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = scanOpencodeMcp(home);
+  const mcp = scanOpencodeMcp(oc);
   const plugins: PluginInfo[] = [];
   for (const d of [join(oc, 'plugins')]) {
     const entries = listDir(d);
     if (entries) for (const e of entries.slice(0, 100)) plugins.push({ name: e, source: 'local' });
   }
   return {
-    provider: 'opencode', at: new Date().toISOString(), home, cli: probe('opencode', ['--version']),
+    provider: 'opencode', at: new Date().toISOString(), home, configHome: oc, runtime: currentEnvironment(home), cli: probe('opencode', ['--version']),
     files, projects, memory: [], mcp, plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }
 
-function scanOpencodeMcp(homeDir: string): McpServer[] {
-  void homeDir;
+function scanOpencodeMcp(configHome: string): McpServer[] {
   const out: McpServer[] = [];
   try {
     const exe = 'opencode';
-    const r = spawnSync(process.platform === 'win32' ? 'cmd.exe' : exe, process.platform === 'win32' ? ['/d', '/s', '/c', 'opencode mcp list'] : ['mcp', 'list'], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    const r = spawnSync(process.platform === 'win32' ? 'cmd.exe' : exe, process.platform === 'win32' ? ['/d', '/s', '/c', 'opencode mcp list'] : ['mcp', 'list'], { encoding: 'utf8', timeout: 30000, windowsHide: true, env: { ...process.env, OPENCODE_CONFIG_DIR: configHome } });
     const text = (r.stdout ?? '').replace(/\x1b\[[0-9;]*m/g, '');
     if (/no mcp servers configured/i.test(text)) return out;
     for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {

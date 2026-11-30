@@ -47,6 +47,16 @@ describe('codex scan (fixture)', () => {
     assert.ok(r2.projects[0].files.some((f) => f.key === 'project-instructions' || f.path.endsWith('AGENTS.md')));
     rmSync(proj, { recursive: true, force: true });
   });
+
+  it('uses the selected CODEX_HOME for files and reports its root', () => {
+    const selected = join(cxHome, '.codex-work');
+    mkdirSync(selected, { recursive: true });
+    writeFileSync(join(selected, 'AGENTS.md'), '# selected profile only\n');
+    const r = scanCodex(cxHome, [], selected);
+    assert.equal(r.configHome, selected);
+    assert.equal(r.files.find((f) => f.key === 'codex-agents-md')?.path, join(selected, 'AGENTS.md'));
+    assert.equal(r.files.find((f) => f.key === 'codex-agents-md')?.status.exists, true);
+  });
 });
 
 describe('opencode scan (fixture)', () => {
@@ -60,6 +70,15 @@ describe('opencode scan (fixture)', () => {
     assert.ok((cfg.children ?? []).some((c) => c.section === 'model'));
     const skills = byKey['opencode-skills'];
     assert.ok(skills.children && skills.children.some((c) => c.key === 'sk1'));
+  });
+
+  it('uses an explicit OpenCode configuration directory', () => {
+    const selected = join(ocHome, 'config-override');
+    mkdirSync(selected, { recursive: true });
+    writeFileSync(join(selected, 'opencode.json'), '{"model":"demo/model"}');
+    const r = scanOpencode(ocHome, [], selected);
+    assert.equal(r.configHome, selected);
+    assert.equal(r.files.find((f) => f.key === 'opencode-config')?.path, join(selected, 'opencode.json'));
   });
 });
 

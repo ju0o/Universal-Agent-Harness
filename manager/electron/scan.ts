@@ -6,6 +6,7 @@
 import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { currentEnvironment } from './environment.js';
 
 export type FileStatus =
   | { exists: false }
@@ -80,6 +81,8 @@ export interface ClaudeScan {
   provider: 'claude' | 'codex' | 'opencode';
   at: string;
   home: string;
+  configHome: string;
+  runtime: ReturnType<typeof currentEnvironment>;
   cli: { found: boolean; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: ProjectScan[];
@@ -212,12 +215,12 @@ export function parseMcpList(text: string): McpServer[] {
   return out;
 }
 
-function scanMcpServers(): McpServer[] {
+function scanMcpServers(configHome: string): McpServer[] {
   try {
     const r = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', ['claude'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
     const exe = (r.stdout ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)[0];
     if (!exe || r.status !== 0) return [];
-    const list = spawnSync(exe, ['mcp', 'list'], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    const list = spawnSync(exe, ['mcp', 'list'], { encoding: 'utf8', timeout: 30000, windowsHide: true, env: { ...process.env, CLAUDE_CONFIG_DIR: configHome } });
     if (list.status !== 0) return [];
     return parseMcpList(list.stdout ?? '');
   } catch {
@@ -301,8 +304,8 @@ export interface SettingsLayer {
   jsonOk: boolean;
 }
 
-export function scanSettingsLayers(homeDir: string, projectDir?: string): SettingsLayer[] {
-  const claudeDir = join(resolve(homeDir), '.claude');
+export function scanSettingsLayers(homeDir: string, projectDir?: string, configHomeDir?: string): SettingsLayer[] {
+  const claudeDir = resolve(configHomeDir ?? join(resolve(homeDir), '.claude'));
   const check = (p: string): { exists: boolean; jsonOk: boolean } => {
     const st = statFile(p, { parseJson: true });
     return { exists: st.exists, jsonOk: st.exists === true && st.parse === 'json-ok' };
@@ -346,9 +349,9 @@ function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null
   return { isGitWorktree: toplevel !== null, toplevel, worktrees };
 }
 
-export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeScan {
+export function scanClaude(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ClaudeScan {
   const home = resolve(homeDir);
-  const claudeDir = join(home, '.claude');
+  const claudeDir = resolve(configHomeDir ?? join(home, '.claude'));
   const files: ScannedFile[] = [];
   const add = (key: string, path: string, scope: ScannedFile['scope'], kind: ScannedFile['kind'], status: FileStatus, note?: string) =>
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
@@ -535,7 +538,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     memoryFiles.push(idx);
   }
   files.push(...memoryFiles);
-  const mcp = scanMcpServers();
+  const mcp = scanMcpServers(claudeDir);
   const seenMcp = new Set(mcp.map((s) => `${s.scope}/${s.name}`));
   for (const p of projects) {
     if (!p.exists) continue;
@@ -560,6 +563,8 @@ export function scanClaude(homeDir: string, projectDirs: string[] = []): ClaudeS
     provider: 'claude',
     at: new Date().toISOString(),
     home,
+    configHome: claudeDir,
+    runtime: currentEnvironment(home),
     cli: probeCli(),
     files,
     projects,
