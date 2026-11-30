@@ -8,7 +8,8 @@ export interface FileStatusLike {
 }
 
 export function statusText(s: FileStatusLike): string {
-  if (!s.exists) return '없음';
+  if (!s.exists) return s.error === 'permission-denied' ? '확인 불가 · 권한 부족' : s.error === 'snapshot-limit' ? '확인 불가 · 읽기 제한' : '없음';
+  if (s.error === 'snapshot-limit' || s.error === 'too-large') return '있음 · 읽기 제한';
   if (s.readable === false) return s.error === 'auth-not-read' || s.error === 'sensitive-not-read' ? '있음 · 읽지 않음' : '있음 · 읽기 불가';
   if (s.parse === 'json-error') return '있음 · 형식 오류';
   if (s.parse === 'json-ok') return '있음 · 정상';

@@ -411,6 +411,8 @@ export default function App() {
   const [wslHomeInput, setWslHomeInput] = useState('');
   const [targetBusy, setTargetBusy] = useState(false);
   const [targetError, setTargetError] = useState('');
+  const [sshAliasInput, setSshAliasInput] = useState('');
+  const [sshLabelInput, setSshLabelInput] = useState('');
   const [codexProfiles, setCodexProfiles] = useState<CodexProfile[]>([]);
   const [codexHome, setCodexHome] = useState('');
   const [profileName, setProfileName] = useState('');
@@ -419,7 +421,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [projectInput, setProjectInput] = useState('');
   const [projectPaths, setProjectPaths] = useState<string[]>(() => {
-    try { const saved = JSON.parse(localStorage.getItem('harness-manager.recent-projects') ?? '[]'); return Array.isArray(saved) ? saved.filter((p): p is string => typeof p === 'string').slice(0, 24) : []; }
+    try { const saved = JSON.parse(localStorage.getItem('harness-manager.projects.windows-native') ?? localStorage.getItem('harness-manager.recent-projects') ?? '[]'); return Array.isArray(saved) ? saved.filter((p): p is string => typeof p === 'string').slice(0, 24) : []; }
     catch { return []; }
   });
   const [projectSearch, setProjectSearch] = useState('');
@@ -430,7 +432,7 @@ export default function App() {
     window.manager.wslDistributions().then((list) => { setWslDistributions(list); const preferred = list.find((d) => /UAH-Ubuntu-24\.04/i.test(d.name)) ?? list.find((d) => !/docker-desktop/i.test(d.name)) ?? list[0]; if (preferred) setWslDistribution(preferred.name); }).catch((e) => setTargetError(String(e).slice(0, 200)));
   }, []);
 
-  useEffect(() => { try { localStorage.setItem('harness-manager.recent-projects', JSON.stringify(projectPaths.slice(0, 24))); } catch { /* storage may be unavailable */ } }, [projectPaths]);
+  useEffect(() => { try { localStorage.setItem(`harness-manager.projects.${targetId}`, JSON.stringify(projectPaths.slice(0, 24))); if (targetId === 'windows-native') localStorage.setItem('harness-manager.recent-projects', JSON.stringify(projectPaths.slice(0, 24))); } catch { /* storage may be unavailable */ } }, [projectPaths, targetId]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [screen.name, screen.name === 'claude' ? screen.tab : null]);
 
   const connectWslHome = async (browse = false) => {
@@ -440,7 +442,7 @@ export default function App() {
       const next = await window.manager.registerWslHome(wslDistribution, browse ? undefined : wslHomeInput.trim());
       setTargets(next);
       const added = next.find((target) => target.kind === 'wsl' && target.distribution?.toLowerCase() === wslDistribution.toLowerCase() && (!wslHomeInput || target.homePath.toLowerCase() === wslHomeInput.trim().toLowerCase()));
-      if (added) setTargetId(added.id);
+      if (added) changeTarget(added.id);
     } catch (e) { setTargetError(String(e).slice(0, 240)); }
     finally { setTargetBusy(false); }
   };
@@ -448,7 +450,29 @@ export default function App() {
   const unregisterWslTarget = async () => {
     if (!window.manager || targetId === 'windows-native') return;
     setTargetBusy(true); setTargetError('');
-    try { setTargets(await window.manager.unregisterWslHome(targetId)); setTargetId('windows-native'); }
+    try { setTargets(await window.manager.unregisterWslHome(targetId)); changeTarget('windows-native'); }
+    catch (e) { setTargetError(friendlyError(e)); }
+    finally { setTargetBusy(false); }
+  };
+
+  const addSshHost = async () => {
+    if (!window.manager || !sshAliasInput.trim()) return;
+    setTargetBusy(true); setTargetError('');
+    try { const next = await window.manager.addSshHost(sshAliasInput.trim(), sshLabelInput.trim()); setTargets(next); const added = next.find((x) => x.sshAlias?.toLowerCase() === sshAliasInput.trim().toLowerCase()); if (added) changeTarget(added.id); }
+    catch (e) { setTargetError(String(e).includes('ssh-alias-not-found') ? '기존 SSH 설정에서 별칭을 찾지 못했습니다.' : String(e).slice(0, 240)); }
+    finally { setTargetBusy(false); }
+  };
+  const checkSshHost = async (id = targetId) => {
+    if (!window.manager) return;
+    setTargetBusy(true); setTargetError('');
+    try { const next = await window.manager.checkSshHost(id); setTargets(next); }
+    catch (e) { setTargetError(String(e).slice(0, 240)); }
+    finally { setTargetBusy(false); }
+  };
+  const removeSshHost = async (id = targetId) => {
+    if (!window.manager) return;
+    setTargetBusy(true); setTargetError('');
+    try { setTargets(await window.manager.removeSshHost(id)); changeTarget('windows-native'); }
     catch (e) { setTargetError(String(e).slice(0, 240)); }
     finally { setTargetBusy(false); }
   };
@@ -473,6 +497,7 @@ export default function App() {
 
   const changeTarget = (nextId: string) => {
     setTargetId(nextId);
+    try { const saved = JSON.parse(localStorage.getItem(`harness-manager.projects.${nextId}`) ?? '[]'); setProjectPaths(Array.isArray(saved) ? saved.filter((p): p is string => typeof p === 'string').slice(0, 24) : []); } catch { setProjectPaths([]); }
     setCodexHome('');
     if (provider === 'codex') {
       window.manager?.codexProfiles(nextId).then((profiles) => {
@@ -489,7 +514,7 @@ export default function App() {
     if (provider === 'codex' && !codexHome) return;
     loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId)
       .then((result) => { if (active) setScan(result); })
-      .catch((e) => { if (active) setError(String(e).slice(0, 300)); });
+      .catch((e) => { if (active) setError(friendlyError(e)); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen.name, provider, projectPaths.join('|'), codexHome, targetId]);
@@ -522,14 +547,19 @@ export default function App() {
   if (screen.name === 'select') {
     return (
       <div className="app">
-        <div className="header"><button className="back" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>← 뒤로</button><h1>실행 환경 관리</h1></div>
+        <div className="header"><button className="back" data-testid="btn-environment-back" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>← 뒤로</button><h1>실행 환경 관리</h1></div>
         <div className="card" data-testid="execution-target-picker">
           <div className="title">실행 환경</div>
-          <select className="input" data-testid="execution-target-select" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+          <select className="input" data-testid="execution-target-select" value={targetId} onChange={(e) => changeTarget(e.target.value)}>
             {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
             {!targets.length && <option value="windows-native">Windows Native</option>}
           </select>
-          {targets.find((target) => target.id === targetId)?.kind !== 'windows' && targetId !== 'windows-native' && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 연결만 해제</button>}
+          {targets.find((target) => target.id === targetId)?.kind === 'ssh-native' && <><button className="btn" data-testid="btn-ssh-check" disabled={targetBusy} onClick={() => checkSshHost()}>SSH 연결 확인</button><button className="back" data-testid="btn-ssh-remove" disabled={targetBusy} onClick={() => removeSshHost()}>목록에서 제거</button></>}
+          {['wsl','wsl-windows-wrapper'].includes(targets.find((target) => target.id === targetId)?.kind ?? '') && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 WSL 연결 해제</button>}
+          <div className="sub" style={{ marginTop: 12 }}>기존 OpenSSH 설정의 Host 별칭을 등록합니다. 새 서버나 백그라운드 서비스는 만들지 않습니다.</div>
+          <input className="input" data-testid="ssh-alias-input" placeholder="기존 SSH 별칭 (예: mac)" value={sshAliasInput} onChange={(e) => setSshAliasInput(e.target.value)} />
+          <input className="input" data-testid="ssh-label-input" placeholder="표시 이름 (선택)" value={sshLabelInput} onChange={(e) => setSshLabelInput(e.target.value)} />
+          <button className="btn" data-testid="btn-ssh-add" disabled={targetBusy || !sshAliasInput.trim()} onClick={addSshHost}>SSH 환경 등록</button>
           {wslDistributions.length > 0 && <>
           <div className="sub" style={{ marginTop: 8 }}>WSL Native 홈과 감지된 WSL → Windows CLI 래퍼를 별도 환경으로 연결합니다.</div>
             <select className="input" data-testid="wsl-distro-select" value={wslDistribution} onChange={(e) => setWslDistribution(e.target.value)}>
@@ -586,8 +616,8 @@ export default function App() {
       </div>
       {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
       <div className="workspace-heading">
-        <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}</div></div>
-        <button className="icon-button" data-testid="btn-back-ai" aria-label="WSL 연결 관리" title="WSL 연결 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
+        <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}{currentTarget?.kind === 'ssh-native' ? ` · ${currentTarget.connectionState ?? '연결 상태 미확인'}` : ''}</div></div>
+        <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
         {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태']] as const).map(([k, label]) => (
@@ -609,9 +639,9 @@ export default function App() {
             {codexProfiles.find((profile) => profile.path === (codexHome || scan.configHome))?.authFilePresent ? 'auth.json 파일 존재만 확인 · 인증 내용 미확인' : '인증 상태 미확인'}
             {' · '}등록 내용은 Manager 사용자 데이터에만 저장합니다.
           </div>
-          <input className="input" data-testid="codex-profile-name" value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="이 계정 경로를 구분할 이름 (선택)" style={{ marginTop: 8 }} />
+          {targets.find((target) => target.id === targetId)?.kind !== 'ssh-native' && <><input className="input" data-testid="codex-profile-name" value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="이 계정 경로를 구분할 이름 (선택)" style={{ marginTop: 8 }} />
           <button className="btn" data-testid="btn-codex-profile-add" disabled={profileBusy} onClick={registerCodexProfile}>Codex 홈 등록</button>
-          {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}
+          {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}</>}
           {profileError && <div className="error" data-testid="codex-profile-error">등록 경로를 처리하지 못했습니다: {profileError}</div>}
           <div className="note">Windows, WSL, macOS, Linux는 각각 앱이 실행된 환경을 기준으로 탐색합니다. Windows에서 WSL Native 경로를 같은 계정으로 합치지 않습니다.</div>
           {targets.find((target) => target.id === targetId)?.kind === 'wsl-windows-wrapper' && <div className="note" data-testid="wsl-wrapper-codex-note">WSL 래퍼 계정을 선택했습니다. 각 codex 별칭은 Windows CLI를 실행하며 선택한 Windows CODEX_HOME의 실제 설정 파일을 탐색합니다. 인증 내용은 읽지 않습니다.</div>}
@@ -640,9 +670,9 @@ export default function App() {
       )}
       {scan && tab === 'projects' && (
         <>
-          <div className="project-toolbar"><input className="input" data-testid="project-search" placeholder="프로젝트 검색" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} /><button className="btn" data-testid="btn-pick-project" onClick={selectProject}>폴더 선택</button></div>
+          <div className="project-toolbar"><input className="input" data-testid="project-search" placeholder="프로젝트 검색" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} />{targets.find((target) => target.id === targetId)?.kind !== 'ssh-native' && <button className="btn" data-testid="btn-pick-project" onClick={selectProject}>폴더 선택</button>}</div>
           <details className="advanced project-path-entry"><summary>고급 · 경로 직접 등록</summary>
-            <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
+            <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'ssh-native' ? '원격 POSIX 프로젝트 경로 (예: ~/src/project)' : targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
             {targets.find((target) => target.id === targetId)?.kind === 'wsl' && <div className="note">WSL Native 프로젝트 경로는 현재 Windows 세션에서 접근 가능한 `\\wsl$` 경로여야 합니다.</div>}
             <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths((paths) => [projectInput.trim(), ...paths.filter((p) => p !== projectInput.trim())].slice(0, 24)); setProjectInput(''); }}>경로 등록</button>
           </details>
@@ -692,8 +722,8 @@ function ScopeAnalysis({ scan, projectPaths, targetId }: { scan: ClaudeScan | nu
         out.push({ label: t.label, layers, rows: analyzeSettings(withValues) });
       }
       setReports(out);
-    })().catch((e) => setMsg(String(e).slice(0, 200)));
-  }, [scan?.at, projectPaths.join('|')]);
+    })().catch((e) => setMsg(friendlyError(e)));
+  }, [scan?.at, projectPaths.join('|'), targetId]);
   if (msg) return <div className="error">{msg}</div>;
   if (!reports) return <div className="note">적용 범위 분석 중…</div>;
   return (

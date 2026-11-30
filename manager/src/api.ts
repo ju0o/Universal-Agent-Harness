@@ -9,7 +9,7 @@ export interface FileStatus {
 export {
   statusText, lineDiff, redactSecrets, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, mdSections,
   setJsonKey, addPermissionRule, removePermissionRule, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments, setSkillInvocationDisabled, updateClaudeCommandHook,
-  FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard, type SettingsLayer, type ScopeRow,
+  FUNC_CARDS, type DiffLine, type FuncId, type FuncItem, type FuncCard,
   type ClaudeCommandHook, updateClaudeProjectMcp, type ClaudeMcpServerInput, updateOpenCodeMcp, type OpenCodeMcpServerInput, codexAgentToml,
 } from './ui-utils.js';
 export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting } from '../electron/codex-management.js';
@@ -96,7 +96,7 @@ export interface CodexProfile {
 
 export interface ExecutionTarget {
   id: string;
-  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper';
+  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper' | 'ssh-native';
   label: string;
   homePath: string;
   runtimeHome: string;
@@ -106,6 +106,8 @@ export interface ExecutionTarget {
     claude?: { executable: string; alias: string };
     opencode?: { executable: string; alias: string };
   };
+  sshAlias?: string;
+  connectionState?: string;
 }
 export interface WslDistribution { id: string; name: string }
 
@@ -114,6 +116,9 @@ declare global {
   manager?: {
     scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => Promise<ClaudeScan>;
     targets: () => Promise<ExecutionTarget[]>;
+    addSshHost: (alias: string, label?: string) => Promise<ExecutionTarget[]>;
+    checkSshHost: (id: string) => Promise<ExecutionTarget[]>;
+    removeSshHost: (id: string) => Promise<ExecutionTarget[]>;
     pickProjectDirectory: () => Promise<string | null>;
     wslDistributions: () => Promise<WslDistribution[]>;
     registerWslHome: (distribution: string, homePath?: string) => Promise<ExecutionTarget[]>;
@@ -146,5 +151,13 @@ export function friendlyError(e: unknown): string {
   if (m.includes('already-exists')) return '이미 파일이 있습니다.';
   if (m.includes('backup-missing') || m.includes('ENOENT')) return '파일을 찾을 수 없습니다.';
   if (m.includes('not-a-file') || m.includes('too-large')) return '읽을 수 없는 대상입니다.';
+  if (m.includes('auth-required')) return 'SSH 인증이 필요합니다. 기존 SSH 키 또는 인증 설정을 확인하세요.';
+  if (m.includes('permission-denied')) return '원격 파일 접근 권한이 부족합니다.';
+  if (m.includes('timeout')) return 'SSH 연결 시간이 초과되었습니다. 원격 호스트 상태를 확인하세요.';
+  if (m.includes('offline')) return '원격 호스트에 연결할 수 없습니다.';
+  if (m.includes('agent-unavailable')) return 'SSH 접속은 되었지만 원격 Node.js를 찾지 못했습니다.';
+  if (m.includes('path-not-discovered')) return '현재 스캔에서 확인한 설정 파일만 관리할 수 있습니다. 다시 탐색해 주세요.';
+  if (m.includes('remote-layer-analysis-unsupported')) return '이 원격 환경의 전체 설정 우선순위 분석은 아직 지원하지 않습니다. 탐색된 개별 설정은 관리할 수 있습니다.';
+  if (m.includes('remote-codex-profile-registration-unsupported')) return '원격 Codex 계정은 발견된 목록에서 선택할 수 있습니다. 새 경로 등록은 아직 지원하지 않습니다.';
   return `저장하지 않았습니다: ${m.slice(0, 160)}`;
 }

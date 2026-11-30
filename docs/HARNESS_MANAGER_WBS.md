@@ -5,8 +5,8 @@ Master Epic #27. 제품 정의: [HARNESS_MANAGER_PRD.md](HARNESS_MANAGER_PRD.md)
 | 순위 | Issue | 목표 | 현재 구현/증거 | 남은 완료 기준 |
 |---|---|---|---|---|
 | M0 | #27 | 제품 정의·구 자산 보존·WBS | PRD/WBS와 Draft PR #35 존재 | 범위·상태 동기화; 미병합·미배포 |
-| P0 · M1 | #28 HM-01 | Windows/WSL/macOS/Linux 실행환경 구분, 공급자 설정 경로, 실제 CLI 연결 | Windows GUI에서 Windows Native, WSL Native, `WSL → Windows CLI wrapper`를 구분. 연결된 WSL `.bash_aliases`의 리터럴 함수 경로만 읽어 래퍼 실행 파일과 별칭을 탐지. 실제 래퍼 HOME·CODEX_HOME 대상은 Windows 설정 루트; WSL Native는 별도 Linux HOME. WSL CLI 명령은 실행하지 않음. 실제 GUI 선택/탐색 흐름 통과 | MainPC Windows/WSL wrapper 흐름 검증. macOS/Linux Native Manager, ASUS 및 WSL Native CLI 인증·실행은 미검증. 원격 호스트 관리 미착수 |
-| P0 · M2 | #29 HM-02 | 공식 파일 편집/생성/검증/복구 | 격리 GUI에서 열람→diff→저장→재열람→복구. 사용자/프로젝트 범위의 누락 지침 파일 생성, 공식 `skills/<id>/SKILL.md` 생성, Claude Skill 자동 호출 토글, 스캔 항목 Markdown/TOML 삭제 및 동일 폴더 백업 복구를 검증. 원자 저장, 해시 충돌 거절, JSON 형식 검사; 미발견 경로는 거절. 2026-11-30: Claude command Hook의 event/matcher/command/timeout 추가·편집·제거 UI. Helper 단위 테스트와 격리 GUI CRUD 통과(명령은 실행하지 않음). 전체 UI 흐름에서 설정/Skill 복구와 Codex 5프로필 탐색·전환 확인. |
+| P0 · M1 | #28 HM-01 | Windows/WSL/macOS/Linux 실행환경 구분, 공급자 설정 경로, 실제 CLI 연결 | Windows GUI의 Windows Native, WSL Native, `WSL → Windows CLI wrapper`를 유지. V0.4.0은 기존 OpenSSH Host alias 등록·상태 확인 및 macOS/Linux Native 스캔을 추가. 실제 Mac에서 Claude/Codex/OpenCode 설정 탐색과 원격 CLI 경로 stat 확인, Electron GUI 공급자/계정 전환 통과. CLI는 실행하지 않음. | Mac Native GUI 탐색 완료. MainPC Windows/WSL 기존 경로 유지. ASUS는 이전 bounded SSH timeout 이후 오프라인 보류; Linux Native 실제 호스트 검증 미완료. 원격 설정 우선순위 전체 분석은 미지원 |
+| P0 · M2 | #29 HM-02 | 공식 파일 편집/생성/검증/복구 | 격리 GUI에서 열람→diff→저장→재열람→복구. 사용자/프로젝트 범위 생성·삭제·백업 복구와 동시 변경 거절을 검증. V0.4.0은 동일 원격 파일 allowlist, SHA-256 비교, 원격 백업 및 복구를 추가하고 Mac의 task-owned fixture에서 CRUD/restore를 검증. 원격 write는 atomically replace. 실제 사용자 설정은 변경하지 않음. |
 | P1 · M3 | #30 HM-03 | 실제 적용 범위와 충돌 분석 | Claude 설정 레이어 우선순위/충돌 진단 유지; Windows GUI의 WSL 설정 레이어 읽기는 worker에서 수행 | Claude Native 실제 적용 미확인. Codex/OpenCode 우선순위와 충돌은 확인되지 않은 상태로 남기며 공식 근거가 생긴 범위만 구현 |
 | P0 · HM-04 | #31 | Codex 다중 `CODEX_HOME` 발견·등록·전환·설정 관리, OpenCode 지원 및 OS 경로 검증 | Windows GUI의 다중 홈 탐색에 더해 실제 WSL `codex1/2/3` 래퍼에서 각각 선언한 Windows `CODEX_HOME`을 별칭으로 연결. 세 별칭 모두 각기 다른 설정 루트와 인증 파일 존재 확인. 인증 파일 내용과 모델 호출은 금지/미수행. 사용자 설정 탐색/편집/복구·Codex2/3 전환 흐름 통과 | OpenCode 전용 계정 탐지 여부와 macOS/Linux Native UI는 미검증. Windows/WSL wrapper 외 계정 등록/삭제는 Manager 메타데이터만 관리. WSL Native Codex 인증은 별도 |
 | P2 · M4 | #32 HM-05 | 선택적 공유 자산 및 Identity | 미착수 | 명시적 공유/해제와 프로젝트 격리; 기본 기능 지연 금지 |
@@ -23,6 +23,18 @@ UI fixture에서 설정 편집·저장·재열람·백업 복구, 프로젝트 S
 2026-11-30 UI/UX 0.2.0: 기본 진입을 8개 기능의 2열 대시보드로 바꾸고 AI 공급자와 실행 환경을 상단으로 이동했다. WSL 홈 연결 관리는 별도 화면으로 옮겼고 `docker-desktop` 대신 `UAH-Ubuntu-24.04`를 기본 선택한다. Projects는 native 폴더 선택, 검색, 최근 프로젝트 로컬 기록을 제공한다. Agents 중복 탭을 제거하고 Roles 기능으로 통합했다. 기능 목록은 검색·키보드 접근이 가능한 간결한 행으로 표시하고 긴 원본 경로는 상세로 옮겼다. CLI 발견/설정 발견/적용 검증을 분리했으며 Windows GUI의 오래된 PATH를 보완하도록 Claude의 사용자 설치 경로 fallback을 추가했다. `npm test` 72/72, production build, Electron renderer 화면 캡처(기능·프로젝트·WSL 연결 설정), Windows Portable 0.2.0 빌드 및 packaged `--smoke-gui` 종료 코드 0. 캡처는 자동화된 hidden-window renderer 증거다. macOS/WSL Native/ASUS와 실제 적용 여부는 이번에 검증하지 않았다. 증거와 실행 파일 경로는 [UIUX 0.2.0 기록](HARNESS_MANAGER_UIUX_0.2.0.md). Portable 0.1.0은 기존 SHA-256으로 보존했다.
 
 2026-11-30 UI/UX 0.2.1: 메인 2열 대시보드와 공급자 전환을 유지하면서 본문 가독성, 대비, 줄 간격, Markdown 상세 표시를 보완하고 SVG 아이콘 체계에서 이모지 혼용을 제거했다. Context 상세는 파일을 `settings`로 잘못 분류하던 목록 라우팅을 수정해 지침 Markdown을 렌더링하고, 코드 예시를 제외한 명시적 `@*.md` 참조와 스캔 범위의 파일 대상을 구분해 표시한다. 세션 로딩 및 외부 가져오기 승인은 Manager에서 확인하지 않았다고 명시한다. AGENTS.md 설명을 Claude Code 공식 문서의 조건부 fallback 규칙에 맞추고, 없는 선택 파일은 오류가 아닌 선택 추가로 표시한다. Memory는 인덱스 제목/파일명만 보이던 상세 흐름을 고쳐 topic 파일 본문을 읽고 Markdown으로 표시하며, 발견된 등록 프로젝트와 slug가 정확히 대응할 때만 프로젝트 이름을 붙인다. 미확인 프로젝트 소속은 추정하지 않는다. 프로젝트 필터, 본문 검색, 메모리 항목별 상세를 추가했다. Hooks는 이벤트별로 그룹화하고 Hook 순번·조건·명령·범위·제한 시간을 표시한다. matcher가 없으면 명령 내부 조건까지 검사하지 않았음을 보여주며, 명령에 Paseo/Orca/Herdr 문자열이 있을 때만 해당 근거를 표시한다. Skills/Roles/Rules/Settings의 미분류 파일명과 JSON 키는 사용자용 명칭으로 대체하고 경로/키/명령은 고급 정보로 이동했다. Projects는 폴더 선택·검색·최근 등록 항목을 우선하고 직접 경로 입력은 고급 섹션에 둔다. `npm test` 72/72, production build, Windows x64 Portable 0.2.1 패키징 및 `--smoke-gui` 종료 코드 0. 실제 설정 파일 편집/저장은 이번 UI 개선 QA에서 수행하지 않았다. 실제 Hook 실행 및 AI의 지침 적용 여부도 검증하지 않았다. 기존 0.2.0/0.1.0 실행 파일 해시를 확인해 보존했다. 세부 증거와 제한은 [UIUX 0.2.1 기록](HARNESS_MANAGER_UIUX_0.2.1.md). Draft PR #35는 미병합이며 Portable은 로컬 개인용 후보다.
+
+## V0.4.0 — Multi-host Native Environment (2026-12-01)
+
+Windows GUI에서 기존 OpenSSH 설정의 alias를 등록하고 실행환경 상단 메뉴로 선택한다. 연결 상태는 online/offline, timeout, SSH 인증 필요, 원격 권한 부족, 원격 Node 미설치를 구분한다. macOS/Linux 요청은 기존 `ssh` 실행 파일과 사용자 OpenSSH 설정만 사용하며 요청마다 제한 시간이 있는 프로세스를 실행한다. 서버, daemon, relay, 터미널은 추가하지 않았다.
+
+원격 탐색은 Claude/Codex/OpenCode의 허용된 설정 파일만 제한된 스냅샷으로 가져와 기존 스캐너/UI에 전달한다. 인증·세션·SQLite·JSONL 파일은 스캔/편집에서 제외하며, CLI는 경로 존재만 확인한다. 원격 설정 파일의 읽기/생성/편집/삭제/백업/복구는 최신 스캔 allowlist, 원격 루트·심볼릭 링크 검사, 1 MiB 파일 제한, 형식 검사, 변경 hash, 같은 디렉터리 백업을 통과해야 한다. 스냅샷 임시 디렉터리는 요청 종료 시 지운다. 원격 프로젝트 경로는 대상 호스트마다 따로 저장한다.
+
+검증: `npm test` 93/93, TypeScript 및 Vite production build 통과. 격리 `UAH_TEST_USERDATA`의 실제 Electron GUI에서 `mac` alias 등록→SSH 상태 확인→Claude/Codex/OpenCode 전환 및 원격 경로 렌더링을 통과했다. 원격 Mac의 별도 `/tmp` fixture에서 지침 파일 생성→편집/백업→정확한 원문 복구를 확인하고 fixture 및 테스트 Manager 데이터/캡처를 제거했다. 사용자 설정은 변경하지 않았다.
+
+제한: MainPC Windows Native, WSL Native 및 WSL→Windows wrapper 코드는 유지했으며 이번 원격 GUI 테스트는 Mac SSH 경로에서 수행했다. ASUS는 기존 확인에서 SSH timeout이었으며 재시도하지 않았다. Linux Native 실제 호스트, 전체 설정 precedence 진단, 원격 프로젝트 폴더 탐색기, 대형 스냅샷은 미검증/미지원이다. SSH alias 등록은 현재 Windows 사용자 `.ssh/config`의 Host 항목을 요구한다. OpenSSH 연결 시 원격 Node.js가 필요하다. CLI/Hooks/MCP/plugin/model은 실행하지 않는다.
+
+Portable 경로·SHA-256과 packaged GUI 결과는 [V0.4.0 검증 보고서](HARNESS_MANAGER_V0.4.0.md)에 기록한다. 기존 버전은 보존한다.
 
 V0.2.1 시각 검증: 합성 기억 자료와 격리 `CLAUDE_CONFIG_DIR`를 사용해 Electron hidden renderer에서 Memory 목록·상세를 캡처했다. 본문 Markdown, 확인되지 않은 프로젝트 표시, 저장 파일 경로 고급 영역을 확인했다. 캡처는 [UIUX 0.2.1 기록](HARNESS_MANAGER_UIUX_0.2.1.md)에 포함한다. 물리 데스크톱 입력이나 실제 AI 적용 검증은 아니다.
 

@@ -9,13 +9,15 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, mcpTest, memoryTest, openCodeMcpTest, shotTour, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
 import { discoverCodexProfiles, readCodexProfileRegistry, registerCodexProfile, unregisterCodexProfile } from './profiles.js';
 import { buildExecutionTargets, defaultWslHomePickerPath, discoverWslDistributions, readWslHomeRegistry, unregisterWslHome, validateWslHome, wslShareRoot, type ExecutionTarget } from './targets.js';
 import type { RuntimeEnvironment } from './environment.js';
+import { addRemoteHost, discoverSshAliases, readRemoteHosts, sshConfigPath, writeRemoteHosts, remoteVirtualPath } from './remote-hosts.js';
+import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from './remote-scan.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -53,6 +55,7 @@ function gateDelete(path: string) {
 
 function codexProfileRegistryPath() { return join(app.getPath('userData'), 'codex-profiles.json'); }
 function wslHomeRegistryPath() { return join(app.getPath('userData'), 'wsl-homes.json'); }
+function sshHostRegistryPath() { return join(app.getPath('userData'), 'ssh-hosts.json'); }
 function executionTargets(): ExecutionTarget[] {
   const distros = new Set(discoverWslDistributions().map((x) => x.name.toLocaleLowerCase('en-US')));
   const records = readWslHomeRegistry(wslHomeRegistryPath()).flatMap((record) => {
@@ -62,7 +65,10 @@ function executionTargets(): ExecutionTarget[] {
       return validated.linuxHome === record.linuxHome ? [validated] : [];
     } catch { return []; }
   });
-  return buildExecutionTargets(homedir(), records);
+  const local = buildExecutionTargets(homedir(), records);
+  const hosts = readRemoteHosts(sshHostRegistryPath());
+  const stateLabel: Record<string, string> = { 'not-checked': '확인 전', offline: '오프라인', 'auth-required': 'SSH 인증 필요', 'permission-denied': '권한 부족', timeout: '연결 시간 초과', 'agent-unavailable': '원격 Node 필요' };
+  return [...local, ...hosts.map((host) => ({ id: host.id, kind: 'ssh-native' as const, label: `${host.label} · ${host.platform === 'macos' ? 'macOS' : host.platform === 'linux' ? 'Linux' : 'SSH'}${host.state === 'online' ? '' : ` · ${stateLabel[host.state] ?? host.state}`}`, homePath: host.homePath ? remoteVirtualPath(host.alias, host.homePath) : remoteVirtualPath(host.alias, '/'), runtimeHome: host.homePath ?? '/', sshAlias: host.alias, connectionState: stateLabel[host.state] ?? host.state }))];
 }
 function executionTarget(id?: string | null): ExecutionTarget {
   const target = executionTargets().find((x) => x.id === (id || 'windows-native'));
@@ -95,6 +101,33 @@ function codexProfiles(targetId?: string | null) {
 }
 
 ipcMain.handle('manager:targets', () => executionTargets());
+ipcMain.handle('manager:add-ssh-host', (_e, alias: string, label?: string) => {
+  const known = new Set(discoverSshAliases().map((x) => x.toLowerCase()));
+  if (!known.has(String(alias).toLowerCase())) throw new Error('ssh-alias-not-found-in-user-config');
+  const path = sshHostRegistryPath();
+  writeRemoteHosts(path, addRemoteHost(readRemoteHosts(path), alias, label));
+  return executionTargets();
+});
+ipcMain.handle('manager:check-ssh-host', async (_e, id: string) => {
+  const hosts = readRemoteHosts(sshHostRegistryPath());
+  const host = hosts.find((x) => x.id === String(id));
+  if (!host) throw new Error('ssh-host-not-registered');
+  try {
+    const info = await remoteRequest(host.alias, { op: 'ping' }, sshConfigPath(), 12000);
+    host.state = 'online'; host.checkedAt = new Date().toISOString(); host.platform = info.platform;
+    host.homePath = info.home;
+    host.label = host.label || host.alias;
+  } catch (e) {
+    const m = String(e); host.state = m.includes('auth-required') ? 'auth-required' : m.includes('permission-denied') ? 'permission-denied' : m.includes('timeout') ? 'timeout' : m.includes('agent-unavailable') ? 'agent-unavailable' : 'offline'; host.checkedAt = new Date().toISOString();
+  }
+  writeRemoteHosts(sshHostRegistryPath(), hosts);
+  return executionTargets();
+});
+ipcMain.handle('manager:remove-ssh-host', (_e, id: string) => {
+  const path = sshHostRegistryPath();
+  writeRemoteHosts(path, readRemoteHosts(path).filter((host) => host.id !== String(id)));
+  return executionTargets();
+});
 ipcMain.handle('manager:pick-project-directory', async () => {
   const picked = await dialog.showOpenDialog({ title: '프로젝트 폴더 선택', properties: ['openDirectory'] });
   return picked.canceled ? null : picked.filePaths[0] ?? null;
@@ -120,6 +153,10 @@ ipcMain.handle('manager:unregister-wsl-home', (_e, id: string) => {
 });
 ipcMain.handle('manager:codex-profiles', async (_e, targetId?: string) => {
   const target = executionTarget(targetId);
+  if (target.kind === 'ssh-native') {
+    const result = await remoteRequest(target.sshAlias!, { op: 'profiles' }, sshConfigPath(), 15000);
+    return result.map((profile: any) => ({ ...profile, path: remoteVirtualPath(target.sshAlias!, profile.path) }));
+  }
   if (target.kind !== 'wsl') return codexProfiles(target.id);
   const registered = readCodexProfileRegistry(codexProfileRegistryPath()).filter((record) => {
     const rel = win32.relative(win32.resolve(target.homePath), win32.resolve(record.path));
@@ -129,6 +166,7 @@ ipcMain.handle('manager:codex-profiles', async (_e, targetId?: string) => {
 });
 ipcMain.handle('manager:register-codex-profile', async (_e, name?: string, targetId?: string, profilePath?: string) => {
   const target = executionTarget(targetId);
+  if (target.kind === 'ssh-native') throw new Error('remote-codex-profile-registration-unsupported');
   const pickedPath = profilePath?.trim();
   const picked = pickedPath ? { canceled: false, filePaths: [pickedPath] } : await dialog.showOpenDialog({ title: 'Codex home 폴더 선택', defaultPath: target.homePath, properties: ['openDirectory'] });
   if (!picked.canceled && picked.filePaths[0]) {
@@ -183,6 +221,13 @@ ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[
   const h = home ?? target.homePath;
   const ps = Array.isArray(projects) ? projects : [];
   const normalizedProvider = provider === 'codex' || provider === 'opencode' ? provider : 'claude';
+  if (target.kind === 'ssh-native') {
+    const profile = normalizedProvider === 'codex' && codexHome ? remoteRawPath(codexHome)?.path : undefined;
+    if (normalizedProvider === 'codex' && codexHome && !profile) throw new Error('codex-profile-not-registered-for-target');
+    const result = await scanRemote(target.sshAlias!, normalizedProvider, ps, profile, sshConfigPath());
+    if (requestVersion === scanVersion) policy = buildPolicy(result);
+    return result;
+  }
   const selected = normalizedProvider === 'codex' && codexHome ? codexProfiles(target.id).find((p) => p.path === codexHome)?.path : undefined;
   if (normalizedProvider === 'codex' && codexHome && !selected) throw new Error('codex-profile-not-registered-for-target');
   const wsl = target.kind === 'wsl';
@@ -204,6 +249,7 @@ ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[
 });
 ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null, targetId?: string | null) => {
   const target = executionTarget(targetId);
+  if (target.kind === 'ssh-native') throw new Error('remote-layer-analysis-unsupported');
   const h = home ?? target.homePath;
   const configHome = target.kind === 'wsl' ? win32.join(h, '.claude') : currentProviderConfigHome('claude', h).path;
   const managedPath = target.kind === 'wsl' ? win32.join(wslShareRoot(target.distribution!), 'etc', 'claude-code', 'managed-settings.json') : undefined;
@@ -220,22 +266,26 @@ ipcMain.handle('manager:layers', (_e, home: string | null, project: string | nul
   return scanSettingsLayers(h, project ?? undefined, configHome, managedPath);
 },
 );
-ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'read', path: String(path) }) : readManaged(String(path)); });
+ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); const remote = remoteRawPath(String(path)); return remote ? remoteFileOperation(remote.alias, 'read', String(path), {}, sshConfigPath()) : isWslShare(String(path)) ? runIoWorker({ operation: 'read', path: String(path) }) : readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
   gateEdit(path);
+  const remote = remoteRawPath(String(path)); if (remote) return remoteFileOperation(remote.alias, 'write', String(path), { text: String(text), hash: String(expectedHash) }, sshConfigPath());
   return isWslShare(String(path)) ? runIoWorker({ operation: 'write', path: String(path), text: String(text), hash: String(expectedHash) }) : writeManaged(String(path), String(text), String(expectedHash));
 });
 ipcMain.handle('manager:create', (_e, path: string, text: string) => {
   gateCreate(path);
+  const remote = remoteRawPath(String(path)); if (remote) return remoteFileOperation(remote.alias, 'create', String(path), { text: String(text) }, sshConfigPath());
   return isWslShare(String(path)) ? runIoWorker({ operation: 'create', path: String(path), text: String(text) }) : createManaged(String(path), String(text));
 });
 ipcMain.handle('manager:delete', (_e, path: string, expectedHash: string) => {
   gateDelete(String(path));
+  const remote = remoteRawPath(String(path)); if (remote) return remoteFileOperation(remote.alias, 'delete', String(path), { hash: String(expectedHash) }, sshConfigPath());
   return isWslShare(String(path)) ? runIoWorker({ operation: 'delete', path: String(path), hash: String(expectedHash) }) : deleteManaged(String(path), String(expectedHash));
 });
-ipcMain.handle('manager:backups', (_e, path: string) => { gateRestore(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'backups', path: String(path) }) : listBackups(String(path)); });
+ipcMain.handle('manager:backups', async (_e, path: string) => { gateRestore(path); const remote = remoteRawPath(String(path)); if (remote) return remoteFileOperation(remote.alias, 'backups', String(path), {}, sshConfigPath()); return isWslShare(String(path)) ? runIoWorker({ operation: 'backups', path: String(path) }) : listBackups(String(path)); });
 ipcMain.handle('manager:restore', (_e, path: string, backup: string, expectedHash: string | undefined) => {
   gateRestore(path);
+  const remote = remoteRawPath(String(path)); if (remote) { const b = remoteRawPath(String(backup)); if (!b || b.alias.toLowerCase() !== remote.alias.toLowerCase()) throw new Error('backup-outside-dir'); return remoteFileOperation(remote.alias, 'restore', String(path), { backup: b.path, hash: expectedHash === undefined ? undefined : String(expectedHash) }, sshConfigPath()); }
   return isWslShare(String(path)) ? runIoWorker({ operation: 'restore', path: String(path), backup: String(backup), hash: expectedHash === undefined ? undefined : String(expectedHash) }) : restoreBackup(String(path), String(backup), expectedHash === undefined ? undefined : String(expectedHash));
 });
 
@@ -339,6 +389,12 @@ if (process.argv.includes('--scan-test')) {
   memoryTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'memory-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ memoryTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--remote-host-test')) {
+  const i = process.argv.indexOf('--remote-host-test');
+  remoteHostTest(process.argv[i + 1] ?? 'mac', process.argv[i + 2] ?? join(here, '..', 'remote-host-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ remoteHostTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).

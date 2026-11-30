@@ -13,12 +13,14 @@ export interface WslWindowsWrappers {
 }
 export interface ExecutionTarget {
   id: string;
-  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper';
+  kind: 'windows' | 'wsl' | 'wsl-windows-wrapper' | 'ssh-native';
   label: string;
   homePath: string;
   runtimeHome: string;
   distribution?: string;
   wrappers?: WslWindowsWrappers;
+  sshAlias?: string;
+  connectionState?: string;
 }
 
 function mntPathToWindows(value: string): string | null {

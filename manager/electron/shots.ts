@@ -898,3 +898,52 @@ export async function uiTest(projectDir: string, outDir: string, wslHome?: strin
   const pass = steps.length > 0 && steps.every((s) => s.ok);
   return { uitest: projectDir, pass, steps };
 }
+
+/** Real GUI + existing SSH alias check against isolated Manager metadata. */
+export async function remoteHostTest(alias: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const hostId = `ssh:${alias.toLowerCase()}`;
+  try {
+    await waitFor(win, 'btn-back-ai');
+    await click(win, 'btn-back-ai');
+    await waitFor(win, 'ssh-alias-input');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="ssh-alias-input"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,${JSON.stringify(alias)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="ssh-label-input"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,'QA SSH host'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-ssh-add');
+    let registered = false;
+    for (let i = 0; i < 50; i++) { registered = await win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid="execution-target-select"] option')].some(o=>o.value===${JSON.stringify(hostId)})`); if (registered) break; await new Promise((r) => setTimeout(r, 200)); }
+    if (!registered) throw new Error('SSH alias was not registered from existing config');
+    step('ssh-host-registration-ui', true, 'existing SSH alias registered in isolated Manager userData');
+    await click(win, 'btn-ssh-check');
+    let online = false;
+    for (let i = 0; i < 80; i++) { online = await win.webContents.executeJavaScript(`window.manager.targets().then(ts=>ts.some(t=>t.id===${JSON.stringify(hostId)}&&t.connectionState==='online'))`); if (online) break; await new Promise((r) => setTimeout(r, 250)); }
+    if (!online) throw new Error('SSH status did not become online');
+    step('ssh-connection-status-ui', true, 'bounded OpenSSH check passed');
+    await click(win, 'btn-environment-back');
+    await waitFor(win, 'cli-status', 45000);
+    const waitRuntime = async (label: string, suffix: string) => {
+      for (let i = 0; i < 120; i++) { const title = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="runtime-environment"]')?.title||''`); if (title.includes(label) && title.toLowerCase().includes(suffix.toLowerCase())) return title; await new Promise((r) => setTimeout(r, 250)); }
+      throw new Error(`remote scan timed out: ${label} ${suffix}`);
+    };
+    const claude = await waitRuntime('macOS Native', '.claude');
+    if (!claude.includes('\\\\hm-remote\\')) throw new Error('remote config path was not shown in the GUI');
+    await shot(win, outDir, 'remote-claude-home');
+    step('remote-claude-settings-ui', true, 'Native Claude scan rendered host-scoped paths; CLI was not executed');
+    await click(win, 'ai-codex');
+    await waitFor(win, 'codex-profile-picker', 45000);
+    const codex = await waitRuntime('macOS Native', '.codex');
+    if (!codex.includes('\\\\hm-remote\\')) throw new Error('remote Codex path missing');
+    step('remote-codex-profiles-ui', true, 'remote account list and selected CODEX_HOME rendered');
+    await click(win, 'ai-opencode');
+    const opencode = await waitRuntime('macOS Native', '.config\\opencode');
+    if (!opencode.includes('\\\\hm-remote\\')) throw new Error('remote OpenCode path missing');
+    step('remote-opencode-settings-ui', true, 'OpenCode Native scan rendered host-scoped paths');
+  } catch (e) { step('error', false, String(e).slice(0, 300)); await shot(win, outDir, 'remote-error').catch(() => {}); }
+  finally {
+    try { await win.webContents.executeJavaScript(`window.manager.removeSshHost(${JSON.stringify(hostId)})`); step('isolated-host-metadata-cleanup', true, 'test SSH registration removed from isolated Manager userData'); } catch (e) { step('isolated-host-metadata-cleanup', false, String(e).slice(0, 200)); }
+    if (!win.isDestroyed()) win.close();
+  }
+  return { uitest: 'remote-native-hosts', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
