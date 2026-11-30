@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
-  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, codexAgentToml,
+  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, updateOpenCodeMcp, codexAgentToml,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
@@ -165,6 +165,20 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
   }
   if (func === 'hooks' || func === 'rules' || func === 'tools' || func === 'settings') {
     const out: FuncItem[] = [];
+    if (func === 'tools' && scan?.provider === 'opencode') {
+      for (const f of settingsFiles(files).filter((x) => /\.json$/i.test(x.path) && (scope === 'project' ? x.scope === 'project' : x.scope === 'user'))) {
+        try {
+          const root = await readJson(f.path);
+          const mcp = root.mcp && typeof root.mcp === 'object' ? root.mcp as Record<string, unknown> : {};
+          const servers = mcp.servers && typeof mcp.servers === 'object' ? mcp.servers as Record<string, unknown> : {};
+          for (const [name, value] of Object.entries(servers)) {
+            const server = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+            out.push({ id: `to-${out.length}`, title: name, sub: `${server.type === 'local' ? 'local · stdio' : server.type === 'remote' ? 'remote · HTTP' : '알 수 없는 전송'} · ${scope === 'user' ? '사용자 전역' : '프로젝트'} · 연결 미확인`, scope, kind: 'tool' as const, path: f.path, payload: { serverName: name, opencodeMcp: true, disabled: server.disabled === true } });
+          }
+        } catch { /* JSONC and invalid configs remain in the raw editor */ }
+      }
+      return out;
+    }
     if (func === 'tools' && scope === 'project' && scan?.provider === 'claude') {
       for (const f of files.filter((x) => x.key === 'project-mcp' && x.status.exists)) {
         try {
@@ -769,12 +783,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   const [mcpCommand, setMcpCommand] = useState('');
   const [mcpArgs, setMcpArgs] = useState('[]');
   const [mcpUrl, setMcpUrl] = useState('');
+  const [opMcpForm, setOpMcpForm] = useState(false);
+  const [opMcpTargetPath, setOpMcpTargetPath] = useState('');
+  const [opMcpName, setOpMcpName] = useState('');
+  const [opMcpTransport, setOpMcpTransport] = useState<'local' | 'remote'>('local');
+  const [opMcpCommand, setOpMcpCommand] = useState('[]');
+  const [opMcpUrl, setOpMcpUrl] = useState('');
+  const [opMcpDisabled, setOpMcpDisabled] = useState(false);
   const files = filesOf(scan, scope, projectInput);
   const card = FUNC_CARDS.find((c) => c.id === func)!;
   const pathsInScope = (f: ScannedFile) => scope === 'project' ? f.scope === 'project' : f.scope === 'user';
   const missingContexts = files.filter((f) => f.kind === 'context' && !f.status.exists && pathsInScope(f));
   const hookTargets = scan?.provider === 'claude' ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /settings(?:\.local)?\.json$/i.test(f.path) && f.scope !== 'install') : [];
   const mcpTargets = scan?.provider === 'claude' && scope === 'project' ? files.filter((f) => f.key === 'project-mcp' && f.scope === 'project') : [];
+  const opMcpTargets = scan?.provider === 'opencode' ? settingsFiles(files).filter((f) => f.scope === scope && /\.json$/i.test(f.path)) : [];
   const roots = (kind: 'skills' | 'agents' | 'rules') => files.filter((f) => f.kind === kind && f.path.split(/[/\\]/).pop()?.toLowerCase() === kind && pathsInScope(f));
   const startCreate = (kind: 'context' | 'skill' | 'role' | 'rule' | 'settings', path: string) => {
     const base = path.split(/[/\\]/).pop() ?? '';
@@ -834,6 +856,21 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       const next = updateClaudeProjectMcp(current?.text ?? '{}', input);
       if (current) await window.manager.write(target.path, next, current.hash); else await window.manager.create(target.path, next);
       setMcpForm(false); setMcpName(''); setMcpCommand(''); setMcpArgs('[]'); setMcpUrl(''); setMsg('프로젝트 MCP 설정을 저장했습니다. 실제 연결 상태는 Claude Code에서 확인하세요.'); onChanged();
+    } catch (e) { setMsg(friendlyError(e)); }
+    finally { setCreateBusy(false); }
+  };
+  const saveOpenCodeMcp = async () => {
+    const target = opMcpTargets.find((f) => f.path === opMcpTargetPath);
+    if (!window.manager || !target || !opMcpName.trim()) { setMsg('설정 파일과 서버 이름을 확인하세요.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const command = opMcpTransport === 'local' ? JSON.parse(opMcpCommand) as unknown : [];
+      if (!Array.isArray(command) || command.some((x) => typeof x !== 'string')) throw new Error('MCP command must be a JSON string array');
+      const current = target.status.exists ? await window.manager.read(target.path) : null;
+      const next = updateOpenCodeMcp(current?.text ?? '{}', { name: opMcpName.trim(), transport: opMcpTransport, ...(opMcpTransport === 'local' ? { command: command as string[] } : { url: opMcpUrl }), disabled: opMcpDisabled });
+      if (current) await window.manager.write(target.path, next, current.hash);
+      else await window.manager.create(target.path, next);
+      setOpMcpForm(false); setOpMcpName(''); setMsg('OpenCode MCP 설정을 저장했습니다. 연결 상태는 확인하지 않았습니다.'); onChanged();
     } catch (e) { setMsg(friendlyError(e)); }
     finally { setCreateBusy(false); }
   };
@@ -901,7 +938,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
           <div className="note">프로젝트 `.mcp.json` 형식으로 저장합니다. 읽기·저장만 하며 MCP 서버를 실행하거나 인증하지 않습니다. 프로젝트 신뢰 후 실제 연결은 Claude Code에서 확인하세요.</div>
         </div>}
       </>}
-      {func === 'tools' && scan?.provider !== 'claude' && <div className="note">Codex와 OpenCode의 MCP 구조는 공급자별 설정을 사용합니다. 이 화면에서 설정을 실행하거나 인증하지 않습니다. 상세한 전용 편집은 아직 지원하지 않습니다.</div>}
+      {func === 'tools' && scan?.provider === 'codex' && <div className="note">Codex MCP는 공식 TOML 설정을 원본 편집에서 관리하세요. 이 화면에서는 서버를 실행하거나 인증하지 않습니다.</div>}
+      {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length > 0 && <>
+        {!opMcpForm ? <button className="btn" data-testid="btn-create-opencode-mcp" onClick={() => { setOpMcpTargetPath(opMcpTargets.find((f) => f.status.exists)?.path ?? opMcpTargets[0].path); setOpMcpForm(true); }}>OpenCode MCP 서버 추가</button> : <div className="card" data-testid="opencode-mcp-form">
+          <div className="title">OpenCode `mcp.servers`</div>
+          <label className="sub">설정 범위 · JSON 파일</label><select className="input" value={opMcpTargetPath} onChange={(e) => setOpMcpTargetPath(e.target.value)}>{opMcpTargets.map((f) => <option key={f.path} value={f.path}>{scope === 'user' ? '사용자 전역' : '프로젝트'} · {f.key}</option>)}</select>
+          <label className="sub">서버 이름</label><input className="input" data-testid="op-mcp-name" value={opMcpName} onChange={(e) => setOpMcpName(e.target.value)} placeholder="예: docs" />
+          <label className="sub">전송 방식</label><select className="input" data-testid="op-mcp-transport" value={opMcpTransport} onChange={(e) => setOpMcpTransport(e.target.value as 'local' | 'remote')}><option value="local">Local · stdio</option><option value="remote">Remote · HTTP</option></select>
+          {opMcpTransport === 'local' ? <><label className="sub">명령 및 인수 (JSON 문자열 목록)</label><input className="input" data-testid="op-mcp-command" value={opMcpCommand} onChange={(e) => setOpMcpCommand(e.target.value)} placeholder='["npx", "-y", "server"]' /></> : <><label className="sub">서버 주소</label><input className="input" data-testid="op-mcp-url" value={opMcpUrl} onChange={(e) => setOpMcpUrl(e.target.value)} placeholder="https://example.com/mcp" /></>}
+          <label><input type="checkbox" data-testid="op-mcp-disabled" checked={opMcpDisabled} onChange={(e) => setOpMcpDisabled(e.target.checked)} /> 비활성화 상태로 저장</label>
+          <button className="btn" data-testid="btn-save-opencode-mcp" disabled={createBusy} onClick={saveOpenCodeMcp}>저장</button><button className="back" onClick={() => setOpMcpForm(false)}>취소</button>
+          <div className="note">JSON 파일만 구조화 편집합니다. JSONC는 주석 보존을 위해 원본 편집을 사용하세요. 저장은 연결·인증을 실행하지 않습니다.</div>
+        </div>}
+      </>}
+      {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length === 0 && files.some((f) => f.scope === scope && /\.jsonc$/i.test(f.path)) && <div className="note">현재 설정은 JSONC입니다. 주석 보존을 위해 구조화 저장은 제공하지 않으며 원본 편집을 사용하세요.</div>}
       {func === 'skills' && roots('skills').length > 0 && <button className="btn" data-testid="btn-create-skill" onClick={() => startCreate('skill', roots('skills')[0].path)}>새 Skill 만들기 · SKILL.md</button>}
       {func === 'roles' && ['claude', 'codex'].includes(scan?.provider ?? '') && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>{scan?.provider === 'codex' ? '새 Codex Agent 만들기' : '새 Claude Agent 만들기'}</button>}
       {func === 'rules' && scan?.provider === 'claude' && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>새 규칙 파일 만들기</button>}
@@ -991,6 +1041,7 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
         {item.kind === 'hook' && scan?.provider === 'claude' && <ClaudeCommandHookEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
         {item.kind === 'tool' && scan?.provider === 'claude' && item.scope === 'project' && item.path.endsWith('.mcp.json') && <ClaudeProjectMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'tool' && scan?.provider === 'opencode' && <OpenCodeMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
         {item.kind === 'skill' && (scan?.provider === 'claude' || scan?.provider === 'opencode') && <>
           <div className="row"><span>자동 호출</span><span>{skillDisabled ? '중지됨 · 직접 호출 가능' : '허용됨'}</span></div>
           <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
@@ -1092,6 +1143,48 @@ function ClaudeProjectMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: ()
     {transport === 'stdio' ? <><label className="sub">실행 파일</label><input className="input" data-testid="mcp-edit-command" value={command} onChange={(e) => setCommand(e.target.value)} /><div className="note">저장해도 기존 인수와 환경 변수 값은 공개하거나 변경하지 않습니다. 고급 편집은 원본에서 합니다.</div></> : <><label className="sub">서버 주소</label><input className="input" data-testid="mcp-edit-url" value={url} onChange={(e) => setUrl(e.target.value)} /><div className="note">주소에 포함된 토큰 형태는 화면에서 가려집니다. 변경하려면 새 주소를 입력하세요.</div></>}
     <button className="btn" data-testid="btn-update-mcp" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-mcp" onClick={() => { if (window.confirm('이 프로젝트 MCP 서버 설정만 제거할까요?')) void save(true); }}>서버 제거</button>
     {msg && <div className="note" data-testid="mcp-edit-msg">{msg}</div>}
+  </div>;
+}
+
+function OpenCodeMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const sourceName = String(p.serverName ?? item.title);
+  const [name, setName] = useState(sourceName);
+  const [transport, setTransport] = useState<'local' | 'remote'>('local');
+  const [command, setCommand] = useState('[]');
+  const [url, setUrl] = useState('');
+  const [privateUrl, setPrivateUrl] = useState('');
+  const [disabled, setDisabled] = useState(p.disabled === true);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    window.manager?.read(item.path).then((r) => {
+      const root = JSON.parse(r.text) as { mcp?: { servers?: Record<string, Record<string, unknown>> } };
+      const server = root.mcp?.servers?.[sourceName] ?? {};
+      setTransport(server.type === 'remote' ? 'remote' : 'local');
+      setCommand(JSON.stringify(Array.isArray(server.command) ? server.command : []));
+      const value = typeof server.url === 'string' ? server.url : '';
+      setPrivateUrl(value); setUrl(maskSecretsInText(value)); setDisabled(server.disabled === true);
+    }).catch((e) => setMsg(friendlyError(e)));
+  }, [item.path, sourceName]);
+  const save = async (remove = false) => {
+    if (!window.manager) return;
+    try {
+      const current = await window.manager.read(item.path);
+      const parsed = transport === 'local' ? JSON.parse(command) as unknown : [];
+      if (!Array.isArray(parsed) || parsed.some((x) => typeof x !== 'string')) throw new Error('MCP command must be a JSON string array');
+      const next = updateOpenCodeMcp(current.text, remove ? null : { name: name.trim(), transport, ...(transport === 'local' ? { command: parsed as string[] } : { url: url === maskSecretsInText(privateUrl) ? privateUrl : url }), disabled }, sourceName);
+      await window.manager.write(item.path, next, current.hash);
+      setMsg(remove ? 'MCP 서버 항목을 제거했습니다.' : 'MCP 서버 설정을 저장했습니다.'); onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="opencode-mcp-editor">
+    <div className="title">OpenCode MCP 설정</div><div className="note">연결 상태 미확인 · 실제 연결/인증은 OpenCode에서 확인하세요.</div>
+    <label className="sub">서버 이름</label><input className="input" data-testid="op-mcp-edit-name" value={name} onChange={(e) => setName(e.target.value)} />
+    <label className="sub">전송 방식</label><select className="input" data-testid="op-mcp-edit-transport" value={transport} onChange={(e) => setTransport(e.target.value as 'local' | 'remote')}><option value="local">Local · stdio</option><option value="remote">Remote · HTTP</option></select>
+    {transport === 'local' ? <><label className="sub">명령 및 인수 (JSON 문자열 목록)</label><input className="input" data-testid="op-mcp-edit-command" value={command} onChange={(e) => setCommand(e.target.value)} /><div className="note">환경 변수 등 고급 필드는 원본 설정에서 유지·편집합니다.</div></> : <><label className="sub">서버 주소</label><input className="input" data-testid="op-mcp-edit-url" value={url} onChange={(e) => setUrl(e.target.value)} /><div className="note">토큰 형태는 화면에서 가립니다. 변경하려면 새 주소를 입력하세요.</div></>}
+    <label><input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} /> 연결 비활성화</label>
+    <button className="btn" data-testid="btn-update-opencode-mcp" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-opencode-mcp" onClick={() => { if (window.confirm('이 MCP 서버 설정만 제거할까요?')) void save(true); }}>서버 제거</button>
+    {msg && <div className="note">{msg}</div>}
   </div>;
 }
 

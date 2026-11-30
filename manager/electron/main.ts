@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, mcpTest, shotTour, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, mcpTest, openCodeMcpTest, shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -311,6 +311,12 @@ if (process.argv.includes('--scan-test')) {
   codexAgentTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'codex-agent-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ codexAgentTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--opencode-mcp-test')) {
+  const i = process.argv.indexOf('--opencode-mcp-test');
+  openCodeMcpTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'opencode-mcp-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ opencodeMcpTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).

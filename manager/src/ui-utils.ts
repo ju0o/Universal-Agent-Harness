@@ -155,6 +155,45 @@ export interface ClaudeMcpServerInput {
   url?: string;
 }
 
+export interface OpenCodeMcpServerInput {
+  name: string;
+  transport: 'local' | 'remote';
+  command?: string[];
+  url?: string;
+  disabled?: boolean;
+}
+
+/** Update one OpenCode mcp.servers entry in strict JSON, preserving unrelated config. */
+export function updateOpenCodeMcp(text: string, input: OpenCodeMcpServerInput | null, sourceName?: string): string {
+  const root = JSON.parse(text || '{}') as Record<string, unknown>;
+  const mcp = root.mcp && typeof root.mcp === 'object' && !Array.isArray(root.mcp) ? { ...(root.mcp as Record<string, unknown>) } : {};
+  const current = mcp.servers && typeof mcp.servers === 'object' && !Array.isArray(mcp.servers) ? { ...(mcp.servers as Record<string, unknown>) } : {};
+  const source = sourceName && current[sourceName] && typeof current[sourceName] === 'object' ? current[sourceName] as Record<string, unknown> : null;
+  if (input && input.name !== sourceName && Object.hasOwn(current, input.name)) throw new Error('mcp-name-exists');
+  if (sourceName) delete current[sourceName];
+  if (input) {
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(input.name)) throw new Error('mcp-name-invalid');
+    const oldTransport = source?.type === 'local' ? 'local' : source?.type === 'remote' ? 'remote' : '';
+    const previous = input.name === sourceName && oldTransport === input.transport
+      ? source ?? {}
+      : current[input.name] && typeof current[input.name] === 'object' ? current[input.name] as Record<string, unknown> : {};
+    const next: Record<string, unknown> = { ...previous, type: input.transport, disabled: input.disabled === true };
+    if (input.transport === 'local') {
+      if (!input.command?.length || input.command.some((part) => typeof part !== 'string' || !part.trim())) throw new Error('mcp-command-required');
+      delete next.url; delete next.headers; delete next.oauth;
+      next.command = input.command;
+    } else {
+      if (!input.url || !/^https?:\/\//i.test(input.url.trim())) throw new Error('mcp-http-url-required');
+      delete next.command; delete next.environment; delete next.cwd;
+      next.url = input.url.trim();
+    }
+    current[input.name] = next;
+  }
+  if (Object.keys(current).length) mcp.servers = current; else delete mcp.servers;
+  if (Object.keys(mcp).length) root.mcp = mcp; else delete root.mcp;
+  return JSON.stringify(root, null, 2) + '\n';
+}
+
 /** Serialize the required fields for an official Codex custom agent TOML file. */
 export function codexAgentToml(name: string, description: string, developerInstructions: string): string {
   const cleanName = name.trim();

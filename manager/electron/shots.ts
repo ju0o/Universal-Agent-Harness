@@ -295,6 +295,69 @@ export async function codexAgentTest(expectedHome: string, outDir: string): Prom
   return { uitest: 'codex-agent-create', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
 
+/** Isolated OpenCode project MCP config GUI CRUD; no configured server is started. */
+export async function openCodeMcpTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const configPath = join(projectDir, 'opencode.json');
+  try {
+    mkdirSync(projectDir, { recursive: true });
+    writeFileSync(configPath, JSON.stringify({ '$schema': 'https://opencode.ai/config.json', title: 'isolated-test' }, null, 2) + '\n');
+    await waitFor(win, 'ai-opencode');
+    await click(win, 'ai-opencode');
+    await click(win, 'tab-projects');
+    await waitFor(win, 'project-input');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="project-input"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,${JSON.stringify(projectDir)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-add-project');
+    await waitFor(win, `project-${projectDir}`, 20000);
+    await click(win, `project-${projectDir}`);
+    await waitFor(win, 'func-tools', 20000);
+    await click(win, 'func-tools');
+    await waitFor(win, 'btn-create-opencode-mcp', 20000);
+    await click(win, 'btn-create-opencode-mcp');
+    await waitFor(win, 'opencode-mcp-form');
+    const setInput = async (id: string, value: string, tag = 'input') => {
+      const proto = tag === 'select' ? 'HTMLSelectElement' : 'HTMLInputElement';
+      const eventName = tag === 'select' ? 'change' : 'input';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${id}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('${eventName}',{bubbles:true})); })()`);
+    };
+    await setInput('op-mcp-name', 'fixture-server');
+    await setInput('op-mcp-command', '["node", "never-run"]');
+    await click(win, 'btn-save-opencode-mcp');
+    const createdAt = Date.now();
+    while (Date.now() - createdAt < 20000 && !readFileSync(configPath, 'utf8').includes('fixture-server')) await new Promise((r) => setTimeout(r, 100));
+    let config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    if (config.title !== 'isolated-test' || config.mcp?.servers?.['fixture-server']?.type !== 'local' || config.mcp.servers['fixture-server'].command[1] !== 'never-run') throw new Error('OpenCode MCP create did not preserve config or write the server');
+    step('opencode-mcp-created', true, 'project opencode.json updated; server command was not executed');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'opencode-mcp-editor');
+    await setInput('op-mcp-edit-name', 'fixture-server-updated');
+    await click(win, 'btn-update-opencode-mcp');
+    const updatedAt = Date.now();
+    while (Date.now() - updatedAt < 20000 && !readFileSync(configPath, 'utf8').includes('fixture-server-updated')) await new Promise((r) => setTimeout(r, 100));
+    config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    if (config.mcp?.servers?.['fixture-server'] || config.mcp.servers['fixture-server-updated']?.command?.[1] !== 'never-run') throw new Error('OpenCode MCP edit did not persist the updated server');
+    step('opencode-mcp-updated', true, 'server renamed through detail editor; unrelated title preserved');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'btn-remove-opencode-mcp');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-opencode-mcp');
+    const removedAt = Date.now();
+    while (Date.now() - removedAt < 20000 && JSON.parse(readFileSync(configPath, 'utf8')).mcp) await new Promise((r) => setTimeout(r, 100));
+    config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
+    if (config.mcp !== undefined || config.title !== 'isolated-test') throw new Error('OpenCode MCP remove changed unrelated config or left MCP entries');
+    step('opencode-mcp-removed', true, 'only the selected server config was removed; no server was run');
+    await shot(win, outDir, 'opencode-mcp-crud-complete');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'opencode-mcp-error').catch(() => {});
+  } finally { if (!win.isDestroyed()) win.close(); }
+  return { uitest: 'opencode-project-mcp-crud', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
 /**
  * Full edit flow on an isolated fixture project (temp dir with Claude-format
  * files). Drives the UI: add project → open settings → edit → preview →

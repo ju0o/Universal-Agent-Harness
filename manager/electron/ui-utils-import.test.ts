@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, codexAgentToml } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, updateOpenCodeMcp, codexAgentToml } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -96,6 +96,23 @@ describe('Codex custom agent creation', () => {
     assert.match(toml, /developer_instructions = "Line one\\nLine two"/);
     assert.throws(() => codexAgentToml('invalid name', 'desc', 'instructions'), /agent-name-invalid/);
     assert.throws(() => codexAgentToml('valid', '', 'instructions'), /agent-description-required/);
+  });
+});
+
+describe('OpenCode MCP config helper', () => {
+  it('updates one official server while preserving the rest of JSON configuration', () => {
+    const input = JSON.stringify({ theme: 'dark', mcp: { other: true, servers: { local: { type: 'local', command: ['node', 'old'], environment: { TOKEN: 'secret' } }, remote: { type: 'remote', url: 'https://example.test/mcp' } } } });
+    const changed = JSON.parse(updateOpenCodeMcp(input, { name: 'local', transport: 'local', command: ['node', 'new'], disabled: true }, 'local'));
+    assert.equal(changed.theme, 'dark');
+    assert.equal(changed.mcp.other, true);
+    assert.deepEqual(changed.mcp.servers.local.command, ['node', 'new']);
+    assert.deepEqual(changed.mcp.servers.local.environment, { TOKEN: 'secret' });
+    assert.equal(changed.mcp.servers.local.disabled, true);
+    assert.equal(changed.mcp.servers.remote.url, 'https://example.test/mcp');
+    const removed = JSON.parse(updateOpenCodeMcp(JSON.stringify(changed), null, 'local'));
+    assert.equal(removed.mcp.servers.local, undefined);
+    assert.throws(() => updateOpenCodeMcp('{}', { name: 'invalid name', transport: 'local', command: ['node'] }), /mcp-name-invalid/);
+    assert.throws(() => updateOpenCodeMcp('{}', { name: 'bad', transport: 'remote', url: 'bad-url' }), /mcp-http-url-required/);
   });
 });
 
