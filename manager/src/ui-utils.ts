@@ -328,15 +328,15 @@ export interface FuncCard {
   emptyNote: string;
 }
 
-export const FUNC_CARDS: { id: FuncId; icon: string; title: string; desc: string }[] = [
-  { id: 'context', icon: '📚', title: 'Context', desc: 'AI가 알고 있는 정보' },
-  { id: 'memory', icon: '🧠', title: 'Memory', desc: '기억과 경험' },
-  { id: 'skills', icon: '🛠️', title: 'Skills', desc: '전문 업무 능력' },
-  { id: 'hooks', icon: '⚡', title: 'Hooks', desc: '자동으로 하는 일' },
-  { id: 'roles', icon: '🎭', title: 'Roles', desc: '역할별 업무 방식' },
-  { id: 'rules', icon: '📏', title: 'Rules', desc: '지켜야 하는 원칙' },
-  { id: 'tools', icon: '🔌', title: 'Tools', desc: '연결된 외부 도구' },
-  { id: 'settings', icon: '⚙️', title: 'Settings', desc: '기본 환경 설정' },
+export const FUNC_CARDS: { id: FuncId; title: string; desc: string }[] = [
+  { id: 'context', title: 'Context', desc: '지침 및 맥락' },
+  { id: 'memory', title: 'Memory', desc: '기억과 경험' },
+  { id: 'skills', title: 'Skills', desc: '전문 업무 능력' },
+  { id: 'hooks', title: 'Hooks', desc: '이벤트에 따른 자동 실행' },
+  { id: 'roles', title: 'Roles', desc: '역할별 업무 방식' },
+  { id: 'rules', title: 'Rules', desc: '업무 원칙' },
+  { id: 'tools', title: 'Tools', desc: '외부 도구 연결' },
+  { id: 'settings', title: 'Settings', desc: '환경 설정' },
 ];
 
 export const SETTING_HELP: Record<string, string> = {

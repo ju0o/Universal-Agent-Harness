@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createElement, Fragment, useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
@@ -94,7 +94,7 @@ export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', p
   const rules = rulesFiles(files);
   const settings = settingsFiles(files);
   const hasHooks = settings.some((f) => (f.children ?? []).some((c) => c.section === 'hooks') || (/hooks/i.test(f.key) && (f.children ?? []).length > 0));
-  const memCount = scoped.reduce((n, s) => n + s.index.length, 0);
+  const memCount = scoped.reduce((n, s) => n + new Set([...s.topics, ...s.index.map((entry) => entry.file)]).size, 0);
   return {
     context: files.filter((f) => f.kind === 'context' && f.status.exists).length,
     memory: mem.length ? memCount : 0,
@@ -152,11 +152,27 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     }
     const out: FuncItem[] = [];
     for (const s of stores) {
-      for (const e of s.index) {
+      const project = scan?.projects.find((p) => slugifyProjectDir(p.input) === s.project && p.exists);
+      const label = project ? project.input.split(/[/\\]/).filter(Boolean).pop() ?? '프로젝트' : '프로젝트 확인 안 됨';
+      const indexed = new Map(s.index.map((entry) => [entry.file, entry]));
+      const topicFiles = [...new Set([...s.topics, ...s.index.map((entry) => entry.file)])].filter((name) => /^[^/\\]+\.md$/i.test(name));
+      for (const file of topicFiles) {
+        const path = `${s.dir}/${file}`;
+        let title = indexed.get(file)?.title;
+        let excerpt = '';
+        let searchText = '';
+        try {
+          const body = (await window.manager!.read(path)).text;
+          const lines = body.split(/\r?\n/);
+          searchText = body;
+          title ||= lines.find((line) => /^#\s+/.test(line))?.replace(/^#+\s*/, '').trim();
+          excerpt = lines.map((line) => line.trim()).find((line) => line && !/^#|^[-*+]\s|^```|^>/.test(line))?.slice(0, 110) ?? '';
+        } catch { /* unreadable entries remain listed without a fabricated summary */ }
         out.push({
-          id: `mem-${out.length}`, title: e.title,
-          sub: `${e.file} · 프로젝트: ${s.project}`,
-          scope: 'user', kind: 'memory' as const, path: `${s.dir}/${e.file}`, line: e.line,
+          id: `mem-${out.length}`, title: title || '제목 없는 기억',
+          sub: `${label}${excerpt ? ` · ${excerpt}` : ''}`,
+          scope: 'user', kind: 'memory' as const, path, line: indexed.get(file)?.line,
+          payload: { project: s.project, projectLabel: label, searchText },
         });
       }
     }
@@ -166,7 +182,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     return skillFiles(files).map((f, i) => {
       const fm = f.skill;
       return {
-        id: `sk-${i}`, title: fm?.name || f.key,
+        id: `sk-${i}`, title: fm?.name || '이름 없는 Skill',
         sub: `${fm?.description || f.summary || f.key} · ${at}`,
         scope: f.scope, kind: 'skill' as const, path: f.path,
       };
@@ -176,7 +192,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     return agentFiles(files).map((f, i) => {
       const a = f.agent;
       return {
-        id: `ro-${i}`, title: a?.name || f.key,
+        id: `ro-${i}`, title: a?.name || '이름 없는 역할',
         sub: `${a?.description || f.summary || '역할'} · ${a?.tools ? `도구: ${a.tools.slice(0, 40)} · ` : ''}모델: ${a?.model ?? '기본'} · ${at}`,
         scope: f.scope, kind: 'role' as const, path: f.path,
       };
@@ -219,8 +235,8 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     if (func === 'rules') {
       for (const f of rulesFiles(files).filter((f) => !/\/rules$/i.test(f.path))) {
         out.push({
-          id: `ru-${out.length}`, title: f.key,
-          sub: `${f.rulePaths?.length ? `범위: ${f.rulePaths.slice(0, 2).join(', ')}` : '항상 적용'} · ${at}`,
+          id: `ru-${out.length}`, title: (await window.manager!.read(f.path).then((r) => r.text.match(/^#\s+(.+)$/m)?.[1]?.trim()).catch(() => null)) || '이름 없는 규칙',
+          sub: `${f.rulePaths?.length ? `대상 파일: ${f.rulePaths.slice(0, 2).join(', ')}` : '파일 범위 조건 없음'} · ${at} · 실제 적용 미검증`,
           scope: f.scope, kind: 'file' as const, path: f.path,
         });
       }
@@ -272,8 +288,8 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
             for (const [hookIndex, h] of hooks.entries()) {
               if (h.type && h.type !== 'command') continue;
               out.push({
-                id: `hk-${out.length}`, title: `${event} → 실행`,
-                sub: `${typeof rule.matcher === 'string' && rule.matcher ? rule.matcher : '항상'} · ${at}`,
+                id: `hk-${out.length}`, title: `규칙 ${ruleIndex + 1} · 실행 ${hookIndex + 1}`,
+                sub: `${typeof rule.matcher === 'string' && rule.matcher ? `조건: ${rule.matcher}` : 'matcher 없음 · 명령 내부 조건 미검증'} · ${at}`,
                 scope: f.scope, kind: 'hook' as const, path: f.path,
                 payload: { event, matcher: rule.matcher ?? null, command: h.command ?? null, timeout: h.timeout ?? null, ruleIndex, hookIndex, scope: f.scope },
               });
@@ -285,7 +301,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
         for (const k of Object.keys(obj)) {
           if (k === 'hooks' || k === 'permissions' || k === 'mcpServers') continue;
           out.push({
-            id: `st-${f.path}-${k}`, title: k, sub: settingHelp(k),
+            id: `st-${f.path}-${k}`, title: settingHelp(k) !== '이 설정의 의미는 현재 번역 목록에 없습니다.' ? settingHelp(k) : '기타 설정', sub: settingHelp(k) !== '이 설정의 의미는 현재 번역 목록에 없습니다.' ? '설정 기능' : '이 설정 항목의 의미는 아직 분류되지 않았습니다.',
             scope: f.scope, kind: 'setting' as const, path: f.path, section: k,
             payload: { key: k, value: obj[k] },
           });
@@ -472,7 +488,7 @@ export default function App() {
   }
 
   if (screen.name === 'detail') {
-    return <DetailView file={screen.file} onBack={() => setScreen(screen.back)} onChanged={() => { loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId).then(setScan).catch((e) => setError(String(e).slice(0, 300))); }} />;
+    return <DetailView file={screen.file} scan={scan} onBack={() => setScreen(screen.back)} onChanged={() => { loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId).then(setScan).catch((e) => setError(String(e).slice(0, 300))); }} />;
   }
 
   if (screen.name === 'itemdetail') {
@@ -496,7 +512,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="topbar">
-        <div className="brand"><span className="brand-mark">⌘</span><span>Harness</span></div>
+        <div className="brand"><span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" /></svg></span><span>Harness</span></div>
         <div className="provider-switch" role="tablist" aria-label="AI provider">
           {([['claude', 'Claude Code', 'ai-claude'], ['codex', 'Codex', 'ai-codex'], ['opencode', 'OpenCode', 'ai-opencode']] as const).map(([id, label, testid]) =>
             <button key={id} role="tab" aria-selected={provider === id} className={`provider-tab${provider === id ? ' active' : ''}`} data-testid={testid} onClick={() => pick(id)}>{label}</button>)}
@@ -509,7 +525,7 @@ export default function App() {
       {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
       <div className="workspace-heading">
         <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}</div></div>
-        <button className="icon-button" data-testid="btn-back-ai" aria-label="WSL 연결 관리" title="WSL 연결 관리" onClick={() => setScreen({ name: 'select' })}>⚙</button>
+        <button className="icon-button" data-testid="btn-back-ai" aria-label="WSL 연결 관리" title="WSL 연결 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
         {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태']] as const).map(([k, label]) => (
@@ -556,21 +572,23 @@ export default function App() {
           </div>
           <button className="test-compat" data-testid="btn-user-funcs" onClick={() => setScreen({ name: 'funcs', scope: 'user', back })}>기능 보기</button>
           <div className="status-footnote" data-testid="runtime-environment" title={`${scan.runtime.label} · ${scan.runtime.home} · ${scan.configHome}`}>
-            <span>{scan.runtime.kind === 'wsl' ? '◈' : '◉'} {scan.runtime.label}</span><span className="ellipsis">{scan.configHome}</span>
+            <span className="runtime-label"><StatusDot ok={scan.runtime.kind !== 'unknown'} />{scan.runtime.label}</span><span className="ellipsis">{scan.configHome}</span>
           </div>
         </>
       )}
       {scan && tab === 'projects' && (
         <>
           <div className="project-toolbar"><input className="input" data-testid="project-search" placeholder="프로젝트 검색" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} /><button className="btn" data-testid="btn-pick-project" onClick={selectProject}>폴더 선택</button></div>
-          <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
-          {targets.find((target) => target.id === targetId)?.kind === 'wsl' && <div className="note">Windows GUI에서 WSL Native 프로젝트를 탐색할 때는 이 배포판의 `\\wsl$` 공유 경로를 입력하세요. Windows CLI 래퍼 환경에서는 Windows 경로를 사용하세요.</div>}
-          <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths((paths) => [projectInput.trim(), ...paths.filter((p) => p !== projectInput.trim())].slice(0, 24)); setProjectInput(''); }}>추가</button>
+          <details className="advanced project-path-entry"><summary>고급 · 경로 직접 등록</summary>
+            <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
+            {targets.find((target) => target.id === targetId)?.kind === 'wsl' && <div className="note">WSL Native 프로젝트 경로는 현재 Windows 세션에서 접근 가능한 `\\wsl$` 경로여야 합니다.</div>}
+            <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths((paths) => [projectInput.trim(), ...paths.filter((p) => p !== projectInput.trim())].slice(0, 24)); setProjectInput(''); }}>경로 등록</button>
+          </details>
           {scan.projects.length > 0 && <div className="section-label">최근 작업</div>}
           {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 위에서 경로를 추가하세요.</div>}
           {scan.projects.filter((p) => p.input.toLocaleLowerCase().includes(projectSearch.toLocaleLowerCase())).map((p) => (
             <button key={p.input} className="project-row" data-testid={`project-${p.input}`} onClick={() => { setProjectPaths((paths) => [p.input, ...paths.filter((path) => path !== p.input)].slice(0, 24)); setScreen({ name: 'funcs', scope: 'project', projectInput: p.input, back }); }}>
-              <span className="project-mark">⌂</span><span className="project-copy"><span className="title">{p.input.split(/[\\/]/).filter(Boolean).pop() ?? p.input}</span><span className="sub">{!p.exists ? '경로 없음' : p.isGitWorktree ? `Git · ${p.toplevel}` : 'Git 아님'}</span></span><span className="project-open">›</span>
+              <span className="project-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7" /></svg></span><span className="project-copy"><span className="title">{p.input.split(/[\\/]/).filter(Boolean).pop() ?? '등록 프로젝트'}</span><span className="sub">{!p.exists ? '경로 확인 필요' : p.isGitWorktree ? 'Git 작업 폴더' : '등록된 폴더'}</span></span><span className="project-open">›</span>
             </button>
           ))}
         </>
@@ -642,7 +660,56 @@ function ScopeAnalysis({ scan, projectPaths, targetId }: { scan: ClaudeScan | nu
   );
 }
 
-function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack: () => void; onChanged: () => void }) {
+function MarkdownContent({ text }: { text: string }) {
+  const inline = (value: string) => value.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, i) => {
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith('*') && part.endsWith('*')) return <em key={i}>{part.slice(1, -1)}</em>;
+    return part;
+  });
+  const lines = text.split(/\r?\n/);
+  const out: Array<{ type: 'p' | 'ul' | 'ol' | 'quote' | 'code'; value: string[] }> = [];
+  let fence = false;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) { fence = !fence; continue; }
+    const type = fence ? 'code' : /^\s*[-*+]\s+/.test(line) ? 'ul' : /^\s*\d+[.)]\s+/.test(line) ? 'ol' : /^\s*>/.test(line) ? 'quote' : /^\s*#{1,6}\s+/.test(line) ? 'heading' : 'p';
+    if (!line.trim() && !fence) continue;
+    const value = fence || type === 'heading' ? line : line.replace(/^\s*[-*+]\s+/, '').replace(/^\s*\d+[.)]\s+/, '').replace(/^\s*>\s?/, '');
+    const actualType = fence ? 'code' : /^\s*>/.test(line) ? 'quote' : type;
+    const prior = out[out.length - 1];
+    if (prior?.type === actualType && (actualType === 'ul' || actualType === 'ol' || actualType === 'code' || actualType === 'quote')) prior.value.push(value);
+    else out.push({ type: actualType, value: [value] });
+  }
+  return <div>{out.map((block, i) => {
+    if (block.type === 'code') return <pre key={i} className="markdown-code">{block.value.join('\n')}</pre>;
+    if (block.type === 'ul') return <ul key={i}>{block.value.map((line, j) => <li key={j}>{inline(line)}</li>)}</ul>;
+    if (block.type === 'ol') return <ol key={i}>{block.value.map((line, j) => <li key={j}>{inline(line)}</li>)}</ol>;
+    if (block.type === 'quote') return <blockquote key={i}>{inline(block.value.join(' '))}</blockquote>;
+    const raw = block.value[0] ?? '';
+    const heading = raw.match(/^\s*(#{1,6})\s+(.*)$/);
+    if (heading) return createElement(`h${heading[1].length}`, { key: i }, inline(heading[2]));
+    return <p key={i}>{inline(raw)}</p>;
+  })}</div>;
+}
+
+function normalizedReferencePath(sourcePath: string, reference: string): string {
+  const source = sourcePath.replace(/\\/g, '/');
+  const base = source.slice(0, source.lastIndexOf('/'));
+  const raw = !reference ? source : /^(?:[A-Za-z]:\/|\/|~\/)/.test(reference) ? reference : `${base}/${reference}`;
+  const portable = raw.replace(/\\/g, '/');
+  const drive = portable.match(/^[A-Za-z]:/ )?.[0] ?? '';
+  const rooted = portable.startsWith('/') || Boolean(drive);
+  const rest = drive ? portable.slice(drive.length) : portable;
+  const parts: string[] = [];
+  for (const part of rest.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') { parts.pop(); continue; }
+    parts.push(part);
+  }
+  return `${drive}${rooted ? '/' : ''}${parts.join('/')}`.toLowerCase();
+}
+
+function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; scan: ClaudeScan | null; onBack: () => void; onChanged: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [hash, setHash] = useState('');
   const [editing, setEditing] = useState(false);
@@ -700,6 +767,11 @@ function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack:
 
   const agent = (f as { agent?: { name?: string; description?: string; tools?: string; model?: string } }).agent;
   const skill = (f as { skill?: { name?: string; description?: string; method?: string; model?: string; tools?: string; whenToUse?: string } }).skill;
+  const contextFiles = f.scope === 'project'
+    ? scan?.projects.find((p) => p.files.some((candidate) => candidate.path === f.path))?.files.filter((candidate) => candidate.kind === 'context' && candidate.status.exists) ?? []
+    : scan?.files.filter((candidate) => candidate.kind === 'context' && candidate.status.exists) ?? [];
+  const visibleMarkdown = (text ?? '').replace(/```[\s\S]*?```/g, '').replace(/`[^`]*`/g, '');
+  const explicitRefs = [...new Set([...visibleMarkdown.matchAll(/@([\w./\\-]+\.md)\b/g)].map((m) => m[1]).filter(Boolean))].slice(0, 12);
 
   return (
     <div className="app">
@@ -708,7 +780,7 @@ function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack:
         <h1>상세</h1>
       </div>
       <div className="detail" data-testid="detail-pane">
-        <div className="row"><span>이름</span><span>{f.key}</span></div>
+        <div className="row"><span>항목</span><span>{f.note?.split(/[.。]/)[0] || KIND_LABEL[f.kind] || '설정'}</span></div>
         <div className="row"><span>종류</span><span>{KIND_LABEL[f.kind] ?? f.kind}</span></div>
         <div className="row"><span>범위</span><span>{scopeLabel(f.scope)}</span></div>
         <div className="row"><span>상태</span><Badge file={f} /></div>
@@ -719,11 +791,18 @@ function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack:
         {skill?.whenToUse && <div className="row"><span>사용 목적</span><span>{skill.whenToUse.slice(0, 120)}</span></div>}
         {f.rulePaths && <div className="row"><span>적용 범위</span><span>{f.rulePaths.join(', ')}</span></div>}
         {f.note && <div className="note">{f.note}</div>}
-        <div className="path" style={{ marginTop: 8 }}>{f.path}{f.section ? ` · 섹션: ${f.section}` : ''}</div>
+        <details className="advanced" style={{ marginTop: 8 }}><summary>고급 정보 · 식별자와 파일 경로</summary><div className="path">{f.key} · {f.path}{f.section ? ` · ${f.section}` : ''}</div></details>
         {text === null && !msg && <div className="note">읽는 중…</div>}
         {text !== null && !editing && (
           <>
-            <pre className="path" data-testid="detail-content" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>
+            {f.kind === 'context' && explicitRefs.length > 0 && <div className="reference-box"><strong>본문의 명시적 @참조</strong>{explicitRefs.map((ref) => {
+              const target = normalizedReferencePath(f.path, ref);
+              const matches = contextFiles.filter((candidate) => normalizedReferencePath(candidate.path, '') === target);
+              return <span key={ref}>{ref} · {matches.length === 1 ? `대상 파일 발견: ${matches[0].note?.split(/[.。]/)[0] ?? '지침 파일'}` : matches.length > 1 ? '대상 파일이 여러 개라 경로 확인 필요' : '현재 탐색 범위에서 대상 미발견'}</span>;
+            })}<small>가져오기 표기와 대상 파일만 확인했습니다. 세션에서 실제로 읽혔는지, 외부 참조 승인 여부는 확인되지 않았습니다.</small></div>}
+            {f.kind === 'context' || f.kind === 'skills' || f.kind === 'agents' || f.kind === 'rules' || f.kind === 'memory'
+              ? <div className="markdown-body" data-testid="detail-content"><MarkdownContent text={text} /></div>
+              : <pre className="path" data-testid="detail-content" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{text.slice(0, 2000)}{text.length > 2000 ? '\n…(길어서 일부만)' : ''}</pre>}
             {editable && <button className="btn" data-testid="btn-edit" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>}
             {deletable && <button className="back" data-testid="btn-delete-managed" onClick={remove}>백업 후 제거</button>}
           </>
@@ -757,7 +836,7 @@ function DetailView({ file: f, onBack, onChanged }: { file: ScannedFile; onBack:
             ))}
           </>
         )}
-        <div className="note">파일이 있다고 실제 AI에 적용된다는 뜻은 아닙니다.</div>
+        <div className="note">파일 발견 여부와 실제 AI 적용 여부는 별도입니다.</div>
         {f.kind === 'settings' && <div className="note">Hook·권한·MCP 값은 표시되지만, 실행 효과와 다를 수 있습니다. 적용 판단은 다음 단계에서 다룹니다.</div>}
       </div>
     </div>
@@ -799,7 +878,7 @@ function FuncsScreen({ scan, scope, projectInput, onBack, onOpen }: {
       </div>
       {FUNC_CARDS.map((c) => (
         <div key={c.id} className="card" data-testid={`func-${c.id}`} onClick={() => onOpen(c.id)}>
-          <div className="title">{c.icon} {c.title} <span className="badge">{counts[c.id] === null ? '있음' : counts[c.id] === 0 ? '없음' : `${counts[c.id]}개`}</span></div>
+          <div className="title"><FeatureIcon id={c.id} /> {c.title} <span className="badge">{counts[c.id] === null ? '있음' : counts[c.id] === 0 ? '없음' : `${counts[c.id]}개`}</span></div>
           <div className="sub">{c.desc}</div>
         </div>
       ))}
@@ -814,6 +893,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
 }) {
   const [items, setItems] = useState<FuncItem[] | null>(null);
   const [listSearch, setListSearch] = useState('');
+  const [memoryProjectFilter, setMemoryProjectFilter] = useState('all');
   const [autoNote, setAutoNote] = useState('');
   const [msg, setMsg] = useState('');
   const [createSpec, setCreateSpec] = useState<{ kind: 'context' | 'skill' | 'role' | 'rule' | 'settings'; path: string } | null>(null);
@@ -964,15 +1044,19 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       )}
       {msg && <div className="error">{msg}</div>}
       {items && items.length > 0 && <input className="input" aria-label="목록 검색" data-testid="item-search" placeholder={`${card.title} 검색`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />}
+      {func === 'memory' && items && items.length > 0 && <select className="input" aria-label="프로젝트 기억 필터" data-testid="memory-project-filter" value={memoryProjectFilter} onChange={(e) => setMemoryProjectFilter(e.target.value)} style={{ marginTop: 7 }}>
+        <option value="all">모든 프로젝트</option>
+        {[...new Map(items.map((it) => { const p = (it.payload ?? {}) as Record<string, unknown>; return [String(p.project ?? ''), String(p.projectLabel ?? '프로젝트 확인 안 됨')] as const; })).entries()].map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>}
       {items === null && !msg && <div className="note">읽는 중…</div>}
       {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
-      {func === 'context' && missingContexts.length > 0 && <div className="card" data-testid="create-context-options"><div className="title">누락된 공식 지침 파일</div>{missingContexts.filter((f) => !/managed-claude-md/i.test(f.key)).map((f) => <button key={f.path} className="back" data-testid={`create-context-${f.key}`} onClick={() => startCreate('context', f.path)}>{f.key} 만들기 · {f.scope}</button>)}</div>}
+      {func === 'context' && missingContexts.length > 0 && <div className="card" data-testid="create-context-options"><div className="title">선택적으로 지침 추가</div><div className="sub">현재 없는 선택 항목입니다. 파일이 없다는 오류나 적용 실패를 뜻하지 않습니다.</div>{missingContexts.filter((f) => !/managed-claude-md/i.test(f.key)).map((f) => <button key={f.path} className="back" data-testid={`create-context-${f.key}`} onClick={() => startCreate('context', f.path)}>{f.key === 'user-claude-local' ? '개인 전역 지침' : f.key === 'project-claude-local' ? '개인 프로젝트 지침' : f.key === 'project-agents-md' ? '공유 프로젝트 지침' : f.key === 'project-claude-dir' ? '프로젝트 보조 지침' : '프로젝트 지침'} 추가</button>)}</div>}
       {func === 'hooks' && scan?.provider === 'claude' && hookTargets.length > 0 && <>
         {!hookForm ? <button className="btn" data-testid="btn-create-hook" onClick={() => { setHookPath(hookTargets.find((f) => f.status.exists)?.path ?? hookTargets[0].path); setHookForm(true); }}>명령 Hook 추가</button> : <div className="card" data-testid="hook-form">
           <div className="title">Claude Code 명령 Hook · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
           <label className="sub">설정 파일</label><select className="input" data-testid="hook-config-path" value={hookPath} onChange={(e) => setHookPath(e.target.value)}>{hookTargets.map((f) => <option key={f.path} value={f.path}>{f.key}{f.status.exists ? '' : ' · 새 파일'}</option>)}</select>
           <label className="sub">이벤트</label><select className="input" data-testid="hook-event" value={hookEvent} onChange={(e) => setHookEvent(e.target.value)}>{['PreToolUse','PostToolUse','PostToolUseFailure','PermissionRequest','SessionStart','SessionEnd','UserPromptSubmit','Notification','SubagentStart','SubagentStop','Stop','PreCompact','PostCompact','ConfigChange'].map((e) => <option key={e}>{e}</option>)}</select>
-          <label className="sub">실행 조건 · matcher (선택)</label><input className="input" data-testid="hook-matcher" placeholder="예: Bash 또는 Edit|Write · 비우면 모두" value={hookMatcher} onChange={(e) => setHookMatcher(e.target.value)} />
+          <label className="sub">실행 조건 · matcher (선택)</label><input className="input" data-testid="hook-matcher" placeholder="예: Bash 또는 Edit|Write · 비우면 matcher 없음" value={hookMatcher} onChange={(e) => setHookMatcher(e.target.value)} />
           <label className="sub">실행 명령</label><input className="input" data-testid="hook-command" placeholder="예: npm run lint" value={hookCommand} onChange={(e) => setHookCommand(e.target.value)} />
           <label className="sub">제한 시간(초, 선택)</label><input className="input" data-testid="hook-timeout" inputMode="numeric" value={hookTimeout} onChange={(e) => setHookTimeout(e.target.value)} />
           <button className="btn" data-testid="btn-save-hook" disabled={createBusy} onClick={saveHook}>Hook 저장</button><button className="back" onClick={() => setHookForm(false)}>취소</button>
@@ -1017,10 +1101,13 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
       </div>}
       {msg && <div className="note" data-testid="create-item-msg">{msg}</div>}
-      {(items ?? []).filter((it) => `${it.title} ${it.sub}`.toLocaleLowerCase().includes(listSearch.toLocaleLowerCase())).map((it) => (
-        <button key={it.id} className="item-row" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
+      {(items ?? []).filter((it) => `${it.title} ${it.sub} ${String(((it.payload ?? {}) as Record<string, unknown>).searchText ?? '')}`.toLocaleLowerCase().includes(listSearch.toLocaleLowerCase()) && (func !== 'memory' || memoryProjectFilter === 'all' || String(((it.payload ?? {}) as Record<string, unknown>).project ?? '') === memoryProjectFilter)).map((it, index, visible) => (
+        <Fragment key={it.id}>
+        {func === 'hooks' && (index === 0 || (visible[index - 1].payload as Record<string, unknown> | undefined)?.event !== (it.payload as Record<string, unknown> | undefined)?.event) && <div className="section-label">{String((it.payload as Record<string, unknown> | undefined)?.event ?? 'Hook 이벤트')}</div>}
+        <button key={it.id} className="item-row" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: func === 'context' ? 'context' : func === 'rules' ? 'rules' : 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
           <span className="item-leading"><FeatureIcon id={func} /></span><span className="item-copy"><span className="title">{it.title}</span><span className="sub">{it.sub}</span></span><span className="item-chevron">›</span>
         </button>
+        </Fragment>
       ))}
       {func === 'settings' && <RawFileRow files={files} onOpenFile={onOpenFile} />}
     </div>
@@ -1051,10 +1138,12 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
   const [skillMsg, setSkillMsg] = useState('');
   useEffect(() => {
     if (!window.manager) return;
-    if (item.kind === 'skill' || item.kind === 'role') {
+    if (item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') {
       window.manager.read(item.path).then((r) => {
         setRawHead(r.text.split('\n').slice(0, 6).join('\n'));
-        if (item.kind === 'skill') {
+        if (item.kind === 'memory') {
+          setExtra(r.text);
+        } else if (item.kind === 'skill') {
           setSkillSource(r.text); setSkillHash(r.hash);
           const p = parseSkillMd(r.text);
           setExtra([p.name ? `이름: ${p.name}` : null, p.description ? `설명: ${p.description}` : null, p.whenToUse ? `사용 목적: ${p.whenToUse}` : null, p.method ? `방법: ${p.method}` : null, p.model ? `모델: ${p.model}` : null, p.tools ? `도구: ${p.tools}` : null].filter(Boolean).join('\n') || null);
@@ -1086,7 +1175,7 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
     <div className="app">
       <div className="header">
         <button className="back" data-testid="btn-back" onClick={onBack}>← 뒤로</button>
-        <h1>{item.title.slice(0, 24)}</h1>
+        <h1>{item.title}</h1>
       </div>
       <div className="detail" data-testid="item-detail">
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
@@ -1098,7 +1187,7 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
           <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
           {skillMsg && <div className="note" data-testid="skill-toggle-msg">{skillMsg}</div>}
         </>}
-        {item.kind === 'memory' && <div className="note">저장 위치: <span className="path">{item.path}{item.line ? `:${item.line}` : ''}</span></div>}
+        {item.kind === 'memory' && <details className="advanced"><summary>고급 정보 · 저장 파일 위치</summary><div className="path">{item.path}{item.line ? `:${item.line}` : ''}</div></details>}
         {(item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool') && (
           <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'hook' || item.kind === 'rule' ? (item.kind === 'hook' ? 'settings' : 'settings') as ScannedFile['kind'] : 'settings')}>원본 파일에서 보기·편집</button>
         )}
@@ -1108,7 +1197,7 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
         {item.kind === 'setting' && <SettingEditor item={item} provider={scan?.provider ?? 'claude'} />}
         {item.kind === 'permission' && (scan?.provider ?? 'claude') === 'claude' && <PermissionEditor item={item} />}
         {item.kind === 'permission' && (scan?.provider ?? 'claude') !== 'claude' && <div className="note">실행 권한 편집은 Claude Code 설정에서 지원됩니다. 다른 공급자는 원본 파일을 직접 편집하세요.</div>}
-        <div className="note">파일 경로와 JSON 키는 내부 정보다. 의미와 적용 범위를 먼저 보고, 원본은 필요할 때만 연다.</div>
+        {item.kind !== 'memory' && <div className="note">파일 경로와 JSON 키는 내부 정보다. 의미와 적용 범위를 먼저 보고, 원본은 필요할 때만 연다.</div>}
       </div>
     </div>
   );
@@ -1243,12 +1332,16 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
   void goFile; void scan;
   if (item.kind === 'hook') {
     const p = (item.payload ?? {}) as Record<string, unknown>;
+    const command = maskSecretsInText(String(p.command ?? ''));
+    const evidence = /paseo/i.test(command) ? 'Paseo 관련 문자열 확인' : /orca/i.test(command) ? 'Orca 관련 문자열 확인' : /herdr/i.test(command) ? 'Herdr 관련 문자열 확인' : '연결 도구 식별 근거 없음';
     return (
       <>
-        <div className="row"><span>언제 실행</span><span>{String(p.event ?? '-')} {p.matcher ? `· ${String(p.matcher)}` : '· 항상'}</span></div>
-        <div className="row"><span>무엇을 실행</span><span className="path">{maskSecretsInText(String(p.command ?? '-')).slice(0, 160)}</span></div>
-        {p.timeout !== undefined && p.timeout !== null && <div className="row"><span>제한 시간</span><span>{String(p.timeout)}초</span></div>}
-        <div className="row"><span>현재 상태</span><span>설정됨 (실행은 해당 상황에서)</span></div>
+        <div className="row"><span>이벤트</span><span>{String(p.event ?? '-')}</span></div>
+        <div className="row"><span>조건</span><span>{p.matcher ? String(p.matcher) : 'matcher 없음 · 명령 내부 조건 미검증'}</span></div>
+        <div className="row"><span>실행 목적</span><span>{evidence}</span></div>
+        <details className="advanced"><summary>실행 명령 및 식별 근거</summary><pre className="path readable-code">{command || '명령 없음'}</pre></details>
+        <div className="row"><span>제한 시간</span><span>{p.timeout !== undefined && p.timeout !== null ? `${String(p.timeout)}초` : '공급자 기본값'}</span></div>
+        <div className="row"><span>현재 상태</span><span>설정 파일에 등록됨 · 실제 실행 미검증</span></div>
         <div className="row"><span>적용 범위</span><span>{item.scope === 'user' ? '사용자 전역' : '프로젝트'}</span></div>
         <div className="note">등록된 것만 보여줍니다. 실행 효과와 실제 동작은 실행 시점에 판단합니다.</div>
       </>
@@ -1293,19 +1386,19 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
     const p = (item.payload ?? {}) as Record<string, unknown>;
     return (
       <>
-        <div className="row"><span>항목</span><span>{String(p.key ?? '')}</span></div>
+        <div className="row"><span>설정 기능</span><span>{item.title}</span></div>
         <div className="row"><span>의미</span><span>{settingHelp(String(p.key ?? ''))}</span></div>
-        <div className="row"><span>현재 값</span></div>
-        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(redactSecrets(p.value), null, 2).slice(0, 800)}</pre>
+        <details className="advanced"><summary>고급 정보 · 설정 키와 값</summary><pre className="path readable-code">{JSON.stringify(redactSecrets(p.value), null, 2).slice(0, 800)}</pre><code>{String(p.key ?? '')}</code></details>
       </>
     );
   }
   if (item.kind === 'memory') {
+    const p = (item.payload ?? {}) as Record<string, unknown>;
     return (
       <>
         <div className="row"><span>제목</span><span>{item.title}</span></div>
-        <div className="row"><span>핵심 내용</span></div>
-        <pre className="path" style={{ whiteSpace: 'pre-wrap' }}>{item.sub.split(' · ')[0].slice(0, 400)}</pre>
+        <div className="row"><span>프로젝트</span><span>{String(p.projectLabel ?? '프로젝트 확인 안 됨')}</span></div>
+        <div className="markdown-body" data-testid="memory-content">{extra ? <MarkdownContent text={extra} /> : <span className="note">기억 본문을 읽지 못했습니다.</span>}</div>
       </>
     );
   }

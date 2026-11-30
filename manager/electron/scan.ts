@@ -395,7 +395,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
       }
     } catch { /* keep parent status only */ }
   }
-  add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'context', statFile(join(claudeDir, 'CLAUDE.md')), '공식 사용자 지침. 매 세션 시작 시 읽힌다.');
+  add('user-claude-md', join(claudeDir, 'CLAUDE.md'), 'user', 'context', statFile(join(claudeDir, 'CLAUDE.md')), '사용자 지침 파일. 발견 여부이며 세션 적용은 별도 확인이 필요.');
   attachMemorySections(files[files.length - 1]);
   add('user-claude-local', join(claudeDir, 'CLAUDE.local.md'), 'user', 'context', statFile(join(claudeDir, 'CLAUDE.local.md')), '개인 전용 지침 (커밋 대상 아님).');
   const managedPath = process.platform === 'win32' ? 'C:\\Program Files\\ClaudeCode\\CLAUDE.md'
@@ -489,12 +489,12 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     if (!existsSync(dir)) return { input, exists: false, isGitWorktree: false, toplevel: null, worktrees: [], files: [] };
     const g = gitInfo(dir);
     const pf: ScannedFile[] = [];
-    pf.push({ key: 'project-claude-md', path: join(dir, 'CLAUDE.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.md')), note: '공식 프로젝트 지침. 매 세션 시작 시 읽힌다.' });
+    pf.push({ key: 'project-claude-md', path: join(dir, 'CLAUDE.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.md')), note: '공식 프로젝트 지침 파일. 작업 디렉터리와 상위 경로에서 발견 여부를 확인.' });
     attachMemorySections(pf[pf.length - 1]);
     pf.push({ key: 'project-claude-dir', path: join(dir, '.claude', 'CLAUDE.md'), scope: 'project', kind: 'context', status: statFile(join(dir, '.claude', 'CLAUDE.md')), note: '공식 프로젝트 디렉터리 지침.' });
     attachMemorySections(pf[pf.length - 1]);
     pf.push({ key: 'project-claude-local', path: join(dir, 'CLAUDE.local.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'CLAUDE.local.md')), note: '개인 전용 지침 (커밋 대상 아님).' });
-    pf.push({ key: 'project-agents-md', path: join(dir, 'AGENTS.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'AGENTS.md')), note: '다른 도구와 공유하는 지침. CLAUDE.md가 없으면 대신 읽힌다.' });
+    pf.push({ key: 'project-agents-md', path: join(dir, 'AGENTS.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'AGENTS.md')), note: '공유 AGENTS.md 지침. Claude Code는 작업 디렉터리와 상위 경로에 CLAUDE.md가 없을 때 이 파일을 읽을 수 있다.' });
     pf.push({ key: 'project-settings', path: join(dir, '.claude', 'settings.json'), scope: 'project', kind: 'settings', status: statFile(join(dir, '.claude', 'settings.json'), { parseJson: true }), note: '공식 프로젝트 설정 (공유).' });
     {
       const st = pf[pf.length - 1].status;
