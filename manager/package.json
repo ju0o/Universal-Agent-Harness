@@ -12,7 +12,8 @@
     "build-ui": "vite build",
     "build": "npm run build-core && npm run build-ui",
     "smoke": "npm run build-core && electron . --scan-test",
-    "start": "electron ."
+    "start": "electron .",
+    "dist:win:portable": "npm run build && electron-builder --win portable --x64"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -22,7 +23,19 @@
     "@types/node": "^22.0.0",
     "@vitejs/plugin-react": "^4.4.0",
     "electron": "^39.0.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.9.0",
     "vite": "^7.0.0"
+  },
+  "build": {
+    "appId": "com.ju0o.harness-manager",
+    "productName": "Harness Manager",
+    "asar": true,
+    "directories": { "output": "release" },
+    "files": ["dist-electron/**/*", "dist-ui/**/*", "package.json"],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "artifactName": "Harness-Manager-${version}-portable.${ext}"
+    }
   }
 }

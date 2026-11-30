@@ -1,7 +1,7 @@
 // Tests for display helpers: redaction never leaks, diff stays ordered.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled } from '../src/ui-utils.js';
+import { redactSecrets, lineDiff, maskSecretsInText, settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, setJsonKey, addPermissionRule, removePermissionRule, analyzeSettings, setSkillInvocationDisabled, updateClaudeCommandHook } from '../src/ui-utils.js';
 
 describe('redactSecrets', () => {
   it('masks secret keys recursively, keeps the rest', () => {
@@ -60,6 +60,17 @@ describe('maskSecretsInText and settingHelp', () => {
     const enabled = setSkillInvocationDisabled(disabled, false)!;
     assert.match(enabled, /disable-model-invocation: false/);
     assert.equal(setSkillInvocationDisabled('no frontmatter', true), null);
+  });
+  it('adds, edits, and removes one Claude command hook while preserving neighbors', () => {
+    const base = JSON.stringify({ model: 'sonnet', hooks: { PostToolUse: [{ matcher: 'Write', hooks: [{ type: 'command', command: 'lint' }, { type: 'command', command: 'notify' }] }] } });
+    const edited = JSON.parse(updateClaudeCommandHook(base, { event: 'PreToolUse', matcher: 'Bash', command: 'guard', timeout: 30, source: { event: 'PostToolUse', ruleIndex: 0, hookIndex: 0 } }));
+    assert.equal(edited.model, 'sonnet');
+    assert.equal(edited.hooks.PostToolUse[0].hooks[0].command, 'notify');
+    assert.equal(edited.hooks.PreToolUse[0].matcher, 'Bash');
+    assert.equal(edited.hooks.PreToolUse[0].hooks[0].timeout, 30);
+    const removed = JSON.parse(updateClaudeCommandHook(JSON.stringify(edited), null, { event: 'PreToolUse', ruleIndex: 0, hookIndex: 0 }));
+    assert.equal(removed.hooks.PreToolUse, undefined);
+    assert.equal(removed.hooks.PostToolUse[0].hooks[0].command, 'notify');
   });
 });
 

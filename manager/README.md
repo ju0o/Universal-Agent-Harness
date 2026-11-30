@@ -20,11 +20,17 @@ Codex, OpenCode를 탐색하며, 공급자별 공식 구조 차이만 분리한�
 npm install --no-audit --no-fund   # 프로젝트-로컬
 npm test                            # 코어 빌드 + 전체 테스트 (픽스처 + 실제환경 읽기전용)
 npm run build                       # 코어 + UI 빌드
+npm run dist:win:portable           # Windows x64 Portable 실행 파일을 release/에 생성
 npx electron . --scan-test [--provider codex|opencode] [--project-dir <경로>...]   # 실제 환경 스캔 JSON
 npx electron . --smoke-gui          # 숨은 창 생성 + 렌더러 로드 확인
 npx electron . --shots <dir> [ai-claude|ai-codex|ai-opencode]   # 화면별 스크린샷
 npx electron .                      # 실제 앱 실행
 ```
+
+개발 의존성을 설치하고 Portable 빌드를 한 번 생성한 뒤에는
+`release/Harness-Manager-0.1.0-portable.exe`를 직접 실행한다. 설치나 npm 실행은 필요 없다.
+개인 설정 데이터는 Electron의 Windows 사용자 데이터 경로에 저장된다. 현재 빌드는 코드 서명되지 않은 개인용 후보이며,
+Windows SmartScreen 경고가 표시될 수 있다.
 
 ## #28 범위 (읽기 전용)
 

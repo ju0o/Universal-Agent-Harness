@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
-  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled,
+  setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
@@ -215,15 +215,16 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
       try { obj = (await readJson(f.path)) as Record<string, unknown>; } catch { continue; }
       if (func === 'hooks' && obj.hooks && typeof obj.hooks === 'object') {
         for (const [event, rules] of Object.entries(obj.hooks as Record<string, unknown>)) {
-          for (const r of Array.isArray(rules) ? rules : []) {
+          for (const [ruleIndex, r] of (Array.isArray(rules) ? rules : []).entries()) {
             const rule = r as Record<string, unknown>;
             const hooks = Array.isArray(rule.hooks) ? (rule.hooks as Record<string, unknown>[]) : [];
-            for (const h of hooks) {
+            for (const [hookIndex, h] of hooks.entries()) {
+              if (h.type && h.type !== 'command') continue;
               out.push({
                 id: `hk-${out.length}`, title: `${event} → 실행`,
                 sub: `${typeof rule.matcher === 'string' && rule.matcher ? rule.matcher : '항상'} · ${at}`,
                 scope: f.scope, kind: 'hook' as const, path: f.path,
-                payload: { event, matcher: rule.matcher ?? null, command: h.command ?? null, timeout: h.timeout ?? null, scope: f.scope },
+                payload: { event, matcher: rule.matcher ?? null, command: h.command ?? null, timeout: h.timeout ?? null, ruleIndex, hookIndex, scope: f.scope },
               });
             }
           }
@@ -409,7 +410,7 @@ export default function App() {
   }
 
   if (screen.name === 'itemdetail') {
-    return <ItemDetailView item={screen.item} onBack={() => setScreen(screen.back)} goFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} scan={scan} />;
+    return <ItemDetailView item={screen.item} onBack={() => setScreen(screen.back)} onChanged={() => { loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId).then(setScan).catch((e) => setError(String(e).slice(0, 300))); }} goFile={(f) => setScreen({ name: 'detail', file: f, back: screen })} scan={scan} />;
   }
 
   if (screen.name === 'funcs') {
@@ -736,10 +737,17 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   const [createName, setCreateName] = useState('');
   const [createBody, setCreateBody] = useState('');
   const [createBusy, setCreateBusy] = useState(false);
+  const [hookForm, setHookForm] = useState(false);
+  const [hookPath, setHookPath] = useState('');
+  const [hookEvent, setHookEvent] = useState('PostToolUse');
+  const [hookMatcher, setHookMatcher] = useState('');
+  const [hookCommand, setHookCommand] = useState('');
+  const [hookTimeout, setHookTimeout] = useState('');
   const files = filesOf(scan, scope, projectInput);
   const card = FUNC_CARDS.find((c) => c.id === func)!;
   const pathsInScope = (f: ScannedFile) => scope === 'project' ? f.scope === 'project' : f.scope === 'user';
   const missingContexts = files.filter((f) => f.kind === 'context' && !f.status.exists && pathsInScope(f));
+  const hookTargets = scan?.provider === 'claude' ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /settings(?:\.local)?\.json$/i.test(f.path) && f.scope !== 'install') : [];
   const roots = (kind: 'skills' | 'agents' | 'rules') => files.filter((f) => f.kind === kind && f.path.split(/[/\\]/).pop()?.toLowerCase() === kind && pathsInScope(f));
   const startCreate = (kind: 'context' | 'skill' | 'role' | 'rule' | 'settings', path: string) => {
     const base = path.split(/[/\\]/).pop() ?? '';
@@ -760,6 +768,24 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       await window.manager.create(path, content);
       setCreateSpec(null); setMsg('공식 경로에 생성했습니다. 새로 탐색했습니다.');
       onChanged();
+    } catch (e) { setMsg(friendlyError(e)); }
+    finally { setCreateBusy(false); }
+  };
+  const saveHook = async () => {
+    if (!window.manager || !hookPath || !hookEvent || !hookCommand.trim()) { setMsg('이벤트와 실행 명령을 입력하세요.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const target = hookTargets.find((f) => f.path === hookPath);
+      if (!target) throw new Error('hook-setting-path-not-discovered');
+      const value = { event: hookEvent, matcher: hookMatcher.trim(), command: hookCommand.trim(), ...(hookTimeout.trim() ? { timeout: Number(hookTimeout) } : {}) };
+      if (hookTimeout.trim() && (!Number.isInteger(Number(hookTimeout)) || Number(hookTimeout) < 1)) throw new Error('timeout-must-be-positive-integer');
+      if (target.status.exists) {
+        const current = await window.manager.read(hookPath);
+        await window.manager.write(hookPath, updateClaudeCommandHook(current.text, value), current.hash);
+      } else {
+        await window.manager.create(hookPath, updateClaudeCommandHook('{}', value));
+      }
+      setHookForm(false); setHookCommand(''); setHookMatcher(''); setHookTimeout(''); setMsg('저장했습니다. 명령은 이벤트가 발생할 때 Claude Code가 실행합니다.'); onChanged();
     } catch (e) { setMsg(friendlyError(e)); }
     finally { setCreateBusy(false); }
   };
@@ -804,6 +830,19 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       {items === null && !msg && <div className="note">읽는 중…</div>}
       {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
       {func === 'context' && missingContexts.length > 0 && <div className="card" data-testid="create-context-options"><div className="title">누락된 공식 지침 파일</div>{missingContexts.filter((f) => !/managed-claude-md/i.test(f.key)).map((f) => <button key={f.path} className="back" data-testid={`create-context-${f.key}`} onClick={() => startCreate('context', f.path)}>{f.key} 만들기 · {f.scope}</button>)}</div>}
+      {func === 'hooks' && scan?.provider === 'claude' && hookTargets.length > 0 && <>
+        {!hookForm ? <button className="btn" data-testid="btn-create-hook" onClick={() => { setHookPath(hookTargets.find((f) => f.status.exists)?.path ?? hookTargets[0].path); setHookForm(true); }}>명령 Hook 추가</button> : <div className="card" data-testid="hook-form">
+          <div className="title">Claude Code 명령 Hook · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
+          <label className="sub">설정 파일</label><select className="input" data-testid="hook-config-path" value={hookPath} onChange={(e) => setHookPath(e.target.value)}>{hookTargets.map((f) => <option key={f.path} value={f.path}>{f.key}{f.status.exists ? '' : ' · 새 파일'}</option>)}</select>
+          <label className="sub">이벤트</label><select className="input" data-testid="hook-event" value={hookEvent} onChange={(e) => setHookEvent(e.target.value)}>{['PreToolUse','PostToolUse','PostToolUseFailure','PermissionRequest','SessionStart','SessionEnd','UserPromptSubmit','Notification','SubagentStart','SubagentStop','Stop','PreCompact','PostCompact','ConfigChange'].map((e) => <option key={e}>{e}</option>)}</select>
+          <label className="sub">실행 조건 · matcher (선택)</label><input className="input" data-testid="hook-matcher" placeholder="예: Bash 또는 Edit|Write · 비우면 모두" value={hookMatcher} onChange={(e) => setHookMatcher(e.target.value)} />
+          <label className="sub">실행 명령</label><input className="input" data-testid="hook-command" placeholder="예: npm run lint" value={hookCommand} onChange={(e) => setHookCommand(e.target.value)} />
+          <label className="sub">제한 시간(초, 선택)</label><input className="input" data-testid="hook-timeout" inputMode="numeric" value={hookTimeout} onChange={(e) => setHookTimeout(e.target.value)} />
+          <button className="btn" data-testid="btn-save-hook" disabled={createBusy} onClick={saveHook}>Hook 저장</button><button className="back" onClick={() => setHookForm(false)}>취소</button>
+          <div className="note">저장 시 Hook 명령은 실행하지 않습니다. 선택한 이벤트가 발생하면 Claude Code가 실행합니다.</div>
+        </div>}
+      </>}
+      {func === 'hooks' && scan?.provider !== 'claude' && <div className="note">이 공급자의 Hook 등록 형식은 이 화면의 명령 Hook과 다릅니다. 기존 설정은 원본 파일에서 관리하세요.</div>}
       {func === 'skills' && roots('skills').length > 0 && <button className="btn" data-testid="btn-create-skill" onClick={() => startCreate('skill', roots('skills')[0].path)}>새 Skill 만들기 · SKILL.md</button>}
       {func === 'roles' && scan?.provider === 'claude' && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>새 Claude Agent 만들기</button>}
       {func === 'rules' && scan?.provider === 'claude' && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>새 규칙 파일 만들기</button>}
@@ -844,7 +883,7 @@ function RawFileRow({ files, onOpenFile }: { files: ScannedFile[]; onOpenFile: (
   );
 }
 
-function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack: () => void; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {
+function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncItem; onBack: () => void; onChanged: () => void; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {
   const [extra, setExtra] = useState<string | null>(null);
   const [rawHead, setRawHead] = useState<string | null>(null);
   const [skillSource, setSkillSource] = useState('');
@@ -891,6 +930,7 @@ function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack
       </div>
       <div className="detail" data-testid="item-detail">
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
+        {item.kind === 'hook' && scan?.provider === 'claude' && <ClaudeCommandHookEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
         {item.kind === 'skill' && (scan?.provider === 'claude' || scan?.provider === 'opencode') && <>
           <div className="row"><span>자동 호출</span><span>{skillDisabled ? '중지됨 · 직접 호출 가능' : '허용됨'}</span></div>
           <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
@@ -910,6 +950,41 @@ function ItemDetailView({ item, onBack, goFile, scan }: { item: FuncItem; onBack
       </div>
     </div>
   );
+}
+
+function ClaudeCommandHookEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const source = { event: String(p.event ?? ''), ruleIndex: Number(p.ruleIndex), hookIndex: Number(p.hookIndex) };
+  const [event, setEvent] = useState(source.event);
+  const [matcher, setMatcher] = useState(String(p.matcher ?? ''));
+  const [command, setCommand] = useState(String(p.command ?? ''));
+  const [timeout, setTimeoutValue] = useState(p.timeout == null ? '' : String(p.timeout));
+  const [hash, setHash] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { window.manager?.read(item.path).then((r) => setHash(r.hash)).catch((e) => setMsg(friendlyError(e))); }, [item.path]);
+  const save = async (remove = false) => {
+    if (!window.manager || !hash) return;
+    if (!remove && !command.trim()) { setMsg('실행 명령을 입력하세요.'); return; }
+    if (timeout && (!Number.isInteger(Number(timeout)) || Number(timeout) < 1)) { setMsg('제한 시간은 1 이상의 정수여야 합니다.'); return; }
+    try {
+      const current = await window.manager.read(item.path);
+      const value = remove ? null : { event, matcher: matcher.trim(), command: command.trim(), ...(timeout ? { timeout: Number(timeout) } : {}) };
+      await window.manager.write(item.path, updateClaudeCommandHook(current.text, value, source), current.hash);
+      setMsg(remove ? 'Hook을 제거했습니다.' : 'Hook을 저장했습니다.');
+      onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  const events = [...new Set([source.event, 'PreToolUse','PostToolUse','PostToolUseFailure','PermissionRequest','SessionStart','SessionEnd','UserPromptSubmit','Notification','SubagentStart','SubagentStop','Stop','PreCompact','PostCompact','ConfigChange'])];
+  return <div className="card" data-testid="claude-hook-editor">
+    <div className="title">명령 Hook 편집</div>
+    <label className="sub">이벤트</label><select className="input" data-testid="hook-edit-event" value={event} onChange={(e) => setEvent(e.target.value)}>{events.map((e) => <option key={e}>{e}</option>)}</select>
+    <label className="sub">실행 조건 · matcher (선택)</label><input className="input" data-testid="hook-edit-matcher" value={matcher} onChange={(e) => setMatcher(e.target.value)} />
+    <label className="sub">실행 명령</label><input className="input" data-testid="hook-edit-command" value={command} onChange={(e) => setCommand(e.target.value)} />
+    <label className="sub">제한 시간(초, 선택)</label><input className="input" data-testid="hook-edit-timeout" inputMode="numeric" value={timeout} onChange={(e) => setTimeoutValue(e.target.value)} />
+    <button className="btn" data-testid="btn-update-hook" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-hook" onClick={() => { if (window.confirm('이 Hook 항목만 제거할까요?')) void save(true); }}>Hook 제거</button>
+    {msg && <div className="note" data-testid="hook-edit-msg">{msg}</div>}
+    <div className="note">저장과 제거는 명령을 실행하지 않습니다. 다음에 해당 이벤트가 발생하면 Claude Code가 설정을 적용합니다.</div>
+  </div>;
 }
 
 function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; extra: string | null; raw: string | null; goFile: (f: ScannedFile) => void; scan: ClaudeScan | null }) {

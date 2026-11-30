@@ -139,6 +139,50 @@ export function setSkillInvocationDisabled(text: string, disabled: boolean): str
   return `---\n${lines.join('\n')}\n---${text.slice(match[0].length)}`;
 }
 
+export interface ClaudeCommandHook {
+  event: string;
+  matcher: string;
+  command: string;
+  timeout?: number;
+  source?: { event: string; ruleIndex: number; hookIndex: number };
+}
+
+/** Add/update/remove one Claude command hook while leaving other settings and hooks intact. */
+export function updateClaudeCommandHook(text: string, value: ClaudeCommandHook | null, source?: ClaudeCommandHook['source']): string {
+  const root = JSON.parse(text) as Record<string, unknown>;
+  const hooks = root.hooks && typeof root.hooks === 'object' && !Array.isArray(root.hooks)
+    ? { ...(root.hooks as Record<string, unknown>) }
+    : {};
+  const ref = source ?? value?.source;
+  if (ref) {
+    const rules = Array.isArray(hooks[ref.event]) ? [...hooks[ref.event] as unknown[]] : [];
+    const rule = rules[ref.ruleIndex];
+    if (rule && typeof rule === 'object') {
+      const group = { ...(rule as Record<string, unknown>) };
+      const commands = Array.isArray(group.hooks) ? [...group.hooks as unknown[]] : [];
+      commands.splice(ref.hookIndex, 1);
+      if (commands.length) { group.hooks = commands; rules[ref.ruleIndex] = group; }
+      else rules.splice(ref.ruleIndex, 1);
+    }
+    if (rules.length) hooks[ref.event] = rules; else delete hooks[ref.event];
+  }
+  if (value) {
+    const rules = Array.isArray(hooks[value.event]) ? [...hooks[value.event] as unknown[]] : [];
+    const groupIndex = rules.findIndex((rule) => rule && typeof rule === 'object'
+      && String((rule as Record<string, unknown>).matcher ?? '') === value.matcher);
+    const command = { type: 'command', command: value.command, ...(value.timeout ? { timeout: value.timeout } : {}) };
+    if (groupIndex >= 0) {
+      const group = { ...(rules[groupIndex] as Record<string, unknown>) };
+      group.hooks = [...(Array.isArray(group.hooks) ? group.hooks : []), command];
+      rules[groupIndex] = group;
+    } else rules.push({ ...(value.matcher ? { matcher: value.matcher } : {}), hooks: [command] });
+    hooks[value.event] = rules;
+  }
+  if (Object.keys(hooks).length) root.hooks = hooks;
+  else delete root.hooks;
+  return JSON.stringify(root, null, 2) + '\n';
+}
+
 /** Split markdown into heading sections (title + excerpt). For memory browsing. */
 export function mdSections(text: string, cap = 20): { title: string; excerpt: string; line: number }[] {
   const lines = text.split(/\r?\n/);

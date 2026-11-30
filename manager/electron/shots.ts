@@ -120,6 +120,74 @@ export interface UiTestReport {
   steps: { name: string; ok: boolean; detail?: string }[];
 }
 
+/** Focused isolated GUI test for Claude command Hook CRUD. */
+export async function hookTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const win = await boot();
+  const settingsPath = join(projectDir, '.claude', 'settings.json');
+  try {
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await click(win, 'tab-projects');
+    await waitFor(win, 'project-input');
+    await win.webContents.executeJavaScript(`(() => {
+      const el=document.querySelector('[data-testid="project-input"]');
+      const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+      set.call(el,${JSON.stringify(projectDir)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-add-project');
+    await waitFor(win, `project-${projectDir}`, 20000);
+    await click(win, `project-${projectDir}`);
+    await waitFor(win, 'func-hooks', 20000);
+    await click(win, 'func-hooks');
+    await waitFor(win, 'btn-create-hook', 20000);
+    await click(win, 'btn-create-hook');
+    await waitFor(win, 'hook-form');
+    const setInput = async (testid: string, value: string, tag = 'input') => {
+      const proto = tag === 'select' ? 'HTMLSelectElement' : tag === 'textarea' ? 'HTMLTextAreaElement' : 'HTMLInputElement';
+      const eventName = tag === 'select' ? 'change' : 'input';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${testid}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('${eventName}',{bubbles:true})); })()`);
+    };
+    await setInput('hook-event', 'PreToolUse', 'select');
+    await setInput('hook-matcher', 'Bash');
+    await setInput('hook-command', 'echo uah-hook');
+    await click(win, 'btn-save-hook');
+    const createdAt = Date.now();
+    while (Date.now() - createdAt < 20000 && !readFileSync(settingsPath, 'utf8').includes('echo uah-hook')) await new Promise((r) => setTimeout(r, 100));
+    const created = JSON.parse(readFileSync(settingsPath, 'utf8')) as Record<string, any>;
+    if (created.hooks?.PreToolUse?.[0]?.matcher !== 'Bash' || created.hooks?.PreToolUse?.[0]?.hooks?.[0]?.command !== 'echo uah-hook') throw new Error('Hook create did not persist selected event, matcher and command');
+    step('hook-created', true, 'project settings contain the selected event, condition and command; command was not executed');
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'claude-hook-editor');
+    await setInput('hook-edit-event', 'PostToolUse', 'select');
+    await setInput('hook-edit-matcher', 'Edit|Write');
+    await setInput('hook-edit-command', 'echo uah-hook-updated');
+    await click(win, 'btn-update-hook');
+    const updatedAt = Date.now();
+    while (Date.now() - updatedAt < 20000 && !readFileSync(settingsPath, 'utf8').includes('echo uah-hook-updated')) await new Promise((r) => setTimeout(r, 100));
+    const updated = JSON.parse(readFileSync(settingsPath, 'utf8')) as Record<string, any>;
+    if (updated.hooks?.PostToolUse?.[0]?.matcher !== 'Edit|Write' || updated.hooks?.PostToolUse?.[0]?.hooks?.[0]?.command !== 'echo uah-hook-updated' || updated.hooks?.PreToolUse) throw new Error('Hook edit did not move event and condition');
+    step('hook-updated', true, 'event, condition and command changed; old event removed');
+    await waitFor(win, 'funcitem-hk-0');
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'btn-remove-hook');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-hook');
+    const removedAt = Date.now();
+    while (Date.now() - removedAt < 20000 && JSON.parse(readFileSync(settingsPath, 'utf8')).hooks) await new Promise((r) => setTimeout(r, 100));
+    const removed = JSON.parse(readFileSync(settingsPath, 'utf8')) as Record<string, unknown>;
+    if (removed.hooks !== undefined || removed.model !== 'sonnet' || removed.uahEdited !== false) throw new Error('Hook removal changed unrelated settings');
+    step('hook-removed', true, 'only the selected Hook was removed; unrelated settings remained');
+    await shot(win, outDir, 'hook-crud-complete');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'hook-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+  }
+  return { uitest: 'claude-hook-crud', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
 /**
  * Full edit flow on an isolated fixture project (temp dir with Claude-format
  * files). Drives the UI: add project → open settings → edit → preview →
@@ -244,12 +312,59 @@ export async function uiTest(projectDir: string, outDir: string, wslHome?: strin
     if (!(await text(win, 'detail-msg')).includes('복구됨') || !existsSync(createdSkill) || !readFileSync(createdSkill, 'utf8').includes('name: manager-check')) throw new Error('removed project Skill did not restore and reopen from backup');
     step('project-skill-delete-and-restore', true, 'remove kept same-directory backup; restore recreated the exact SKILL.md');
     await click(win, 'btn-back');
+    await waitFor(win, 'item-detail', 20000);
     await click(win, 'btn-back');
+    await waitFor(win, 'btn-create-skill', 20000);
+    await click(win, 'btn-back');
+    await waitFor(win, 'func-skills', 20000);
+
+    // Claude's officially supported command-hook shape is managed in an isolated
+    // project settings fixture. Saving never runs the configured command.
+    const setInput = async (testid: string, value: string, tag = 'input') => {
+      const proto = tag === 'select' ? 'HTMLSelectElement' : tag === 'textarea' ? 'HTMLTextAreaElement' : 'HTMLInputElement';
+      const eventName = tag === 'select' ? 'change' : 'input';
+      return win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${testid}"]'); const setter=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; setter.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('${eventName}',{bubbles:true})); })()`);
+    };
+    const hookPath = join(projectDir, '.claude', 'settings.json');
+    await click(win, 'func-hooks');
+    await waitFor(win, 'btn-create-hook', 20000);
+    await click(win, 'btn-create-hook');
+    await waitFor(win, 'hook-form');
+    await setInput('hook-event', 'PreToolUse', 'select');
+    await setInput('hook-matcher', 'Bash');
+    await setInput('hook-command', 'echo uah-hook');
+    await click(win, 'btn-save-hook');
+    const hookCreatedAt = Date.now();
+    while (Date.now() - hookCreatedAt < 20000 && !readFileSync(hookPath, 'utf8').includes('echo uah-hook')) await new Promise((r) => setTimeout(r, 100));
+    if (!readFileSync(hookPath, 'utf8').includes('"PreToolUse"')) throw new Error('Claude command Hook create did not write the selected event');
+    await waitFor(win, 'funcitem-hk-0', 20000);
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'claude-hook-editor');
+    await setInput('hook-edit-event', 'PostToolUse', 'select');
+    await setInput('hook-edit-matcher', 'Edit|Write');
+    await setInput('hook-edit-command', 'echo uah-hook-updated');
+    await click(win, 'btn-update-hook');
+    const hookUpdatedAt = Date.now();
+    while (Date.now() - hookUpdatedAt < 20000 && !readFileSync(hookPath, 'utf8').includes('echo uah-hook-updated')) await new Promise((r) => setTimeout(r, 100));
+    if (!readFileSync(hookPath, 'utf8').includes('"PostToolUse"') || readFileSync(hookPath, 'utf8').includes('"PreToolUse"')) throw new Error('Claude command Hook update did not move event and condition');
+    await waitFor(win, 'funcitem-hk-0', 20000);
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'btn-remove-hook');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-hook');
+    const hookRemovedAt = Date.now();
+    while (Date.now() - hookRemovedAt < 20000 && readFileSync(hookPath, 'utf8').includes('uah-hook-updated')) await new Promise((r) => setTimeout(r, 100));
+    const afterHookRemoval = JSON.parse(readFileSync(hookPath, 'utf8')) as Record<string, unknown>;
+    if (afterHookRemoval.hooks !== undefined || afterHookRemoval.uahEdited !== false || afterHookRemoval.model !== 'sonnet') throw new Error('Claude Hook remove changed unrelated project settings');
+    step('claude-command-hook-create-edit-remove', true, 'event, matcher and command managed in project scope; command not executed; unrelated settings preserved');
+    await waitFor(win, 'btn-create-hook', 20000);
+    await click(win, 'btn-back');
+    await waitFor(win, 'func-hooks', 20000);
 
     // Profile discovery is a read-only live check. It never opens auth.json;
     // the UI only receives account-home paths and file-existence metadata.
     await click(win, 'btn-back');
-    await click(win, 'btn-back');
+    await waitFor(win, 'tab-projects', 20000);
     await click(win, 'btn-back-ai');
     await click(win, 'ai-codex');
     await waitFor(win, 'codex-profile-select', 45000);
