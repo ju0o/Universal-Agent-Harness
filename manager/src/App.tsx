@@ -3,6 +3,8 @@ import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
   setJsonKey, addPermissionRule, removePermissionRule, setSkillInvocationDisabled, updateClaudeCommandHook, updateClaudeProjectMcp, updateOpenCodeMcp, codexAgentToml,
+  listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting,
+  getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
@@ -97,7 +99,7 @@ export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', p
   const memCount = scoped.reduce((n, s) => n + new Set([...s.topics, ...s.index.map((entry) => entry.file)]).size, 0);
   return {
     context: files.filter((f) => f.kind === 'context' && f.status.exists).length,
-    memory: mem.length ? memCount : 0,
+    memory: scan?.provider === 'codex' ? (files.some((file) => file.key === 'codex-memories' && file.status.exists) ? 1 : 0) : mem.length ? memCount : 0,
     skills: skills.length,
     hooks: hasHooks ? null : 0,
     roles: agents.length,
@@ -145,6 +147,11 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
     }));
   }
   if (func === 'memory') {
+    if (scan?.provider === 'codex') {
+      const store = files.find((file) => file.key === 'codex-memories');
+      return store?.status.exists ? [{ id: 'codex-memory-store', title: 'Codex 기억 저장소', sub: '내부 SQLite 저장소 · 직접 편집 미지원', scope: 'user', kind: 'memory' as const, path: store.path, payload: { codexMemoryStore: true, projectLabel: '계정 전역' } }] : [];
+    }
+    if (scan?.provider === 'opencode') return [];
     let stores = (scan?.memory ?? []).filter((s) => s.index.length > 0 || s.topics.length > 0);
     if (scope === 'project' && projectInput) {
       const matched = matchMemoryStore(stores, projectInput);
@@ -200,18 +207,39 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
   }
   if (func === 'hooks' || func === 'rules' || func === 'tools' || func === 'settings') {
     const out: FuncItem[] = [];
-    if (func === 'tools' && scan?.provider === 'opencode') {
-      for (const f of settingsFiles(files).filter((x) => /\.json$/i.test(x.path) && (scope === 'project' ? x.scope === 'project' : x.scope === 'user'))) {
+    if (func === 'tools' && scan?.provider === 'codex') {
+      for (const f of settingsFiles(files).filter((x) => /config\.toml$/i.test(x.path))) {
         try {
-          const root = await readJson(f.path);
-          const mcp = root.mcp && typeof root.mcp === 'object' ? root.mcp as Record<string, unknown> : {};
-          const servers = mcp.servers && typeof mcp.servers === 'object' ? mcp.servers as Record<string, unknown> : {};
-          for (const [name, value] of Object.entries(servers)) {
+          const raw = (await window.manager!.read(f.path)).text;
+          for (const server of listCodexMcp(raw)) out.push({
+            id: `to-${out.length}`, title: server.name,
+            sub: `${server.transport === 'stdio' ? 'Local · 명령 실행' : 'Remote · HTTP'} · ${at} · 연결 미확인`,
+            scope: f.scope, kind: 'tool' as const, path: f.path,
+            payload: { serverName: server.name, codexMcp: true, transport: server.transport, endpoint: server.endpoint ?? '', disabled: server.disabled === true },
+          });
+          for (const plugin of listCodexPlugins(raw)) out.push({
+            id: `to-${out.length}`, title: plugin.pluginId,
+            sub: `Codex 플러그인 설정 · ${plugin.enabled === false ? '꺼짐' : plugin.enabled === true ? '켜짐' : '기본값'} · ${at}`,
+            scope: f.scope, kind: 'tool' as const, path: f.path,
+            payload: { codexPlugin: true, pluginId: plugin.pluginId, enabled: plugin.enabled },
+          });
+        } catch { /* malformed TOML stays available in the raw editor */ }
+      }
+      return out;
+    }
+    if (func === 'tools' && scan?.provider === 'opencode') {
+      for (const f of settingsFiles(files).filter((x) => /opencode\.jsonc?$/i.test(x.path))) {
+        try {
+          const raw = (await window.manager!.read(f.path)).text;
+          const servers = getOpenCodeSetting(raw, ['mcp', 'servers']);
+          if (servers && typeof servers === 'object' && !Array.isArray(servers)) for (const [name, value] of Object.entries(servers as Record<string, unknown>)) {
             const server = value && typeof value === 'object' ? value as Record<string, unknown> : {};
             out.push({ id: `to-${out.length}`, title: name, sub: `${server.type === 'local' ? 'local · stdio' : server.type === 'remote' ? 'remote · HTTP' : '알 수 없는 전송'} · ${scope === 'user' ? '사용자 전역' : '프로젝트'} · 연결 미확인`, scope, kind: 'tool' as const, path: f.path, payload: { serverName: name, opencodeMcp: true, disabled: server.disabled === true } });
           }
+          for (const plugin of listOpenCodePlugins(raw)) out.push({ id: `to-${out.length}`, title: plugin.id, sub: `OpenCode 플러그인 · ${plugin.disabled ? '꺼짐' : '설정됨'} · ${at}`, scope: f.scope, kind: 'tool' as const, path: f.path, payload: { opencodePlugin: true, pluginId: plugin.id, disabled: plugin.disabled, pluginEntry: plugin.configEntry } });
         } catch { /* JSONC and invalid configs remain in the raw editor */ }
       }
+      if (scope === 'user') for (const p of scan?.plugins ?? []) if (p.source === 'local' && !out.some((item) => item.title === p.name)) out.push({ id: `to-${out.length}`, title: p.name, sub: `로컬 플러그인 파일 · ${at} · 자동 발견됨`, scope, kind: 'tool' as const, path: '', payload: { plugin: p, pluginReadOnly: true } });
       return out;
     }
     if (func === 'tools' && scope === 'project' && scan?.provider === 'claude') {
@@ -242,7 +270,7 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
       }
       return out;
     }
-    if (func === 'tools' && scope === 'user' && scan) {
+    if (func === 'tools' && scope === 'user' && scan?.provider === 'claude') {
       for (const m of scan.mcp) {
         out.push({
           id: `to-${out.length}`, title: m.name,
@@ -269,16 +297,50 @@ async function buildFuncItems(scan: ClaudeScan | null, func: FuncId, scope: 'use
       return out;
     }
     for (const f of settingsFiles(files)) {
+      if (func === 'hooks' && scan?.provider === 'codex' && /hooks\.json$/i.test(f.path)) {
+        try {
+          const parsed = listCodexHooks((await window.manager!.read(f.path)).text);
+          for (const hook of parsed) out.push({
+            id: `hk-${out.length}`, title: `${hook.event} · ${out.length + 1}`,
+            sub: `${hook.matcher ? `조건: ${hook.matcher}` : 'matcher 없음 · 명령 내부 조건 미확인'} · ${at}`,
+            scope: f.scope, kind: 'hook' as const, path: f.path,
+            payload: { codex: true, event: hook.event, matcher: hook.matcher, command: hook.command, timeout: hook.timeout, statusMessage: hook.statusMessage, async: hook.async, commandWindows: hook.commandWindows, groupIndex: hook.source.groupIndex, hookIndex: hook.source.hookIndex },
+          });
+        } catch { /* malformed Hook JSON remains available as a raw settings file */ }
+        continue;
+      }
       if (/\.toml$/i.test(f.path)) {
         if (func === 'settings') {
-          out.push({
-            id: `st-toml-${out.length}`, title: `${f.key} (TOML)`, sub: '섹션·키는 원본에서 확인. 편집은 원본 보기에서 (TOML 형식 검사는 CLI가 담당).',
-            scope: f.scope, kind: 'file' as const, path: f.path,
-          });
+          if (scan?.provider === 'codex') {
+            try {
+              const raw = (await window.manager!.read(f.path)).text;
+              for (const child of f.children ?? []) {
+                if (!child.key.startsWith('toml:') || child.key.startsWith('toml:[')) continue;
+                const key = child.key.slice('toml:'.length);
+                if (/(?:token|secret|password|credential|api.?key|auth)/i.test(key)) continue;
+                const value = readCodexSetting(raw, key);
+                if (value === null) continue;
+                out.push({ id: `st-toml-${out.length}`, title: ({ model: '기본 모델', approval_policy: '승인 방식', sandbox_mode: '샌드박스', web_search: '웹 검색', personality: '응답 성격' } as Record<string, string>)[key] ?? key,
+                  sub: `${key} · Codex 사용자 설정${f.scope === 'project' ? ' · 신뢰된 프로젝트 범위' : ''}`, scope: f.scope, kind: 'setting' as const, path: f.path, section: key, payload: { key, value, codexToml: true } });
+              }
+            } catch { /* malformed TOML remains in the raw editor */ }
+          }
+          out.push({ id: `st-toml-${out.length}`, title: 'Codex 원본 설정 보기·편집', sub: '복합 TOML, 다중 테이블 및 미분류 설정은 원본 편집을 사용하세요.', scope: f.scope, kind: 'file' as const, path: f.path });
         }
         continue;
       }
       let obj: Record<string, unknown>;
+      if (/opencode\.jsonc$/i.test(f.path) && func === 'settings') {
+        try {
+          const raw = (await window.manager!.read(f.path)).text;
+          const parsed = parseOpenCodeConfig(raw) as Record<string, unknown>;
+          for (const [key, value] of Object.entries(parsed)) {
+            if (['mcp', 'plugin', 'plugins', 'agent', 'agents', 'command', 'provider'].includes(key) || /(?:token|secret|password|credential|api.?key|auth)/i.test(key)) continue;
+            if (['string', 'number', 'boolean'].includes(typeof value)) out.push({ id: `st-jsonc-${out.length}`, title: ({ model: '기본 모델', theme: '테마', default_agent: '기본 Agent', share: '공유 설정' } as Record<string, string>)[key] ?? key, sub: `OpenCode 설정 · ${at}`, scope: f.scope, kind: 'setting' as const, path: f.path, section: key, payload: { key, value, openCodeJsonc: true } });
+          }
+        } catch { /* raw editor remains available for malformed JSONC */ }
+        continue;
+      }
       try { obj = (await readJson(f.path)) as Record<string, unknown>; } catch { continue; }
       if (func === 'hooks' && obj.hooks && typeof obj.hooks === 'object') {
         for (const [event, rules] of Object.entries(obj.hooks as Record<string, unknown>)) {
@@ -719,7 +781,7 @@ function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; s
   const [msg, setMsg] = useState('');
   const [isErr, setIsErr] = useState(false);
   const editable = !f.section && f.status.exists && (f.kind === 'settings' || f.kind === 'memory' || f.kind === 'skills' || f.kind === 'agents' || f.kind === 'context' || f.kind === 'rules');
-  const deletable = !f.section && f.status.exists && ['skills', 'agents', 'context', 'rules'].includes(f.kind) && /\.(md|toml)$/i.test(f.path);
+  const deletable = !f.section && f.status.exists && ['skills', 'agents', 'context', 'rules'].includes(f.kind) && /\.(md|toml|rules)$/i.test(f.path);
 
   useEffect(() => {
     if (!window.manager) { setMsg('앱 다리가 없습니다'); setIsErr(true); return; }
@@ -921,19 +983,25 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   const [opMcpCommand, setOpMcpCommand] = useState('[]');
   const [opMcpUrl, setOpMcpUrl] = useState('');
   const [opMcpDisabled, setOpMcpDisabled] = useState(false);
+  const [opPluginForm, setOpPluginForm] = useState(false);
+  const [opPluginId, setOpPluginId] = useState('');
   const files = filesOf(scan, scope, projectInput);
   const card = FUNC_CARDS.find((c) => c.id === func)!;
   const pathsInScope = (f: ScannedFile) => scope === 'project' ? f.scope === 'project' : f.scope === 'user';
   const missingContexts = files.filter((f) => f.kind === 'context' && !f.status.exists && pathsInScope(f));
-  const hookTargets = scan?.provider === 'claude' ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /settings(?:\.local)?\.json$/i.test(f.path) && f.scope !== 'install') : [];
+  const hookTargets = scan?.provider === 'claude'
+    ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /settings(?:\.local)?\.json$/i.test(f.path) && f.scope !== 'install')
+    : scan?.provider === 'codex' ? files.filter((f) => f.kind === 'settings' && pathsInScope(f) && /hooks\.json$/i.test(f.path)) : [];
   const mcpTargets = scan?.provider === 'claude' && scope === 'project' ? files.filter((f) => f.key === 'project-mcp' && f.scope === 'project') : [];
-  const opMcpTargets = scan?.provider === 'opencode' ? settingsFiles(files).filter((f) => f.scope === scope && /\.json$/i.test(f.path)) : [];
+  const opMcpTargets = scan?.provider === 'opencode' ? files.filter((f) => f.kind === 'settings' && f.scope === scope && /opencode\.jsonc?$/i.test(f.path)) : [];
+  const codexMcpTargets = scan?.provider === 'codex' ? files.filter((f) => f.kind === 'settings' && f.scope === scope && /config\.toml$/i.test(f.path)) : [];
+  const opPluginTargets = opMcpTargets;
   const roots = (kind: 'skills' | 'agents' | 'rules') => files.filter((f) => f.kind === kind && f.path.split(/[/\\]/).pop()?.toLowerCase() === kind && pathsInScope(f));
   const startCreate = (kind: 'context' | 'skill' | 'role' | 'rule' | 'settings', path: string) => {
     const base = path.split(/[/\\]/).pop() ?? '';
     setCreateSpec({ kind, path });
     setCreateName(kind === 'context' || kind === 'settings' ? base : '');
-    setCreateBody(kind === 'settings' ? '{}\n' : kind === 'context' ? `# ${base.replace(/\.md$/i, '')}\n\n` : `---\nname: ${kind === 'skill' || kind === 'role' ? 'new-item' : 'new-rule'}\ndescription: Describe when this ${kind} applies.\n---\n\n# ${kind === 'skill' || kind === 'role' ? 'New item' : 'New rule'}\n\n`);
+    setCreateBody(kind === 'settings' ? '{}\n' : kind === 'context' ? `# ${base.replace(/\.md$/i, '')}\n\n` : kind === 'rule' && scan?.provider === 'codex' ? `# ${createName || 'Example'}\nprefix_rule(\n    pattern = ["example-command"],\n    decision = "prompt",\n    justification = "Review this command before allowing it.",\n)\n` : `---\nname: ${kind === 'skill' || kind === 'role' ? 'new-item' : 'new-rule'}\ndescription: Describe when this ${kind} applies.\n---\n\n# ${kind === 'skill' || kind === 'role' ? 'New item' : 'New rule'}\n\n`);
     setMsg('');
   };
   const saveNewItem = async () => {
@@ -941,12 +1009,15 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
     const slug = createName.toLowerCase().trim().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
     if (['skill', 'role', 'rule'].includes(createSpec.kind) && !slug) { setMsg('영문 또는 숫자로 항목 ID를 입력하세요.'); return; }
     const codexRole = createSpec.kind === 'role' && scan?.provider === 'codex';
+    const codexRule = createSpec.kind === 'rule' && scan?.provider === 'codex';
+    const openCodeRole = createSpec.kind === 'role' && scan?.provider === 'opencode';
     const path = createSpec.kind === 'skill' ? `${createSpec.path}/${slug}/SKILL.md`
       : createSpec.kind === 'role' ? `${createSpec.path}/${slug}.${codexRole ? 'toml' : 'md'}`
-        : createSpec.kind === 'rule' ? `${createSpec.path}/${slug}.md` : createSpec.path;
+        : createSpec.kind === 'rule' ? `${createSpec.path}/${slug}.${codexRule ? 'rules' : 'md'}` : createSpec.path;
     let content: string;
     try {
       content = codexRole ? codexAgentToml(slug.replace(/-/g, '_'), agentDescription, agentInstructions)
+        : openCodeRole ? serializeOpenCodeAgent({ name: slug, description: agentDescription, instructions: agentInstructions })
         : createBody.replace(/new-item/g, slug || 'new-item').replace(/new-rule/g, slug || 'new-rule').replace(/# New item/g, `# ${slug}`).replace(/# New rule/g, `# ${slug}`);
     } catch (e) { setMsg(friendlyError(e)); return; }
     setCreateBusy(true); setMsg('');
@@ -975,6 +1046,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
     } catch (e) { setMsg(friendlyError(e)); }
     finally { setCreateBusy(false); }
   };
+  const saveCodexHook = async () => {
+    const target = hookTargets.find((file) => file.path === hookPath);
+    if (!window.manager || !target || !hookCommand.trim()) { setMsg('이벤트와 실행 명령을 입력하세요.'); return; }
+    if (hookTimeout.trim() && (!Number.isFinite(Number(hookTimeout)) || Number(hookTimeout) <= 0)) { setMsg('제한 시간은 0보다 큰 숫자여야 합니다.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const current = target.status.exists ? await window.manager.read(target.path) : null;
+      const next = updateCodexHook(current?.text ?? '{}', { event: hookEvent, matcher: hookMatcher.trim() || undefined, command: hookCommand.trim(), ...(hookTimeout.trim() ? { timeout: Number(hookTimeout) } : {}) });
+      if (current) await window.manager.write(target.path, next, current.hash); else await window.manager.create(target.path, next);
+      setHookForm(false); setHookCommand(''); setHookMatcher(''); setHookTimeout('');
+      setMsg('Codex Hook 설정을 저장했습니다. 명령은 실행하지 않았으며, 신뢰·실제 적용은 Codex에서 확인하세요.'); onChanged();
+    } catch (e) { setMsg(friendlyError(e)); }
+    finally { setCreateBusy(false); }
+  };
   const saveProjectMcp = async () => {
     const target = mcpTargets[0];
     if (!window.manager || !target || !mcpName.trim()) { setMsg('서버 이름을 입력하세요.'); return; }
@@ -998,12 +1083,37 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
       const command = opMcpTransport === 'local' ? JSON.parse(opMcpCommand) as unknown : [];
       if (!Array.isArray(command) || command.some((x) => typeof x !== 'string')) throw new Error('MCP command must be a JSON string array');
       const current = target.status.exists ? await window.manager.read(target.path) : null;
-      const next = updateOpenCodeMcp(current?.text ?? '{}', { name: opMcpName.trim(), transport: opMcpTransport, ...(opMcpTransport === 'local' ? { command: command as string[] } : { url: opMcpUrl }), disabled: opMcpDisabled });
+      const next = updateOpenCodeMcpJsonc(current?.text ?? '{}', { name: opMcpName.trim(), type: opMcpTransport, ...(opMcpTransport === 'local' ? { command: command as string[] } : { url: opMcpUrl }), disabled: opMcpDisabled });
       if (current) await window.manager.write(target.path, next, current.hash);
       else await window.manager.create(target.path, next);
       setOpMcpForm(false); setOpMcpName(''); setMsg('OpenCode MCP 설정을 저장했습니다. 연결 상태는 확인하지 않았습니다.'); onChanged();
     } catch (e) { setMsg(friendlyError(e)); }
     finally { setCreateBusy(false); }
+  };
+  const saveCodexMcp = async () => {
+    const target = codexMcpTargets.find((f) => f.path === hookPath);
+    if (!window.manager || !target || !mcpName.trim()) { setMsg('설정 파일과 서버 이름을 확인하세요.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const args = mcpArgs.trim() ? JSON.parse(mcpArgs) as unknown : undefined;
+      if (args !== undefined && (!Array.isArray(args) || args.some((x) => typeof x !== 'string'))) throw new Error('Codex MCP arguments must be a JSON string array');
+      const current = target.status.exists ? await window.manager.read(target.path) : null;
+      const input = { name: mcpName.trim(), transport: mcpTransport === 'stdio' ? 'stdio' as const : 'http' as const, ...(mcpTransport === 'stdio' ? { command: mcpCommand.trim(), ...(args ? { args: args as string[] } : {}) } : { url: mcpUrl.trim() }), enabled: true };
+      const next = updateCodexMcp(current?.text ?? '', input);
+      if (current) await window.manager.write(target.path, next, current.hash); else await window.manager.create(target.path, next);
+      setMcpForm(false); setMcpName(''); setMcpCommand(''); setMcpArgs('[]'); setMcpUrl(''); setMsg('Codex config.toml에 MCP 정의를 저장했습니다. 연결·인증·명령 실행은 하지 않았습니다.'); onChanged();
+    } catch (e) { setMsg(friendlyError(e)); } finally { setCreateBusy(false); }
+  };
+  const saveOpenCodePlugin = async () => {
+    const target = opMcpTargets.find((f) => f.path === opMcpTargetPath);
+    if (!window.manager || !target || !opPluginId.trim()) { setMsg('설정 파일과 플러그인 참조를 입력하세요.'); return; }
+    setCreateBusy(true); setMsg('');
+    try {
+      const current = target.status.exists ? await window.manager.read(target.path) : null;
+      const next = updateOpenCodePlugin(current?.text ?? '{}', opPluginId.trim());
+      if (current) await window.manager.write(target.path, next, current.hash); else await window.manager.create(target.path, next);
+      setOpPluginForm(false); setOpPluginId(''); setMsg('플러그인 참조만 저장했습니다. 설치·코드 실행은 하지 않았습니다.'); onChanged();
+    } catch (e) { setMsg(friendlyError(e)); } finally { setCreateBusy(false); }
   };
 
   useEffect(() => {
@@ -1063,7 +1173,19 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
           <div className="note">저장 시 Hook 명령은 실행하지 않습니다. 선택한 이벤트가 발생하면 Claude Code가 실행합니다.</div>
         </div>}
       </>}
-      {func === 'hooks' && scan?.provider !== 'claude' && <div className="note">이 공급자의 Hook 등록 형식은 이 화면의 명령 Hook과 다릅니다. 기존 설정은 원본 파일에서 관리하세요.</div>}
+      {func === 'hooks' && scan?.provider === 'codex' && hookTargets.length > 0 && <>
+        {!hookForm ? <button className="btn" data-testid="btn-create-hook" onClick={() => { setHookPath(hookTargets.find((file) => file.status.exists)?.path ?? hookTargets[0].path); setHookForm(true); }}>Codex 명령 Hook 추가</button> : <div className="card" data-testid="hook-form">
+          <div className="title">Codex lifecycle Hook · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
+          <label className="sub">설정 파일</label><select className="input" data-testid="hook-config-path" value={hookPath} onChange={(e) => setHookPath(e.target.value)}>{hookTargets.map((file) => <option key={file.path} value={file.path}>{file.key}{file.status.exists ? '' : ' · 새 파일'}</option>)}</select>
+          <label className="sub">이벤트</label><select className="input" data-testid="hook-event" value={hookEvent} onChange={(e) => setHookEvent(e.target.value)}>{['SessionStart','SessionEnd','UserPromptSubmit','PreToolUse','PermissionRequest','PostToolUse','PreCompact','PostCompact','PreModelRequest','PostModelRequest','SubagentStart','SubagentStop','Stop','Interrupt'].map((event) => <option key={event}>{event}</option>)}</select>
+          <label className="sub">실행 조건 · matcher</label><input className="input" data-testid="hook-matcher" placeholder="선택 사항 · 비우면 matcher 없음" value={hookMatcher} onChange={(e) => setHookMatcher(e.target.value)} />
+          <label className="sub">명령</label><input className="input" data-testid="hook-command" placeholder="예: python hook.py" value={hookCommand} onChange={(e) => setHookCommand(e.target.value)} />
+          <label className="sub">제한 시간 (초, 선택)</label><input className="input" data-testid="hook-timeout" value={hookTimeout} onChange={(e) => setHookTimeout(e.target.value)} />
+          <button className="btn" data-testid="btn-save-hook" disabled={createBusy} onClick={() => void saveCodexHook()}>Hook 저장</button><button className="back" onClick={() => setHookForm(false)}>취소</button>
+          <div className="note">Hook 설정만 저장합니다. 실행·신뢰 승인은 수행하지 않습니다. 프로젝트 Hook은 Codex가 신뢰한 프로젝트에서만 로드됩니다.</div>
+        </div>}
+      </>}
+      {func === 'hooks' && scan?.provider === 'opencode' && <div className="note">OpenCode는 독립 Hook 설정 파일을 제공하지 않습니다. Hook은 OpenCode 플러그인 코드에서 등록되며, 여기서는 실행 코드 편집이나 Hook 실행을 지원하지 않습니다.</div>}
       {func === 'tools' && scope === 'project' && scan?.provider === 'claude' && mcpTargets.length > 0 && <>
         {!mcpForm ? <button className="btn" data-testid="btn-create-mcp" onClick={() => setMcpForm(true)}>프로젝트 MCP 서버 추가</button> : <div className="card" data-testid="mcp-form">
           <div className="title">Claude Code 프로젝트 MCP 서버</div>
@@ -1074,7 +1196,16 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
           <div className="note">프로젝트 `.mcp.json` 형식으로 저장합니다. 읽기·저장만 하며 MCP 서버를 실행하거나 인증하지 않습니다. 프로젝트 신뢰 후 실제 연결은 Claude Code에서 확인하세요.</div>
         </div>}
       </>}
-      {func === 'tools' && scan?.provider === 'codex' && <div className="note">Codex MCP는 공식 TOML 설정을 원본 편집에서 관리하세요. 이 화면에서는 서버를 실행하거나 인증하지 않습니다.</div>}
+      {func === 'tools' && scan?.provider === 'codex' && codexMcpTargets.length > 0 && <>
+        {!mcpForm ? <button className="btn" data-testid="btn-create-codex-mcp" onClick={() => { setHookPath(codexMcpTargets.find((f) => f.status.exists)?.path ?? codexMcpTargets[0].path); setMcpTransport('stdio'); setMcpForm(true); }}>Codex MCP 서버 추가</button> : <div className="card" data-testid="codex-mcp-form">
+          <div className="title">Codex MCP · config.toml</div><select className="input" value={hookPath} onChange={(e) => setHookPath(e.target.value)}>{codexMcpTargets.map((f) => <option key={f.path} value={f.path}>{f.key} · {f.scope === 'user' ? '계정 전역' : '프로젝트'}</option>)}</select>
+          <input className="input" data-testid="mcp-name" placeholder="서버 이름" value={mcpName} onChange={(e) => setMcpName(e.target.value)} />
+          <select className="input" data-testid="mcp-transport" value={mcpTransport === 'stdio' ? 'stdio' : 'http'} onChange={(e) => setMcpTransport(e.target.value as 'stdio' | 'http')}><option value="stdio">Local · stdio</option><option value="http">Remote · HTTP</option></select>
+          {mcpTransport === 'stdio' ? <><input className="input" data-testid="mcp-command" placeholder="실행 파일" value={mcpCommand} onChange={(e) => setMcpCommand(e.target.value)} /><input className="input" data-testid="mcp-args" placeholder='인수 JSON 목록 · 예: ["--stdio"]' value={mcpArgs} onChange={(e) => setMcpArgs(e.target.value)} /></> : <input className="input" data-testid="mcp-url" placeholder="https://..." value={mcpUrl} onChange={(e) => setMcpUrl(e.target.value)} />}
+          <button className="btn" data-testid="btn-save-codex-mcp" disabled={createBusy} onClick={() => void saveCodexMcp()}>저장</button><button className="back" onClick={() => setMcpForm(false)}>취소</button>
+          <div className="note">TOML 설정만 수정합니다. 서버 실행, 연결 또는 인증은 수행하지 않습니다.</div>
+        </div>}
+      </>}
       {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length > 0 && <>
         {!opMcpForm ? <button className="btn" data-testid="btn-create-opencode-mcp" onClick={() => { setOpMcpTargetPath(opMcpTargets.find((f) => f.status.exists)?.path ?? opMcpTargets[0].path); setOpMcpForm(true); }}>OpenCode MCP 서버 추가</button> : <div className="card" data-testid="opencode-mcp-form">
           <div className="title">OpenCode `mcp.servers`</div>
@@ -1087,16 +1218,20 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
           <div className="note">JSON 파일만 구조화 편집합니다. JSONC는 주석 보존을 위해 원본 편집을 사용하세요. 저장은 연결·인증을 실행하지 않습니다.</div>
         </div>}
       </>}
-      {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length === 0 && files.some((f) => f.scope === scope && /\.jsonc$/i.test(f.path)) && <div className="note">현재 설정은 JSONC입니다. 주석 보존을 위해 구조화 저장은 제공하지 않으며 원본 편집을 사용하세요.</div>}
+      {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length > 0 && <>
+        {!opPluginForm ? <button className="back" data-testid="btn-create-opencode-plugin" onClick={() => { setOpMcpTargetPath(opMcpTargets.find((f) => f.status.exists)?.path ?? opMcpTargets[0].path); setOpPluginForm(true); }}>OpenCode 플러그인 참조 추가</button> : <div className="card" data-testid="opencode-plugin-form"><input className="input" data-testid="op-plugin-id" placeholder="패키지 참조" value={opPluginId} onChange={(e) => setOpPluginId(e.target.value)} /><select className="input" value={opMcpTargetPath} onChange={(e) => setOpMcpTargetPath(e.target.value)}>{opPluginTargets.map((f) => <option key={f.path} value={f.path}>{f.key}</option>)}</select><button className="btn" data-testid="btn-save-opencode-plugin" onClick={() => void saveOpenCodePlugin()}>참조 저장</button><button className="back" onClick={() => setOpPluginForm(false)}>취소</button><div className="note">플러그인 코드를 설치하거나 실행하지 않습니다.</div></div>}
+      </>}
+      {func === 'tools' && scan?.provider === 'opencode' && opMcpTargets.length === 0 && files.some((f) => f.scope === scope && /\.jsonc$/i.test(f.path)) && <div className="note">JSONC 설정 대상이 검색되지 않았습니다. 발견된 설정 파일에서 구조화 편집을 사용할 수 있습니다.</div>}
       {func === 'skills' && roots('skills').length > 0 && <button className="btn" data-testid="btn-create-skill" onClick={() => startCreate('skill', roots('skills')[0].path)}>새 Skill 만들기 · SKILL.md</button>}
-      {func === 'roles' && ['claude', 'codex'].includes(scan?.provider ?? '') && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>{scan?.provider === 'codex' ? '새 Codex Agent 만들기' : '새 Claude Agent 만들기'}</button>}
-      {func === 'rules' && scan?.provider === 'claude' && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>새 규칙 파일 만들기</button>}
-      {func === 'settings' && ['claude', 'opencode'].includes(scan?.provider ?? '') && files.filter((f) => f.kind === 'settings' && !f.status.exists && pathsInScope(f) && /^(settings\.json|opencode\.json)$/i.test(f.path.split(/[/\\]/).pop() ?? '')).map((f) => <button key={f.path} className="btn" data-testid="btn-create-settings" onClick={() => startCreate('settings', f.path)}>{f.key} 만들기</button>)}
+      {func === 'roles' && ['claude', 'codex', 'opencode'].includes(scan?.provider ?? '') && roots('agents').length > 0 && <button className="btn" data-testid="btn-create-role" onClick={() => startCreate('role', roots('agents')[0].path)}>{scan?.provider === 'codex' ? '새 Codex Agent 만들기' : scan?.provider === 'opencode' ? '새 OpenCode Agent 만들기' : '새 Claude Agent 만들기'}</button>}
+      {func === 'rules' && ['claude', 'codex'].includes(scan?.provider ?? '') && roots('rules').length > 0 && <button className="btn" data-testid="btn-create-rule" onClick={() => startCreate('rule', roots('rules')[0].path)}>{scan?.provider === 'codex' ? '새 Codex 명령 규칙 만들기' : '새 규칙 파일 만들기'}</button>}
+      {func === 'rules' && scan?.provider === 'opencode' && <div className="note">OpenCode의 이 화면은 공통 Rules 파일을 자동 생성하지 않습니다. Agent/프로젝트 지침은 OpenCode가 지원하는 instructions 경로에서 관리하세요.</div>}
+      {func === 'settings' && ['claude', 'opencode', 'codex'].includes(scan?.provider ?? '') && files.filter((f) => f.kind === 'settings' && !f.status.exists && pathsInScope(f) && /^(settings\.json|opencode\.jsonc?|config\.toml)$/i.test(f.path.split(/[/\\]/).pop() ?? '')).map((f) => <button key={f.path} className="btn" data-testid="btn-create-settings" onClick={() => startCreate('settings', f.path)}>{f.key} 만들기</button>)}
       {createSpec && <div className="card" data-testid="create-item-form">
         <div className="title">새 {createSpec.kind} · {scope === 'user' ? '사용자 전역' : '프로젝트'}</div>
         <div className="path">{createSpec.path}{createSpec.kind === 'skill' ? '/<id>/SKILL.md' : createSpec.kind === 'role' && scan?.provider === 'codex' ? '/<id>.toml' : ['role', 'rule'].includes(createSpec.kind) ? '/<id>.md' : ''}</div>
         {['skill', 'role', 'rule'].includes(createSpec.kind) && <input className="input" data-testid="create-item-name" placeholder="영문 ID" value={createName} onChange={(e) => setCreateName(e.target.value)} />}
-        {createSpec.kind === 'role' && scan?.provider === 'codex' ? <><input className="input" data-testid="agent-description" placeholder="역할 설명" value={agentDescription} onChange={(e) => setAgentDescription(e.target.value)} /><textarea className="input" data-testid="agent-instructions" placeholder="Agent 지침" style={{ minHeight: 140, marginTop: 8 }} value={agentInstructions} onChange={(e) => setAgentInstructions(e.target.value)} /></> : <textarea className="input" data-testid="create-item-content" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={createBody} onChange={(e) => setCreateBody(e.target.value)} />}
+        {createSpec.kind === 'role' && ['codex', 'opencode'].includes(scan?.provider ?? '') ? <><input className="input" data-testid="agent-description" placeholder="역할 설명" value={agentDescription} onChange={(e) => setAgentDescription(e.target.value)} /><textarea className="input" data-testid="agent-instructions" placeholder="Agent 지침" style={{ minHeight: 140, marginTop: 8 }} value={agentInstructions} onChange={(e) => setAgentInstructions(e.target.value)} /></> : <textarea className="input" data-testid="create-item-content" style={{ minHeight: 180, marginTop: 8, fontFamily: 'Consolas, monospace' }} value={createBody} onChange={(e) => setCreateBody(e.target.value)} />}
         <button className="btn" data-testid="btn-create-save" disabled={createBusy} onClick={saveNewItem}>새 항목 저장</button>
         <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
       </div>}
@@ -1136,13 +1271,23 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
   const [skillSource, setSkillSource] = useState('');
   const [skillHash, setSkillHash] = useState('');
   const [skillMsg, setSkillMsg] = useState('');
+  const [memoryHash, setMemoryHash] = useState('');
+  const [memoryDraft, setMemoryDraft] = useState('');
+  const [memoryEditing, setMemoryEditing] = useState(false);
+  const [memoryBackups, setMemoryBackups] = useState<string[]>([]);
+  const [memoryMsg, setMemoryMsg] = useState('');
+  const [memoryErr, setMemoryErr] = useState(false);
   useEffect(() => {
     if (!window.manager) return;
-    if (item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') {
+    if (item.kind === 'memory' && (item.payload as Record<string, unknown> | undefined)?.codexMemoryStore === true) {
+      setExtra('');
+    } else if (item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') {
       window.manager.read(item.path).then((r) => {
         setRawHead(r.text.split('\n').slice(0, 6).join('\n'));
         if (item.kind === 'memory') {
           setExtra(r.text);
+          setMemoryDraft(r.text); setMemoryHash(r.hash);
+          window.manager?.backups(item.path).then(setMemoryBackups).catch(() => {});
         } else if (item.kind === 'skill') {
           setSkillSource(r.text); setSkillHash(r.hash);
           const p = parseSkillMd(r.text);
@@ -1170,6 +1315,34 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
       setSkillMsg(!skillDisabled ? '자동 호출을 껐습니다. 직접 호출은 유지됩니다.' : '자동 호출을 허용했습니다.');
     } catch (e) { setSkillMsg(friendlyError(e)); }
   };
+  const saveMemory = async () => {
+    if (!window.manager || !memoryHash) return;
+    try {
+      const saved = await window.manager.write(item.path, memoryDraft, memoryHash);
+      setExtra(memoryDraft); setMemoryHash(saved.hash); setMemoryEditing(false);
+      setMemoryBackups(await window.manager.backups(item.path));
+      setMemoryMsg('기억을 저장했습니다. 이전 내용은 백업에 보관했습니다.'); setMemoryErr(false); onChanged();
+    } catch (e) { setMemoryMsg(friendlyError(e)); setMemoryErr(true); }
+  };
+  const deleteMemory = async () => {
+    if (!window.manager || !memoryHash || !window.confirm('이 기억 항목을 백업한 뒤 제거할까요? MEMORY.md 목차는 유지됩니다.')) return;
+    try {
+      await window.manager.delete(item.path, memoryHash);
+      setExtra(null); setMemoryDraft(''); setMemoryEditing(false);
+      setMemoryBackups(await window.manager.backups(item.path));
+      setMemoryMsg('기억 항목을 제거했습니다. 백업에서 복구할 수 있습니다.'); setMemoryErr(false); onChanged();
+    } catch (e) { setMemoryMsg(friendlyError(e)); setMemoryErr(true); }
+  };
+  const restoreMemory = async (backup: string) => {
+    if (!window.manager) return;
+    try {
+      await window.manager.restore(item.path, backup, memoryHash || undefined);
+      const current = await window.manager.read(item.path);
+      setExtra(current.text); setMemoryDraft(current.text); setMemoryHash(current.hash); setMemoryEditing(false);
+      setMemoryBackups(await window.manager.backups(item.path));
+      setMemoryMsg('백업 내용을 복구했습니다.'); setMemoryErr(false); onChanged();
+    } catch (e) { setMemoryMsg(friendlyError(e)); setMemoryErr(true); }
+  };
   const openParent = (kind: ScannedFile['kind']) => goFile({ key: item.path.split(/[/\\]/).pop() ?? '', path: item.path, scope: item.scope as 'user' | 'project', kind, status: { exists: true, size: 0, readable: true } });
   return (
     <div className="app">
@@ -1180,18 +1353,33 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
       <div className="detail" data-testid="item-detail">
         <HookRuleToolBody item={item} extra={extra} raw={rawHead} goFile={goFile} scan={scan} />
         {item.kind === 'hook' && scan?.provider === 'claude' && <ClaudeCommandHookEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'hook' && scan?.provider === 'codex' && <CodexCommandHookEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
         {item.kind === 'tool' && scan?.provider === 'claude' && item.scope === 'project' && item.path.endsWith('.mcp.json') && <ClaudeProjectMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
-        {item.kind === 'tool' && scan?.provider === 'opencode' && <OpenCodeMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
-        {item.kind === 'skill' && (scan?.provider === 'claude' || scan?.provider === 'opencode') && <>
+        {item.kind === 'tool' && scan?.provider === 'codex' && (item.payload as Record<string, unknown> | undefined)?.codexMcp === true && <CodexMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'tool' && scan?.provider === 'codex' && (item.payload as Record<string, unknown> | undefined)?.codexPlugin === true && <CodexPluginEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'tool' && scan?.provider === 'opencode' && (item.payload as Record<string, unknown> | undefined)?.opencodePlugin === true && <OpenCodePluginEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'tool' && scan?.provider === 'opencode' && (item.payload as Record<string, unknown> | undefined)?.opencodeMcp === true && <OpenCodeMcpEditor item={item} onSaved={() => { onChanged(); onBack(); }} />}
+        {item.kind === 'skill' && scan?.provider === 'claude' && <>
           <div className="row"><span>자동 호출</span><span>{skillDisabled ? '중지됨 · 직접 호출 가능' : '허용됨'}</span></div>
           <button className="back" data-testid="btn-toggle-skill-autoload" onClick={toggleSkillInvocation}>{skillDisabled ? '자동 호출 허용' : '자동 호출 끄기'}</button>
           {skillMsg && <div className="note" data-testid="skill-toggle-msg">{skillMsg}</div>}
         </>}
         {item.kind === 'memory' && <details className="advanced"><summary>고급 정보 · 저장 파일 위치</summary><div className="path">{item.path}{item.line ? `:${item.line}` : ''}</div></details>}
+        {item.kind === 'memory' && (item.payload as Record<string, unknown> | undefined)?.codexMemoryStore !== true && memoryEditing && <>
+          <textarea className="input" data-testid="memory-edit-area" style={{ minHeight: 200, marginTop: 8 }} value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} />
+          <button className="btn" data-testid="btn-save-memory" onClick={() => void saveMemory()}>백업 후 저장</button>
+          <button className="back" onClick={() => { setMemoryEditing(false); setMemoryDraft(extra ?? ''); }}>취소</button>
+        </>}
+        {item.kind === 'memory' && (item.payload as Record<string, unknown> | undefined)?.codexMemoryStore !== true && !memoryEditing && <>
+          <button className="btn" data-testid="btn-edit-memory" onClick={() => { setMemoryEditing(true); setMemoryMsg(''); }}>기억 편집</button>
+          {item.path.toLowerCase().endsWith('memory.md') ? <div className="note">공급자 기억 목차 파일은 삭제할 수 없습니다. 개별 기억 항목을 선택해 관리하세요.</div> : <button className="back" data-testid="btn-delete-memory" onClick={() => void deleteMemory()}>백업 후 기억 제거</button>}
+        </>}
+        {item.kind === 'memory' && (item.payload as Record<string, unknown> | undefined)?.codexMemoryStore !== true && memoryBackups.length > 0 && <details className="advanced"><summary>백업 복구 ({memoryBackups.length})</summary>{memoryBackups.slice(-5).map((backup) => <div className="row" key={backup}><span className="path">{backup.split(/[/\\]/).pop()}</span><button className="back" data-testid="btn-restore-memory" onClick={() => void restoreMemory(backup)}>복구</button></div>)}</details>}
+        {item.kind === 'memory' && memoryMsg && <div className={memoryErr ? 'error' : 'note'} data-testid="memory-manage-msg">{memoryMsg}</div>}
         {(item.kind === 'hook' || item.kind === 'rule' || item.kind === 'tool') && (
           <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'hook' || item.kind === 'rule' ? (item.kind === 'hook' ? 'settings' : 'settings') as ScannedFile['kind'] : 'settings')}>원본 파일에서 보기·편집</button>
         )}
-        {(item.kind === 'file' || item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') && item.path && (
+        {(item.kind === 'file' || item.kind === 'skill' || item.kind === 'role' || item.kind === 'memory') && item.path && (item.payload as Record<string, unknown> | undefined)?.codexMemoryStore !== true && (
           <button className="btn" data-testid="btn-open-parent" onClick={() => openParent(item.kind === 'file' ? 'settings' : item.kind === 'skill' ? 'skills' : item.kind === 'role' ? 'agents' : 'memory')}>원본 파일 보기·편집</button>
         )}
         {item.kind === 'setting' && <SettingEditor item={item} provider={scan?.provider ?? 'claude'} />}
@@ -1201,6 +1389,50 @@ function ItemDetailView({ item, onBack, onChanged, goFile, scan }: { item: FuncI
       </div>
     </div>
   );
+}
+
+function CodexCommandHookEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const events = ['SessionStart','SessionEnd','UserPromptSubmit','PreToolUse','PermissionRequest','PostToolUse','PreCompact','PostCompact','PreModelRequest','PostModelRequest','SubagentStart','SubagentStop','Stop','Interrupt'];
+  const source = { event: String(p.event ?? ''), groupIndex: Number(p.groupIndex), hookIndex: Number(p.hookIndex) };
+  const [event, setEvent] = useState(source.event);
+  const [matcher, setMatcher] = useState(String(p.matcher ?? ''));
+  const [command, setCommand] = useState(String(p.command ?? ''));
+  const [timeout, setTimeoutValue] = useState(p.timeout == null ? '' : String(p.timeout));
+  const [statusMessage, setStatusMessage] = useState(String(p.statusMessage ?? ''));
+  const [isAsync, setIsAsync] = useState(p.async === true);
+  const [commandWindows, setCommandWindows] = useState(String(p.commandWindows ?? ''));
+  const [hash, setHash] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { window.manager?.read(item.path).then((r) => setHash(r.hash)).catch((e) => setMsg(friendlyError(e))); }, [item.path]);
+  const save = async (remove = false) => {
+    if (!window.manager || !hash) return;
+    if (!remove && !command.trim()) { setMsg('실행 명령을 입력하세요.'); return; }
+    if (timeout && (!Number.isFinite(Number(timeout)) || Number(timeout) <= 0)) { setMsg('제한 시간은 0보다 큰 숫자여야 합니다.'); return; }
+    try {
+      const current = await window.manager.read(item.path);
+      const next = updateCodexHook(current.text, remove ? null : {
+        event, matcher: matcher.trim() || undefined, command: command.trim(),
+        ...(timeout ? { timeout: Number(timeout) } : {}), ...(statusMessage.trim() ? { statusMessage: statusMessage.trim() } : {}),
+        async: isAsync, ...(commandWindows.trim() ? { commandWindows: commandWindows.trim() } : {}),
+      }, source);
+      await window.manager.write(item.path, next, current.hash);
+      setMsg(remove ? 'Hook 항목을 제거했습니다. 실행하지 않았습니다.' : 'Hook 설정을 저장했습니다. 실행하지 않았습니다.'); onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="codex-hook-editor">
+    <div className="title">Codex Hook 설정</div><div className="note">등록 여부만 관리합니다. Hook 신뢰 승인과 실제 적용은 Codex에서 별도로 확인하세요.</div>
+    <label className="sub">이벤트</label><select className="input" data-testid="codex-hook-edit-event" value={event} onChange={(e) => setEvent(e.target.value)}>{events.map((name) => <option key={name}>{name}</option>)}</select>
+    <label className="sub">Matcher 조건</label><input className="input" data-testid="codex-hook-edit-matcher" value={matcher} onChange={(e) => setMatcher(e.target.value)} />
+    <label className="sub">실행 명령</label><input className="input" data-testid="codex-hook-edit-command" value={command} onChange={(e) => setCommand(e.target.value)} />
+    <label className="sub">제한 시간 (초)</label><input className="input" data-testid="codex-hook-edit-timeout" value={timeout} onChange={(e) => setTimeoutValue(e.target.value)} />
+    <label className="sub">상태 안내 문구</label><input className="input" value={statusMessage} onChange={(e) => setStatusMessage(e.target.value)} />
+    <label><input type="checkbox" checked={isAsync} onChange={(e) => setIsAsync(e.target.checked)} /> 비동기 실행</label>
+    <label className="sub">Windows 전용 명령 (선택)</label><input className="input" value={commandWindows} onChange={(e) => setCommandWindows(e.target.value)} />
+    <button className="btn" data-testid="btn-update-codex-hook" onClick={() => void save()}>변경 저장</button>
+    <button className="back" data-testid="btn-remove-codex-hook" onClick={() => { if (window.confirm('이 Codex Hook 정의만 제거할까요?')) void save(true); }}>Hook 제거</button>
+    {msg && <div className="note" data-testid="codex-hook-edit-msg">{msg}</div>}
+  </div>;
 }
 
 function ClaudeCommandHookEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
@@ -1286,6 +1518,70 @@ function ClaudeProjectMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: ()
   </div>;
 }
 
+function CodexMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const sourceName = String(p.serverName ?? item.title);
+  const [name, setName] = useState(sourceName);
+  const [transport, setTransport] = useState<'stdio' | 'http'>(p.transport === 'http' ? 'http' : 'stdio');
+  const [command, setCommand] = useState(String(p.endpoint ?? ''));
+  const [args, setArgs] = useState('');
+  const [url, setUrl] = useState(p.transport === 'http' ? String(p.endpoint ?? '') : '');
+  const [enabled, setEnabled] = useState(p.disabled !== true);
+  const [msg, setMsg] = useState('');
+  const [hash, setHash] = useState('');
+  useEffect(() => { window.manager?.read(item.path).then((r) => setHash(r.hash)).catch((e) => setMsg(friendlyError(e))); }, [item.path]);
+  const save = async (remove = false) => {
+    if (!window.manager || !hash) return;
+    try {
+      const current = await window.manager.read(item.path);
+      const parsedArgs = args.trim() ? JSON.parse(args) as unknown : undefined;
+      if (parsedArgs !== undefined && (!Array.isArray(parsedArgs) || parsedArgs.some((part) => typeof part !== 'string'))) throw new Error('Codex MCP arguments must be a JSON string array');
+      const next = updateCodexMcp(current.text, remove ? null : { name: name.trim(), transport, ...(transport === 'stdio' ? { command: command.trim(), ...(parsedArgs ? { args: parsedArgs as string[] } : {}) } : { url: url.trim() }), enabled }, sourceName);
+      await window.manager.write(item.path, next, current.hash);
+      setMsg(remove ? 'Codex MCP 서버 정의를 제거했습니다.' : 'Codex MCP 설정을 저장했습니다. 연결은 실행하지 않았습니다.'); onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="codex-mcp-editor">
+    <div className="title">Codex MCP 설정</div><div className="note">설정 파일만 편집합니다. 연결·인증 상태는 확인하지 않으며 명령을 실행하지 않습니다.</div>
+    <label className="sub">서버 이름</label><input className="input" data-testid="codex-mcp-name" value={name} onChange={(e) => setName(e.target.value)} />
+    <label className="sub">전송 방식</label><select className="input" data-testid="codex-mcp-transport" value={transport} onChange={(e) => setTransport(e.target.value as 'stdio' | 'http')}><option value="stdio">Local · stdio</option><option value="http">Remote · HTTP</option></select>
+    {transport === 'stdio' ? <><label className="sub">실행 파일</label><input className="input" data-testid="codex-mcp-command" value={command} onChange={(e) => setCommand(e.target.value)} /><label className="sub">새 인수 (JSON 문자열 목록, 선택)</label><input className="input" data-testid="codex-mcp-args" value={args} onChange={(e) => setArgs(e.target.value)} placeholder="비우면 기존 인수를 보존합니다" /><div className="note">환경 변수와 인증 필드는 표시·변경하지 않고 유지합니다.</div></> : <><label className="sub">서버 URL</label><input className="input" data-testid="codex-mcp-url" value={url} onChange={(e) => setUrl(e.target.value)} /></>}
+    <label><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> 설정에서 사용 허용</label>
+    <button className="btn" data-testid="btn-update-codex-mcp" onClick={() => void save()}>변경 저장</button><button className="back" data-testid="btn-remove-codex-mcp" onClick={() => { if (window.confirm('이 Codex MCP 설정만 제거할까요?')) void save(true); }}>MCP 정의 제거</button>
+    {msg && <div className="note" data-testid="codex-mcp-msg">{msg}</div>}
+  </div>;
+}
+
+function CodexPluginEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const pluginId = String(p.pluginId ?? item.title);
+  const [enabled, setEnabled] = useState(p.enabled !== false);
+  const [msg, setMsg] = useState('');
+  const save = async () => {
+    if (!window.manager) return;
+    try { const current = await window.manager.read(item.path); const next = updateCodexPluginEnabled(current.text, { pluginId, enabled }); await window.manager.write(item.path, next, current.hash); setMsg('Codex 플러그인 사용 설정을 저장했습니다. 설치·업데이트·Hook 신뢰 처리는 하지 않았습니다.'); onSaved(); }
+    catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="codex-plugin-editor"><div className="title">Codex 플러그인 사용 설정</div><div className="row"><span>플러그인</span><span>{pluginId}</span></div><label><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> 활성화</label><div className="note">이 화면은 config.toml의 활성화 값만 바꿉니다. 설치·제거, 플러그인 캐시, 포함된 Hook 승인에는 영향이 없습니다.</div><button className="btn" data-testid="btn-save-codex-plugin" onClick={() => void save()}>설정 저장</button>{msg && <div className="note">{msg}</div>}</div>;
+}
+
+function OpenCodePluginEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const pluginId = String(p.pluginId ?? item.title);
+  const [enabled, setEnabled] = useState(p.disabled !== true);
+  const [msg, setMsg] = useState('');
+  const mutate = async (action: 'toggle' | 'remove') => {
+    if (!window.manager) return;
+    try {
+      const current = await window.manager.read(item.path);
+      const next = action === 'remove' ? updateOpenCodePlugin(current.text, null, pluginId) : setOpenCodePluginEnabled(current.text, pluginId, enabled);
+      await window.manager.write(item.path, next, current.hash);
+      setMsg(action === 'remove' ? '설정 파일의 플러그인 참조만 제거했습니다. 설치된 패키지는 건드리지 않았습니다.' : '플러그인 사용 설정을 저장했습니다.'); onSaved();
+    } catch (e) { setMsg(friendlyError(e)); }
+  };
+  return <div className="card" data-testid="opencode-plugin-editor"><div className="title">OpenCode 플러그인 설정</div><div className="row"><span>플러그인</span><span>{pluginId}</span></div><label><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> 활성화</label><div className="note">설정된 플러그인 참조만 변경합니다. 패키지 설치·업데이트·플러그인 코드 Hook 실행은 하지 않습니다.</div><button className="btn" data-testid="btn-save-opencode-plugin" onClick={() => void mutate('toggle')}>설정 저장</button><button className="back" data-testid="btn-remove-opencode-plugin" onClick={() => { if (window.confirm('설정 파일의 이 플러그인 참조만 제거할까요?')) void mutate('remove'); }}>설정 참조 제거</button>{msg && <div className="note">{msg}</div>}</div>;
+}
+
 function OpenCodeMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => void }) {
   const p = (item.payload ?? {}) as Record<string, unknown>;
   const sourceName = String(p.serverName ?? item.title);
@@ -1298,12 +1594,12 @@ function OpenCodeMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => v
   const [msg, setMsg] = useState('');
   useEffect(() => {
     window.manager?.read(item.path).then((r) => {
-      const root = JSON.parse(r.text) as { mcp?: { servers?: Record<string, Record<string, unknown>> } };
-      const server = root.mcp?.servers?.[sourceName] ?? {};
+      const value = getOpenCodeSetting(r.text, ['mcp', 'servers', sourceName]);
+      const server = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
       setTransport(server.type === 'remote' ? 'remote' : 'local');
       setCommand(JSON.stringify(Array.isArray(server.command) ? server.command : []));
-      const value = typeof server.url === 'string' ? server.url : '';
-      setPrivateUrl(value); setUrl(maskSecretsInText(value)); setDisabled(server.disabled === true);
+      const savedUrl = typeof server.url === 'string' ? server.url : '';
+      setPrivateUrl(savedUrl); setUrl(maskSecretsInText(savedUrl)); setDisabled(server.disabled === true);
     }).catch((e) => setMsg(friendlyError(e)));
   }, [item.path, sourceName]);
   const save = async (remove = false) => {
@@ -1312,7 +1608,7 @@ function OpenCodeMcpEditor({ item, onSaved }: { item: FuncItem; onSaved: () => v
       const current = await window.manager.read(item.path);
       const parsed = transport === 'local' ? JSON.parse(command) as unknown : [];
       if (!Array.isArray(parsed) || parsed.some((x) => typeof x !== 'string')) throw new Error('MCP command must be a JSON string array');
-      const next = updateOpenCodeMcp(current.text, remove ? null : { name: name.trim(), transport, ...(transport === 'local' ? { command: parsed as string[] } : { url: url === maskSecretsInText(privateUrl) ? privateUrl : url }), disabled }, sourceName);
+      const next = updateOpenCodeMcpJsonc(current.text, remove ? null : { name: name.trim(), type: transport, ...(transport === 'local' ? { command: parsed as string[] } : { url: url === maskSecretsInText(privateUrl) ? privateUrl : url }), disabled }, sourceName);
       await window.manager.write(item.path, next, current.hash);
       setMsg(remove ? 'MCP 서버 항목을 제거했습니다.' : 'MCP 서버 설정을 저장했습니다.'); onSaved();
     } catch (e) { setMsg(friendlyError(e)); }
@@ -1398,7 +1694,7 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
       <>
         <div className="row"><span>제목</span><span>{item.title}</span></div>
         <div className="row"><span>프로젝트</span><span>{String(p.projectLabel ?? '프로젝트 확인 안 됨')}</span></div>
-        <div className="markdown-body" data-testid="memory-content">{extra ? <MarkdownContent text={extra} /> : <span className="note">기억 본문을 읽지 못했습니다.</span>}</div>
+        <div className="markdown-body" data-testid="memory-content">{p.codexMemoryStore === true ? <span className="note">Codex가 관리하는 SQLite 저장소가 있습니다. 공식 GUI 관리 인터페이스가 확인되지 않아 내부 데이터베이스를 열거나 변경하지 않습니다.</span> : extra ? <MarkdownContent text={extra} /> : <span className="note">기억 본문을 읽지 못했습니다.</span>}</div>
       </>
     );
   }
@@ -1414,7 +1710,9 @@ function HookRuleToolBody({ item, extra, raw, goFile, scan }: { item: FuncItem; 
 function SettingEditor({ item, provider }: { item: FuncItem; provider: string }) {
   const p = (item.payload ?? {}) as Record<string, unknown>;
   const key = String(p.key ?? '');
-  const isPlainJson = /\.json$/i.test(item.path);
+  const codexToml = p.codexToml === true;
+  const openCodeJsonc = p.openCodeJsonc === true;
+  const isSupportedFile = codexToml ? /config\.toml$/i.test(item.path) : openCodeJsonc ? /opencode\.jsonc$/i.test(item.path) : /\.json$/i.test(item.path);
   const [val, setVal] = useState<string>(JSON.stringify(p.value ?? null));
   const [msg, setMsg] = useState('');
   const [isErr, setIsErr] = useState(false);
@@ -1424,15 +1722,22 @@ function SettingEditor({ item, provider }: { item: FuncItem; provider: string })
     window.manager.read(item.path).then((r) => {
       setHash(r.hash);
       try {
-        const obj = JSON.parse(r.text) as Record<string, unknown>;
-        setVal(typeof obj[key] === 'object' ? JSON.stringify(obj[key]) : String(obj[key] ?? ''));
+        if (codexToml) setVal(String(readCodexSetting(r.text, key) ?? ''));
+        else if (openCodeJsonc) setVal(String(getOpenCodeSetting(r.text, [key]) ?? ''));
+        else {
+          const obj = JSON.parse(r.text) as Record<string, unknown>;
+          setVal(typeof obj[key] === 'object' ? JSON.stringify(obj[key]) : String(obj[key] ?? ''));
+        }
       } catch { /* keep payload value */ }
     }).catch((e) => { setMsg(friendlyError(e)); setIsErr(true); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.path]);
+  }, [item.path, codexToml, openCodeJsonc, key]);
   const known = ((): { editor: 'select' | 'toggle' | 'text'; options?: string[]; hint?: string } | null => {
     if (key === 'model' && provider === 'claude') return { editor: 'select', options: ['sonnet', 'opus', 'haiku'] };
     if (key === 'model' && provider === 'opencode') return { editor: 'text', hint: 'provider/model 형식 (예: anthropic/claude-sonnet-4-5)' };
+    if (key === 'approval_policy' && provider === 'codex') return { editor: 'select', options: ['untrusted', 'on-request', 'on-failure', 'never'] };
+    if (key === 'sandbox_mode' && provider === 'codex') return { editor: 'select', options: ['read-only', 'workspace-write', 'danger-full-access'] };
+    if (key === 'web_search' && provider === 'codex') return { editor: 'select', options: ['disabled', 'cached', 'live'] };
     if (key === 'theme' && provider === 'claude') return { editor: 'select', options: ['dark', 'light'] };
     if (typeof p.value === 'boolean') return { editor: 'toggle' };
     if (typeof p.value === 'string' || typeof p.value === 'number') return { editor: 'text' };
@@ -1442,8 +1747,13 @@ function SettingEditor({ item, provider }: { item: FuncItem; provider: string })
     if (!window.manager) return;
     try {
       const cur = await window.manager.read(item.path);
-      const { setJsonKey: setKey } = await import('./ui-utils.js');
-      const next = setKey(cur.text, key, parsed);
+      let next: string;
+      if (codexToml) next = setCodexSetting(cur.text, key, parsed as string | number | boolean);
+      else if (openCodeJsonc) next = setOpenCodeSetting(cur.text, [key], parsed as string | number | boolean);
+      else {
+        const { setJsonKey: setKey } = await import('./ui-utils.js');
+        next = setKey(cur.text, key, parsed);
+      }
       const r = await window.manager.write(item.path, next, cur.hash);
       setHash(r.hash);
       setMsg('저장됨 · 백업 보관됨'); setIsErr(false);
@@ -1456,7 +1766,7 @@ function SettingEditor({ item, provider }: { item: FuncItem; provider: string })
       void save(cur);
     } catch (e) { setMsg(friendlyError(e)); setIsErr(true); }
   };
-  if (!known || !isPlainJson) return <div className="note">이 값은 원본 파일에서 편집하세요 (.json 이외 형식은 구조 보존을 위해 직접 편집). 아래 원본 보기 버튼을 사용하세요.</div>;
+  if (!known || !isSupportedFile) return <div className="note">이 값은 지원되는 구조화 항목이 아닙니다. 복합 설정은 원본 편집으로 관리하세요.</div>;
   if (known.editor === 'toggle') {
     const on = val === 'true';
     return (

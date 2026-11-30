@@ -6,6 +6,8 @@ import { join, resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { currentEnvironment } from './environment.js';
 import { parseSkillMd, parseAgentFrontmatter, maskSecretsInText, stripJsonComments } from '../src/ui-utils.js';
+import { listCodexMcp, listCodexPlugins } from './codex-management.js';
+import { getOpenCodeSetting, listOpenCodePlugins } from './opencode-management.js';
 import type { ScannedFile, FileStatus, ProjectScan, MemoryStore, McpServer, PluginInfo, ClaudeScan, ScanOptions } from './scan.js';
 
 export type ProviderScan = ClaudeScan;
@@ -143,6 +145,36 @@ function agentTomlChildren(dir: string, scope: 'user' | 'project'): ScannedFile[
   return out.length ? out : undefined;
 }
 
+function markdownAgentChildren(dir: string, scope: 'user' | 'project'): ScannedFile[] | undefined {
+  const entries = listDir(dir);
+  if (!entries) return undefined;
+  const out: ScannedFile[] = [];
+  for (const name of entries.slice(0, 100).filter((entry) => entry.toLowerCase().endsWith('.md'))) {
+    const path = join(dir, name);
+    const status = statFile(path);
+    if (!status.exists || !status.readable) continue;
+    try {
+      const raw = readFileSync(path, 'utf8');
+      const fm = parseAgentFrontmatter(raw);
+      const description = typeof fm.description === 'string' ? fm.description.slice(0, 240) : '';
+      out.push({ key: name.replace(/\.md$/i, ''), path, scope, kind: 'agents', status,
+        note: description || 'OpenCode 사용자 정의 Agent 파일.',
+        agent: { name: name.replace(/\.md$/i, ''), ...(description ? { description } : {}), ...(fm.model ? { model: String(fm.model).slice(0, 80) } : {}) },
+      });
+    } catch { /* unreadable role files remain omitted */ }
+  }
+  return out.length ? out : undefined;
+}
+
+function codexRuleFiles(dir: string, scope: 'user' | 'project'): ScannedFile[] | undefined {
+  const entries = listDir(dir);
+  if (!entries) return undefined;
+  return entries.filter((name) => name.toLowerCase().endsWith('.rules')).slice(0, 100).map((name) => {
+    const path = join(dir, name);
+    return { key: name, path, scope, kind: 'rules', status: statFile(path), note: 'Codex 실험적 명령 prefix 규칙 (.rules). 실제 적용은 Codex에서 확인해야 합니다.' };
+  });
+}
+
 export function scanCodex(homeDir: string, projectDirs: string[] = [], configHomeDir?: string, options: ScanOptions = {}): ProviderScan {
   const home = resolve(homeDir);
   const cx = resolve(configHomeDir ?? join(home, '.codex'));
@@ -180,6 +212,9 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
   if (agents) files[files.length - 1].children = agentTomlChildren(join(cx, 'agents'), 'user');
   const mem = listDir(join(cx, 'memories'));
   add('codex-memories', join(cx, 'memories'), 'user', 'dir', mem ? { exists: true, size: mem.length, readable: true } : { exists: false }, mem ? 'SQLite 형식 저장소 — 내용 표시는 미지원, 존재만 확인.' : '없으면 빈 상태.');
+  const userRules = codexRuleFiles(join(cx, 'rules'), 'user');
+  add('codex-rules', join(cx, 'rules'), 'user', 'rules', userRules ? { exists: true, size: userRules.length, readable: true } : { exists: false }, 'Codex .rules 명령 정책. 실험적 형식이며 실제 판단 결과는 실행하지 않고 조회합니다.');
+  if (userRules) files[files.length - 1].children = userRules;
 
   const projects = projectDirs.map((input) => {
     const dir = resolve(input);
@@ -199,15 +234,48 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
           break;
         }
       }
+      const codexDir = join(d, '.codex');
+      const configPath = join(codexDir, 'config.toml');
+      pf.push({ key: `codex-project-config:${d}`, path: configPath, scope: 'project', kind: 'settings', status: statFile(configPath), note: '신뢰된 프로젝트에서 적용되는 Codex TOML 설정.' });
+      const projectConfigStatus = pf[pf.length - 1].status;
+      if (projectConfigStatus.exists === true && projectConfigStatus.readable !== false) {
+        try {
+          const outline = tomlOutline(readFileSync(configPath, 'utf8'));
+          pf[pf.length - 1].children = [...outline.sections.map((section) => ({ key: `toml:[${section}]`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 섹션.', section })), ...outline.keys.slice(0, 30).map((key) => ({ key: `toml:${key}`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 최상위 설정.', section: key }))];
+        } catch { /* raw project TOML remains visible */ }
+      }
+      const hooksPath = join(codexDir, 'hooks.json');
+      pf.push({ key: `codex-project-hooks:${d}`, path: hooksPath, scope: 'project', kind: 'settings', status: statFile(hooksPath, true), note: 'Codex 프로젝트 Hook 설정. 신뢰된 프로젝트에서만 로드됩니다.' });
+      const projectSkills = listDir(join(codexDir, 'skills'));
+      pf.push({ key: `codex-project-skills:${d}`, path: join(codexDir, 'skills'), scope: 'project', kind: 'skills', status: projectSkills ? { exists: true, readable: true, size: projectSkills.length } : { exists: false }, note: projectSkills ? `${projectSkills.length}개 항목` : '없으면 빈 상태.' });
+      if (projectSkills) pf[pf.length - 1].children = skillChildren(join(codexDir, 'skills'), 'project');
+      const projectAgents = listDir(join(codexDir, 'agents'));
+      pf.push({ key: `codex-project-agents:${d}`, path: join(codexDir, 'agents'), scope: 'project', kind: 'agents', status: projectAgents ? { exists: true, readable: true, size: projectAgents.length } : { exists: false }, note: projectAgents ? `${projectAgents.length}개 역할 파일` : '없으면 빈 상태.' });
+      if (projectAgents) pf[pf.length - 1].children = agentTomlChildren(join(codexDir, 'agents'), 'project');
+      const projectRules = codexRuleFiles(join(codexDir, 'rules'), 'project');
+      pf.push({ key: `codex-project-rules:${d}`, path: join(codexDir, 'rules'), scope: 'project', kind: 'rules', status: projectRules ? { exists: true, size: projectRules.length, readable: true } : { exists: false }, note: 'Codex 프로젝트 .rules 명령 정책. 실제 적용은 Codex에서 확인해야 합니다.', ...(projectRules ? { children: projectRules } : {}) });
     }
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = options.queryMcp === false ? [] : scanCodexMcp(cx);
+  // Passive discovery must never invoke `codex mcp list`: that command may
+  // probe configured transports. Configured servers are discovered from local
+  // config files below; connection state is deliberately left unknown.
+  let mcp: McpServer[] = [];
+  let plugins: PluginInfo[] = [];
+  if (cfgSt.exists && cfgSt.readable) {
+    const configText = readFileSync(cfgPath, 'utf8');
+    mcp = listCodexMcp(configText).map((server) => ({
+      name: server.name, scope: '사용자 전역', transport: server.transport,
+      endpoint: maskSecretsInText(server.endpoint ?? '(서버 주소 비공개)'),
+      status: 'unknown', source: 'config-file',
+    }));
+    plugins = listCodexPlugins(configText).map((plugin) => ({ name: plugin.pluginId, source: plugin.enabled === false ? 'config-disabled' : plugin.enabled === true ? 'config-enabled' : 'config-default' }));
+  }
   return {
     provider: 'codex', at: new Date().toISOString(), home, configHome: cx, runtime: options.runtime ?? currentEnvironment(home),
     cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('codex', ['--version'])),
-    files, projects, memory: [], mcp, ...(options.queryMcp === false ? { mcpNote: '선택한 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}), plugins: [],
+    files, projects, memory: [], mcp, mcpNote: 'MCP 연결 확인은 실행하지 않았습니다. 설정 파일에서 발견한 항목만 표시합니다.', plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }
@@ -260,6 +328,9 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
   const skills = listDir(join(oc, 'skills'));
   add('opencode-skills', join(oc, 'skills'), 'user', 'skills', skills ? { exists: true, size: skills.length, readable: true } : { exists: false }, skills ? `${skills.length}개 항목` : '없으면 빈 상태.');
   if (skills) files[files.length - 1].children = skillChildren(join(oc, 'skills'), 'user');
+  const agents = listDir(join(oc, 'agents'));
+  add('opencode-agents', join(oc, 'agents'), 'user', 'agents', agents ? { exists: true, size: agents.length, readable: true } : { exists: false }, agents ? `${agents.length}개 Markdown Agent` : '없으면 빈 상태.');
+  if (agents) files[files.length - 1].children = markdownAgentChildren(join(oc, 'agents'), 'user');
 
   const projects = projectDirs.map((input) => {
     const dir = resolve(input);
@@ -276,6 +347,9 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
         pf[pf.length - 1].children = Object.keys(parsed).slice(0, 50).map((k) => ({ key: `jsonc:${k}`, path: cfg, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '설정 섹션 값은 상세에서 확인.', section: k }));
       }
     }
+    const projectAgents = listDir(join(dir, '.opencode', 'agents'));
+    pf.push({ key: 'project-opencode-agents', path: join(dir, '.opencode', 'agents'), scope: 'project', kind: 'agents', status: projectAgents ? { exists: true, size: projectAgents.length, readable: true } : { exists: false }, note: projectAgents ? `${projectAgents.length}개 Markdown Agent` : '없으면 빈 상태.' });
+    if (projectAgents) pf[pf.length - 1].children = markdownAgentChildren(join(dir, '.opencode', 'agents'), 'project');
     const pSkills = listDir(join(dir, '.opencode', 'skills'));
     if (pSkills) {
       pf.push({ key: 'project-skills', path: join(dir, '.opencode', 'skills'), scope: 'project', kind: 'skills', status: { exists: true, size: pSkills.length, readable: true }, note: `${pSkills.length}개 항목` });
@@ -284,16 +358,32 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = options.queryMcp === false ? [] : scanOpencodeMcp(oc);
+  // `opencode mcp list` may initialize configured remote/local transports;
+  // scans stay filesystem-only and never call it.
+  const mcp: McpServer[] = [];
   const plugins: PluginInfo[] = [];
+  if (cfgPath) {
+    try {
+      const raw = readFileSync(cfgPath, 'utf8');
+      const servers = getOpenCodeSetting(raw, ['mcp', 'servers']);
+      if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
+        for (const [name, value] of Object.entries(servers as Record<string, unknown>).slice(0, 100)) {
+          const config = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+          const transport = config.type === 'local' ? 'local' : config.type === 'remote' ? 'remote' : 'unknown';
+          mcp.push({ name, scope: '사용자 전역', transport, endpoint: maskSecretsInText(typeof config.url === 'string' ? config.url : '(명령은 고급 설정에 보관)'), status: 'unknown', source: 'config-file' });
+        }
+      }
+      plugins.push(...listOpenCodePlugins(raw).slice(0, 100).map((plugin) => ({ name: plugin.id, source: plugin.disabled ? 'config-disabled' : 'config-enabled' })));
+    } catch { /* malformed config stays available through the raw editor */ }
+  }
   for (const d of [join(oc, 'plugins')]) {
     const entries = listDir(d);
-    if (entries) for (const e of entries.slice(0, 100)) plugins.push({ name: e, source: 'local' });
+    if (entries) for (const e of entries.slice(0, 100)) if (!plugins.some((p) => p.name === e)) plugins.push({ name: e, source: 'local' });
   }
   return {
     provider: 'opencode', at: new Date().toISOString(), home, configHome: oc, runtime: options.runtime ?? currentEnvironment(home),
     cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('opencode', ['--version'])),
-    files, projects, memory: [], mcp, ...(options.queryMcp === false ? { mcpNote: '선택한 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}), plugins,
+    files, projects, memory: [], mcp, mcpNote: 'MCP 연결 확인은 실행하지 않았습니다. 설정 파일에서 발견한 항목만 표시합니다.', plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }

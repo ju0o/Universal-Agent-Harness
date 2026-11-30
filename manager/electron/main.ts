@@ -2,13 +2,14 @@
 // No model calls or hook execution. Explicit file writes use the scan allowlist,
 // change hash, format validation, and local backup in files.ts.
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { mkdirSync } from 'node:fs';
 import { join, dirname, win32, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, mcpTest, openCodeMcpTest, shotTour, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, mcpTest, memoryTest, openCodeMcpTest, shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -18,9 +19,17 @@ import type { RuntimeEnvironment } from './environment.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+// Automated UI fixtures can isolate Electron's profile registry and other app
+// metadata from the user's real Manager installation.
+if (process.env.UAH_TEST_USERDATA) {
+  mkdirSync(process.env.UAH_TEST_USERDATA, { recursive: true });
+  app.setPath('userData', process.env.UAH_TEST_USERDATA);
+}
+
 // Path allowlist from the latest scan. Reads/writes/creates/restores are
 // refused unless the path was discovered as an editable official file/dir.
-let policy: EditPolicy = { files: new Set(), removable: new Set(), createFiles: new Set(), skillRoots: new Set(), agentRoots: new Set(), ruleRoots: new Set() };
+let policy: EditPolicy = { files: new Set(), removable: new Set(), createFiles: new Set(), skillRoots: new Set(), agentRoots: new Set(), ruleRoots: new Set(), memoryRoots: new Set() };
+let scanVersion = 0;
 function gateEdit(path: string) {
   const c = checkEdit(String(path), policy);
   if (c.ok) return;
@@ -169,6 +178,7 @@ function scanWslWindowsWrapper(provider: 'claude' | 'codex' | 'opencode', target
 }
 
 ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null, targetId?: string | null) => {
+  const requestVersion = ++scanVersion;
   const target = executionTarget(targetId);
   const h = home ?? target.homePath;
   const ps = Array.isArray(projects) ? projects : [];
@@ -187,7 +197,9 @@ ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[
     : wrapper ? scanWslWindowsWrapper(normalizedProvider, target, ps, normalizedProvider === 'claude' ? claudeHome : normalizedProvider === 'codex' ? codexRoot : opencodeHome)
     : normalizedProvider === 'codex' ? scanCodex(h, ps, codexRoot) : normalizedProvider === 'opencode' ? scanOpencode(h, ps, opencodeHome) : scanClaude(h, ps, claudeHome);
   if (runtime) r.runtime = runtime;
-  policy = buildPolicy(r);
+  // Concurrent refreshes must not let an older scan finish last and replace
+  // the current file allowlist with stale paths (or remove just-created paths).
+  if (requestVersion === scanVersion) policy = buildPolicy(r);
   return r;
 });
 ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null, targetId?: string | null) => {
@@ -321,6 +333,12 @@ if (process.argv.includes('--scan-test')) {
   openCodeMcpTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'opencode-mcp-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ opencodeMcpTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--memory-test')) {
+  const i = process.argv.indexOf('--memory-test');
+  memoryTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'memory-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ memoryTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).

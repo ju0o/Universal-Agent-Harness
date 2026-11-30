@@ -1,6 +1,6 @@
 {
   "name": "harness-manager",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Native-first local desktop app to explore and manage official Claude Code, Codex, and OpenCode environments.",
   "type": "module",
@@ -31,10 +31,23 @@
     "appId": "com.ju0o.harness-manager",
     "productName": "Harness Manager",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["dist-electron/**/*", "dist-ui/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "dist-ui/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Harness-Manager-${version}-portable.${ext}"
     }
   }

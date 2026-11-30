@@ -5,6 +5,8 @@ import { app, BrowserWindow } from 'electron';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseOpenCodeConfig } from './opencode-management.js';
+import { slugifyProjectDir } from '../src/ui-utils.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -126,6 +128,68 @@ export interface UiTestReport {
   uitest: string;
   pass: boolean;
   steps: { name: string; ok: boolean; detail?: string }[];
+}
+
+/** Isolated Claude auto-memory GUI CRUD and backup recovery; never touches the user's config. */
+export async function memoryTest(projectDir: string, outDir: string): Promise<UiTestReport> {
+  const configHome = join(outDir, 'isolated-claude-config');
+  const memoryDir = join(configHome, 'projects', slugifyProjectDir(projectDir), 'memory');
+  const topicPath = join(memoryDir, 'preference.md');
+  const originalEnv = process.env.CLAUDE_CONFIG_DIR;
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  mkdirSync(memoryDir, { recursive: true });
+  writeFileSync(join(memoryDir, 'MEMORY.md'), '- [Preference](preference.md)\n', 'utf8');
+  const original = '# Fixture memory\n\nUses a short feedback loop.\n';
+  const edited = '# Fixture memory\n\nUses a short review cycle.\n';
+  writeFileSync(topicPath, original, 'utf8');
+  process.env.CLAUDE_CONFIG_DIR = configHome;
+  let win: BrowserWindow | undefined;
+  try {
+    win = await boot();
+    await click(win, 'ai-claude');
+    await click(win, 'tab-projects');
+    await waitFor(win, 'project-input');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="project-input"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,${JSON.stringify(projectDir)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-add-project');
+    await waitFor(win, `project-${projectDir}`, 20000);
+    await click(win, `project-${projectDir}`);
+    await waitFor(win, 'func-memory', 20000);
+    await click(win, 'func-memory');
+    await waitFor(win, 'funcitem-mem-0', 20000);
+    await click(win, 'funcitem-mem-0');
+    await waitFor(win, 'memory-content');
+    if (!(await text(win, 'memory-content')).includes('short feedback loop')) throw new Error('memory detail did not render the topic body');
+    step('memory-body-read', true, 'isolated topic Markdown rendered in detail');
+    await click(win, 'btn-edit-memory');
+    await waitFor(win, 'memory-edit-area');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="memory-edit-area"]'); const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set; set.call(el,${JSON.stringify(edited)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-save-memory');
+    await waitFor(win, 'memory-manage-msg', 20000);
+    if (readFileSync(topicPath, 'utf8') !== edited) throw new Error('memory edit did not persist exact topic content');
+    step('memory-edit-backup', true, 'topic updated and backup created in isolated config');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-delete-memory');
+    const deleteAt = Date.now();
+    while (Date.now() - deleteAt < 20000 && existsSync(topicPath)) await new Promise((r) => setTimeout(r, 100));
+    if (existsSync(topicPath)) throw new Error('memory delete did not remove the selected topic');
+    step('memory-delete', true, 'selected topic removed; index is retained');
+    const restoreAt = Date.now();
+    while (Date.now() - restoreAt < 20000 && !(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-testid="btn-restore-memory"]').length > 0`))) await new Promise((r) => setTimeout(r, 150));
+    await win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid="btn-restore-memory"]')].at(-1)?.click()`);
+    const restoredAt = Date.now();
+    while (Date.now() - restoredAt < 20000 && (!existsSync(topicPath) || !(await win.webContents.executeJavaScript(`(document.querySelector('[data-testid="memory-manage-msg"]')?.innerText || '').includes('복구됨')`)))) await new Promise((r) => setTimeout(r, 150));
+    if (!existsSync(topicPath) || readFileSync(topicPath, 'utf8') !== edited) throw new Error('memory backup restore did not restore the latest edited topic');
+    await shot(win, outDir, 'memory-restored');
+    step('memory-restore', true, 'latest backup restored with exact edited content');
+  } catch (error) {
+    step('error', false, String(error).slice(0, 300));
+    if (win && !win.isDestroyed()) await shot(win, outDir, 'memory-error').catch(() => {});
+  } finally {
+    if (win && !win.isDestroyed()) win.close();
+    if (originalEnv === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = originalEnv;
+  }
+  return { uitest: 'claude-memory', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
 
 /** Focused isolated GUI test for Claude command Hook CRUD. */
@@ -265,11 +329,15 @@ export async function codexAgentTest(expectedHome: string, outDir: string): Prom
   const win = await boot();
   const agentPath = join(expectedHome, 'agents', 'manager-fixture.toml');
   try {
+    mkdirSync(expectedHome, { recursive: true });
+    if (!existsSync(join(expectedHome, 'config.toml'))) writeFileSync(join(expectedHome, 'config.toml'), 'model = "gpt-5.1"\n');
+    if (!existsSync(join(expectedHome, 'hooks.json'))) writeFileSync(join(expectedHome, 'hooks.json'), '{}\n');
     await waitFor(win, 'ai-codex');
     await click(win, 'ai-codex');
     await waitFor(win, 'codex-profile-path', 45000);
-    // Inject a test-only profile option so the actual profile selection and scan
-    // flow targets this isolated CODEX_HOME without registering persistent data.
+    // Register the isolated CODEX_HOME only in the temp Electron userData used
+    // by this test process; the user's app registry is never touched.
+    await win.webContents.executeJavaScript(`(async()=>{ const target=(await window.manager.targets()).find(t=>t.kind==='windows'); if(!target) throw new Error('test-windows-target-missing'); await window.manager.registerCodexProfile('Isolated fixture',target.id,${JSON.stringify(expectedHome)}); return true; })()`);
     await win.webContents.executeJavaScript(`(() => { const s=document.querySelector('[data-testid="codex-profile-select"]'); const o=document.createElement('option'); o.value=${JSON.stringify(expectedHome)}; o.textContent='Isolated fixture'; s.appendChild(o); s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
     const selectUntil = Date.now() + 45000;
     while (Date.now() < selectUntil && (await text(win, 'codex-profile-path')).toLowerCase() !== expectedHome.toLowerCase()) await new Promise((r) => setTimeout(r, 200));
@@ -296,6 +364,76 @@ export async function codexAgentTest(expectedHome: string, outDir: string): Prom
     if (!saved.includes('name = "manager_fixture"') || !saved.includes('developer_instructions = "Do not execute; fixture only.\\nSecond line."')) throw new Error('Codex agent TOML is missing required escaped fields');
     step('codex-agent-created', true, 'official agents/<id>.toml fields written to isolated CODEX_HOME; no agent was run');
     await shot(win, outDir, 'codex-agent-created');
+
+    await click(win, 'btn-back');
+    await click(win, 'func-tools');
+    await waitFor(win, 'btn-create-codex-mcp', 20000);
+    await click(win, 'btn-create-codex-mcp');
+    await waitFor(win, 'codex-mcp-form');
+    const setField = async (id: string, value: string, tag = 'input') => {
+      const proto = tag === 'select' ? 'HTMLSelectElement' : tag === 'textarea' ? 'HTMLTextAreaElement' : 'HTMLInputElement';
+      const ev = tag === 'select' ? 'change' : 'input';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${id}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('${ev}',{bubbles:true})); })()`);
+    };
+    await setField('mcp-name', 'fixture-mcp');
+    await setField('mcp-command', 'node');
+    await setField('mcp-args', '["never-run.js"]');
+    await click(win, 'btn-save-codex-mcp');
+    const configPath = join(expectedHome, 'config.toml');
+    if (!readFileSync(configPath, 'utf8').includes('[mcp_servers."fixture-mcp"]')) throw new Error('Codex MCP GUI did not create the server table');
+    step('codex-mcp-created', true, 'config.toml was edited; configured command never ran');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'codex-mcp-editor');
+    await setField('codex-mcp-command', 'node-updated');
+    await click(win, 'btn-update-codex-mcp');
+    if (!readFileSync(configPath, 'utf8').includes('command = "node-updated"')) throw new Error('Codex MCP GUI edit did not persist');
+    step('codex-mcp-edited', true);
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'btn-remove-codex-mcp');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-codex-mcp');
+    await waitFor(win, 'btn-create-codex-mcp', 20000);
+    if (readFileSync(configPath, 'utf8').includes('fixture-mcp')) throw new Error('Codex MCP GUI removal left the selected table');
+    step('codex-mcp-removed', true);
+
+    await click(win, 'btn-back');
+    await click(win, 'func-hooks');
+    await waitFor(win, 'btn-create-hook', 20000);
+    await click(win, 'btn-create-hook');
+    await waitFor(win, 'hook-form');
+    await setField('hook-command', 'echo never-run');
+    await click(win, 'btn-save-hook');
+    const hooksPath = join(expectedHome, 'hooks.json');
+    if (!readFileSync(hooksPath, 'utf8').includes('echo never-run')) throw new Error('Codex Hook GUI did not persist');
+    step('codex-hook-created', true, 'hooks.json changed; command did not run');
+    await waitFor(win, 'funcitem-hk-0', 20000);
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'codex-hook-editor');
+    await setField('codex-hook-edit-command', 'echo edited-never-run');
+    await click(win, 'btn-update-codex-hook');
+    if (!readFileSync(hooksPath, 'utf8').includes('echo edited-never-run')) throw new Error('Codex Hook edit did not persist');
+    step('codex-hook-edited', true);
+    await waitFor(win, 'funcitem-hk-0', 20000);
+    await click(win, 'funcitem-hk-0');
+    await waitFor(win, 'btn-remove-codex-hook');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-codex-hook');
+    await waitFor(win, 'btn-create-hook', 20000);
+    if (readFileSync(hooksPath, 'utf8').includes('echo edited-never-run')) throw new Error('Codex Hook removal left the selected command');
+    step('codex-hook-removed', true);
+
+    await click(win, 'btn-back');
+    await click(win, 'func-settings');
+    await waitFor(win, 'funcitem-st-toml-0', 20000);
+    await click(win, 'funcitem-st-toml-0');
+    await waitFor(win, 'btn-setting-save');
+    await setField('setting-input', 'gpt-5.2');
+    await click(win, 'btn-setting-save');
+    if (!readFileSync(configPath, 'utf8').includes('model = "gpt-5.2"')) throw new Error('Codex structured Settings did not persist');
+    step('codex-setting-edited', true, 'Codex model scalar saved with manager backup; raw file remains available');
+    await shot(win, outDir, 'codex-settings-edited');
   } catch (e) {
     step('error', false, String(e).slice(0, 300));
     await shot(win, outDir, 'codex-agent-error').catch(() => {});
@@ -308,10 +446,14 @@ export async function openCodeMcpTest(projectDir: string, outDir: string): Promi
   const steps: UiTestReport['steps'] = [];
   const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
   const win = await boot();
-  const configPath = join(projectDir, 'opencode.json');
+  const configPath = join(projectDir, 'opencode.jsonc');
   try {
     mkdirSync(projectDir, { recursive: true });
-    writeFileSync(configPath, JSON.stringify({ '$schema': 'https://opencode.ai/config.json', title: 'isolated-test' }, null, 2) + '\n');
+    writeFileSync(configPath, `{
+  // Preserve this user comment through structured edits.
+  "$schema": "https://opencode.ai/config.json",
+  "title": "isolated-test",
+}\n`);
     await waitFor(win, 'ai-opencode');
     await click(win, 'ai-opencode');
     await click(win, 'tab-projects');
@@ -335,7 +477,7 @@ export async function openCodeMcpTest(projectDir: string, outDir: string): Promi
     await click(win, 'btn-save-opencode-mcp');
     const createdAt = Date.now();
     while (Date.now() - createdAt < 20000 && !readFileSync(configPath, 'utf8').includes('fixture-server')) await new Promise((r) => setTimeout(r, 100));
-    let config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    let config = parseOpenCodeConfig(readFileSync(configPath, 'utf8')) as Record<string, any>;
     if (config.title !== 'isolated-test' || config.mcp?.servers?.['fixture-server']?.type !== 'local' || config.mcp.servers['fixture-server'].command[1] !== 'never-run') throw new Error('OpenCode MCP create did not preserve config or write the server');
     step('opencode-mcp-created', true, 'project opencode.json updated; server command was not executed');
     await waitFor(win, 'funcitem-to-0', 20000);
@@ -345,7 +487,7 @@ export async function openCodeMcpTest(projectDir: string, outDir: string): Promi
     await click(win, 'btn-update-opencode-mcp');
     const updatedAt = Date.now();
     while (Date.now() - updatedAt < 20000 && !readFileSync(configPath, 'utf8').includes('fixture-server-updated')) await new Promise((r) => setTimeout(r, 100));
-    config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    config = parseOpenCodeConfig(readFileSync(configPath, 'utf8')) as Record<string, any>;
     if (config.mcp?.servers?.['fixture-server'] || config.mcp.servers['fixture-server-updated']?.command?.[1] !== 'never-run') throw new Error('OpenCode MCP edit did not persist the updated server');
     step('opencode-mcp-updated', true, 'server renamed through detail editor; unrelated title preserved');
     await waitFor(win, 'funcitem-to-0', 20000);
@@ -354,10 +496,84 @@ export async function openCodeMcpTest(projectDir: string, outDir: string): Promi
     await win.webContents.executeJavaScript('window.confirm=()=>true; true');
     await click(win, 'btn-remove-opencode-mcp');
     const removedAt = Date.now();
-    while (Date.now() - removedAt < 20000 && JSON.parse(readFileSync(configPath, 'utf8')).mcp) await new Promise((r) => setTimeout(r, 100));
-    config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
+    while (Date.now() - removedAt < 20000 && parseOpenCodeConfig(readFileSync(configPath, 'utf8')).mcp) await new Promise((r) => setTimeout(r, 100));
+    config = parseOpenCodeConfig(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
     if (config.mcp !== undefined || config.title !== 'isolated-test') throw new Error('OpenCode MCP remove changed unrelated config or left MCP entries');
     step('opencode-mcp-removed', true, 'only the selected server config was removed; no server was run');
+
+    await click(win, 'btn-back');
+    await click(win, 'func-tools');
+    await waitFor(win, 'btn-create-opencode-plugin', 20000);
+    await click(win, 'btn-create-opencode-plugin');
+    await shot(win, outDir, 'opencode-plugin-form-check');
+    const pluginUi = await win.webContents.executeJavaScript(`({ form: !!document.querySelector('[data-testid="opencode-plugin-form"]'), list: !!document.querySelector('[data-testid="btn-create-opencode-plugin"]'), listText: document.body.innerText.slice(-700) })`);
+    if (!pluginUi.form) throw new Error(`OpenCode plugin form did not open: ${JSON.stringify(pluginUi)}`);
+    await waitFor(win, 'opencode-plugin-form');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="op-plugin-id"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,'fixture-plugin'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-save-opencode-plugin');
+    config = parseOpenCodeConfig(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    if (!(config.plugins as string[]).includes('fixture-plugin') || !readFileSync(configPath, 'utf8').includes('// Preserve this user comment')) throw new Error('OpenCode plugin reference create did not preserve JSONC');
+    step('opencode-plugin-created', true, 'JSONC reference saved; plugin code was not installed or run');
+    await waitFor(win, 'funcitem-to-0', 20000);
+    await click(win, 'funcitem-to-0');
+    await waitFor(win, 'opencode-plugin-editor');
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-remove-opencode-plugin');
+    await waitFor(win, 'btn-create-opencode-plugin', 20000);
+    config = parseOpenCodeConfig(readFileSync(configPath, 'utf8')) as Record<string, any>;
+    if ((config.plugins as string[] | undefined)?.includes('fixture-plugin')) throw new Error('OpenCode plugin reference removal failed');
+    step('opencode-plugin-removed', true);
+
+    await click(win, 'btn-back');
+    await click(win, 'func-roles');
+    await waitFor(win, 'btn-create-role', 20000);
+    await click(win, 'btn-create-role');
+    await waitFor(win, 'agent-instructions');
+    const setRole = async (id: string, value: string, tag = 'input') => {
+      const proto = tag === 'textarea' ? 'HTMLTextAreaElement' : 'HTMLInputElement';
+      await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="${id}"]'); const set=Object.getOwnPropertyDescriptor(${proto}.prototype,'value').set; set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    };
+    await setRole('create-item-name', 'fixture-role');
+    await setRole('agent-description', 'Fixture role description');
+    await setRole('agent-instructions', 'Do not execute; fixture role.', 'textarea');
+    await click(win, 'btn-create-save');
+    const rolePath = join(projectDir, '.opencode', 'agents', 'fixture-role.md');
+    if (!existsSync(rolePath) || !readFileSync(rolePath, 'utf8').includes('description: "Fixture role description"')) throw new Error('OpenCode role was not created in the official Markdown format');
+    if (readFileSync(rolePath, 'utf8').includes('name: fixture-role')) throw new Error('OpenCode role writer included a non-schema frontmatter name field');
+    step('opencode-role-created', true, 'official Markdown Agent path and schema fields were used');
+    await waitFor(win, 'funcitem-ro-0', 20000);
+    const roleRowText = await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid^="funcitem-ro-"]')].find(el=>el.innerText.includes('fixture-role'))||{}).innerText||''`);
+    if (!roleRowText.includes('fixture-role')) throw new Error(`Created OpenCode role was not in the role list: ${roleRowText}`);
+    // Refresh the authoritative path allowlist before opening the new role file.
+    const freshRoleRead = await win.webContents.executeJavaScript(`(async()=>{const target=(await window.manager.targets()).find(t=>t.kind==='windows'); if(!target) throw new Error('test-windows-target-missing'); const fresh=await window.manager.scan(undefined,[${JSON.stringify(projectDir)}],'opencode',undefined,target.id); const discovered=fresh.projects[0]?.files.flatMap(f=>[f,...(f.children??[])]).find(f=>f.path===${JSON.stringify(rolePath)}); if(!discovered) throw new Error('new-role-not-in-fresh-scan'); return await window.manager.read(${JSON.stringify(rolePath)});})()`);
+    if (!freshRoleRead.text.includes('Fixture role description')) throw new Error('newly-created role could not be reread through the manager bridge');
+    await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid^="funcitem-ro-"]')].find(el=>el.innerText.includes('fixture-role'))||{}).click()`);
+    await waitFor(win, 'item-detail', 20000);
+    await click(win, 'btn-open-parent');
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="detail-pane"] .advanced summary')?.click()`);
+    const roleDetail = await win.webContents.executeJavaScript(`({body:document.querySelector('[data-testid="detail-pane"]')?.innerText||'',path:document.querySelector('[data-testid="detail-pane"] .advanced .path')?.innerText||''})`);
+    if (!roleDetail.path.includes(rolePath)) throw new Error(`OpenCode role opened an unexpected file: ${JSON.stringify(roleDetail).slice(0, 900)}`);
+    await waitFor(win, 'btn-edit', 20000);
+    await click(win, 'btn-edit');
+    await waitFor(win, 'edit-area');
+    await win.webContents.executeJavaScript(`(() => { const el=document.querySelector('[data-testid="edit-area"]'); const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set; set.call(el,el.value.replace('Do not execute; fixture role.','Edited fixture role safely.')); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await click(win, 'btn-preview');
+    await waitFor(win, 'diff-preview');
+    await click(win, 'btn-save');
+    await waitFor(win, 'detail-msg', 20000);
+    if (!readFileSync(rolePath, 'utf8').includes('Edited fixture role safely.')) throw new Error('OpenCode role edit did not persist');
+    step('opencode-role-edited', true);
+    await win.webContents.executeJavaScript('window.confirm=()=>true; true');
+    await click(win, 'btn-delete-managed');
+    await waitFor(win, 'detail-msg', 20000);
+    if (existsSync(rolePath)) throw new Error('OpenCode role removal did not delete the selected file');
+    step('opencode-role-removed', true, 'same-directory backup created before removal');
+    await win.webContents.executeJavaScript(`([...document.querySelectorAll('[data-testid="btn-restore"]')].at(-1)||{}).click()`);
+    const restoreAt = Date.now();
+    while (Date.now() - restoreAt < 20000 && !(await text(win, 'detail-msg').catch(() => '')).includes('복구됨')) await new Promise((r) => setTimeout(r, 150));
+    if (!existsSync(rolePath) || !readFileSync(rolePath, 'utf8').includes('Edited fixture role safely.')) throw new Error('OpenCode role backup restore failed');
+    step('opencode-role-restored', true);
+    await shot(win, outDir, 'opencode-role-restored');
     await shot(win, outDir, 'opencode-mcp-crud-complete');
   } catch (e) {
     step('error', false, String(e).slice(0, 300));

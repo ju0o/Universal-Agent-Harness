@@ -46,7 +46,7 @@ export function createManaged(path: string, text: string): { hash: string; backu
   if (!gate.ok) throw new Error(gate.reason);
   const base = basename(path);
   // Policy checks exact missing official files or provider-shaped skill/role/rule paths.
-  if (!EDITABLE_JSON.has(base) && !/\.(md|toml|jsonc|json)$/i.test(base)) throw new Error('create-scope-denied');
+  if (!EDITABLE_JSON.has(base) && !/\.(md|toml|rules|jsonc|json)$/i.test(base)) throw new Error('create-scope-denied');
   if (existsSync(path)) throw new Error('already-exists');
   validateForSave(path, text);
   mkdirSync(dirname(path), { recursive: true });
@@ -84,7 +84,7 @@ export function writeManaged(path: string, text: string, expectedHash: string): 
 export function deleteManaged(path: string, expectedHash: string): { backup: string } {
   const gate = editAllowed(path);
   if (!gate.ok) throw new Error(gate.reason);
-  if (!/\.(md|toml)$/i.test(basename(path))) throw new Error('delete-format-denied');
+  if (!/\.(md|toml|rules)$/i.test(basename(path))) throw new Error('delete-format-denied');
   const current = readManaged(path);
   if (current.hash !== expectedHash) throw new Error('simultaneous-change');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

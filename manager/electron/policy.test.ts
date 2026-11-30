@@ -43,6 +43,20 @@ describe('buildPolicy', () => {
     assert.equal(checkDelete('C:\\U\\.claude\\settings.json', p).ok, false);
     assert.equal(checkDelete('C:\\U\\.claude\\missing.md', p).ok, false);
   });
+  it('allows restoring individual memory topics but protects the provider index from deletion', () => {
+    const p = buildPolicy({
+      files: [
+        { kind: 'memory', path: 'C:\\U\\.claude\\projects\\project\\memory\\MEMORY.md', scope: 'user', status: { exists: true } },
+        { kind: 'memory', path: 'C:\\U\\.claude\\projects\\project\\memory\\topic.md', scope: 'user', status: { exists: true } },
+      ],
+      projects: [],
+    });
+    assert.equal(checkDelete('C:\\U\\.claude\\projects\\project\\memory\\topic.md', p).ok, true);
+    assert.equal(checkDelete('C:\\U\\.claude\\projects\\project\\memory\\MEMORY.md', p).ok, false);
+    assert.equal(checkCreate('C:\\U\\.claude\\projects\\project\\memory\\topic.md', p).ok, true);
+    assert.equal(checkCreate('C:\\U\\.claude\\projects\\project\\memory\\MEMORY.md', p).ok, false);
+    assert.equal(checkCreate('C:\\U\\.claude\\projects\\other\\memory\\topic.md', p).ok, false);
+  });
   it('includes discovered children paths', () => {
     const withKids = {
       files: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills', scope: 'user', status: { exists: false }, children: [{ kind: 'skills', path: 'C:\\U\\.claude\\skills\\a\\SKILL.md', scope: 'user', status: { exists: true } }] }],

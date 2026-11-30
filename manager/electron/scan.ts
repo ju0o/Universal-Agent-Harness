@@ -70,7 +70,7 @@ export interface McpServer {
   transport: string;
   endpoint: string;
   status: 'connected' | 'auth-needed' | 'pending' | 'failed' | 'unknown';
-  source: 'cli' | 'project-file';
+  source: 'cli' | 'project-file' | 'config-file';
 }
 
 export interface PluginInfo {
@@ -554,7 +554,10 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     memoryFiles.push(idx);
   }
   files.push(...memoryFiles);
-  const mcp = options.queryMcp === false ? [] : scanMcpServers(claudeDir);
+  // Do not run `claude mcp list` during passive discovery: it can contact
+  // configured transports. The CLI can be queried explicitly in a future
+  // user action; ordinary scans only inspect local config files.
+  const mcp: McpServer[] = [];
   const seenMcp = new Set(mcp.map((s) => `${s.scope}/${s.name}`));
   for (const p of projects) {
     if (!p.exists) continue;
@@ -586,7 +589,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     projects,
     memory,
     mcp,
-    ...(options.queryMcp === false ? { mcpNote: '선택한 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}),
+    mcpNote: 'MCP 연결 확인은 실행하지 않았습니다. 설정 파일에서 발견한 항목만 표시합니다.',
     plugins,
     applied: 'unknown',
     appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
