@@ -4,7 +4,7 @@
 // https://code.claude.com/docs/en/settings, .../claude-directory, .../memory
 // are the doc references — where docs are unclear, status stays "unknown".
 import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, win32 } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { currentEnvironment } from './environment.js';
 import type { RuntimeEnvironment } from './environment.js';
@@ -110,8 +110,12 @@ function probeCli(): ClaudeScan['cli'] {
   try {
     const cmd = process.platform === 'win32' ? 'where.exe' : 'which';
     const found = spawnSync(cmd, ['claude'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-    const first = (found.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0] ?? null;
-    if (found.status !== 0 || !first) return { found: false, path: null, version: null };
+    const discovered = (found.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0] ?? null;
+    // GUI-launched Windows processes can inherit a stale PATH even while the
+    // user's installed Claude executable remains at its documented user path.
+    const fallback = process.platform === 'win32' ? win32.join(currentEnvironment().home, '.local', 'bin', 'claude.exe') : null;
+    const first = discovered ?? (fallback && existsSync(fallback) ? fallback : null);
+    if (!first) return { found: false, path: null, version: null, error: found.error ? String(found.error).slice(0, 160) : undefined };
     const ver = spawnSync(first, ['--version'], { encoding: 'utf8', timeout: 15000, windowsHide: true });
     const version = ver.status === 0 ? (ver.stdout ?? '').trim().slice(0, 80) : null;
     return { found: true, path: first, version, ...(ver.status === 0 ? {} : { error: 'version probe failed' }) };

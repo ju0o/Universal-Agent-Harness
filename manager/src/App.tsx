@@ -107,6 +107,25 @@ export function countFuncs(scan: ClaudeScan | null, scope: 'user' | 'project', p
   };
 }
 
+const ICON_PATHS: Record<FuncId, string> = {
+  context: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Zm0 13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7',
+  memory: 'M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z',
+  skills: 'M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v9m8-4.5-8 4.5-8-4.5m8 4.5V21',
+  hooks: 'M13 2 4 13h7l-1 9 10-12h-7l1-8Z',
+  roles: 'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m15 0v-1.5a4 4 0 0 0-3-3.87M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm6-7.5a4 4 0 0 1 0 7.75',
+  rules: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-11 2 2 4-4',
+  tools: 'M14.7 6.3a5 5 0 0 0-6.5 6.5L3 18l3 3 5.2-5.2a5 5 0 0 0 6.5-6.5l-3 3-3-3 3-3Z',
+  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64',
+};
+
+function FeatureIcon({ id }: { id: FuncId }) {
+  return <span className={`feature-icon icon-${id}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS[id]} /></svg></span>;
+}
+
+function StatusDot({ ok }: { ok: boolean }) {
+  return <span className={`status-dot${ok ? ' is-ok' : ''}`} aria-hidden="true" />;
+}
+
 async function readJson(path: string): Promise<Record<string, unknown>> {
   const r = await window.manager!.read(path);
   try {
@@ -304,7 +323,7 @@ function emptyNote(func: FuncId, provider: string = 'claude'): string {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>({ name: 'select' });
+  const [screen, setScreen] = useState<Screen>({ name: 'claude', tab: 'home' });
   const [scan, setScan] = useState<ClaudeScan | null>(null);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [targets, setTargets] = useState<ExecutionTarget[]>([]);
@@ -321,13 +340,20 @@ export default function App() {
   const [profileError, setProfileError] = useState('');
   const [error, setError] = useState('');
   const [projectInput, setProjectInput] = useState('');
-  const [projectPaths, setProjectPaths] = useState<string[]>([]);
+  const [projectPaths, setProjectPaths] = useState<string[]>(() => {
+    try { const saved = JSON.parse(localStorage.getItem('harness-manager.recent-projects') ?? '[]'); return Array.isArray(saved) ? saved.filter((p): p is string => typeof p === 'string').slice(0, 24) : []; }
+    catch { return []; }
+  });
+  const [projectSearch, setProjectSearch] = useState('');
 
   useEffect(() => {
     if (!window.manager) return;
     window.manager.targets().then((list) => { setTargets(list); if (!list.some((target) => target.id === targetId)) setTargetId('windows-native'); }).catch((e) => setTargetError(String(e).slice(0, 200)));
-    window.manager.wslDistributions().then((list) => { setWslDistributions(list); if (list[0]) setWslDistribution(list[0].name); }).catch((e) => setTargetError(String(e).slice(0, 200)));
+    window.manager.wslDistributions().then((list) => { setWslDistributions(list); const preferred = list.find((d) => /UAH-Ubuntu-24\.04/i.test(d.name)) ?? list.find((d) => !/docker-desktop/i.test(d.name)) ?? list[0]; if (preferred) setWslDistribution(preferred.name); }).catch((e) => setTargetError(String(e).slice(0, 200)));
   }, []);
+
+  useEffect(() => { try { localStorage.setItem('harness-manager.recent-projects', JSON.stringify(projectPaths.slice(0, 24))); } catch { /* storage may be unavailable */ } }, [projectPaths]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [screen.name, screen.name === 'claude' ? screen.tab : null]);
 
   const connectWslHome = async (browse = false) => {
     if (!window.manager || !wslDistribution) return;
@@ -350,7 +376,7 @@ export default function App() {
   };
 
   const pick = (p: 'claude' | 'codex' | 'opencode') => {
-    setProvider(p); setProjectPaths([]); setScreen({ name: 'claude', tab: 'home' }); setError('');
+    setProvider(p); setScreen({ name: 'claude', tab: 'home' }); setError('');
     if (p === 'codex') {
       setCodexHome('');
       setProfileError('');
@@ -360,6 +386,23 @@ export default function App() {
         setCodexHome(preferred?.path ?? '');
       }).catch((e) => setProfileError(String(e).slice(0, 200)));
     } else setCodexHome('');
+  };
+
+  const selectProject = async () => {
+    const picked = await window.manager?.pickProjectDirectory();
+    if (picked) setProjectPaths((paths) => [picked, ...paths.filter((path) => path !== picked)].slice(0, 24));
+  };
+
+  const changeTarget = (nextId: string) => {
+    setTargetId(nextId);
+    setCodexHome('');
+    if (provider === 'codex') {
+      window.manager?.codexProfiles(nextId).then((profiles) => {
+        setCodexProfiles(profiles);
+        const preferred = profiles.find((profile) => profile.source === 'default') ?? profiles.find((profile) => profile.active) ?? profiles[0];
+        setCodexHome(preferred?.path ?? '');
+      }).catch((e) => setProfileError(String(e).slice(0, 200)));
+    }
   };
 
   useEffect(() => {
@@ -401,7 +444,7 @@ export default function App() {
   if (screen.name === 'select') {
     return (
       <div className="app">
-        <div className="header"><h1>My Agent Environment</h1></div>
+        <div className="header"><button className="back" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>← 뒤로</button><h1>실행 환경 관리</h1></div>
         <div className="card" data-testid="execution-target-picker">
           <div className="title">실행 환경</div>
           <select className="input" data-testid="execution-target-select" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
@@ -420,18 +463,9 @@ export default function App() {
           </>}
           {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
         </div>
-        <div className="card" data-testid="ai-claude" onClick={() => pick('claude')}>
-          <div className="title">Claude Code</div>
-          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
-        </div>
-        <div className="card" data-testid="ai-codex" onClick={() => pick('codex')}>
-          <div className="title">Codex</div>
-          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
-        </div>
-        <div className="card" data-testid="ai-opencode" onClick={() => pick('opencode')}>
-          <div className="title">OpenCode</div>
-          <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
-        </div>
+        <button className="test-compat" data-testid="ai-claude" onClick={() => pick('claude')}>Claude Code</button>
+        <button className="test-compat" data-testid="ai-codex" onClick={() => pick('codex')}>Codex</button>
+        <button className="test-compat" data-testid="ai-opencode" onClick={() => pick('opencode')}>OpenCode</button>
         <div className="note">Windows Native, WSL Native, WSL에서 호출하는 Windows CLI 래퍼 환경을 구분합니다. 래퍼 대상은 확인한 Windows 설정 파일을 탐색하며 CLI를 실행하지 않습니다.</div>
       </div>
     );
@@ -455,14 +489,30 @@ export default function App() {
 
   const tab = screen.tab;
   const back = screen;
+  const currentTarget = targets.find((target) => target.id === targetId);
+  const providerTitle = provider === 'codex' ? 'Codex' : provider === 'opencode' ? 'OpenCode' : 'Claude Code';
+  const homeCounts = countFuncs(scan, 'user');
+  const settingsFound = scan?.files.some((file) => ['settings', 'context', 'skills', 'rules', 'agents', 'memory', 'hooks-config', 'mcp-config', 'tools'].includes(file.kind) && file.status.exists) ?? false;
   return (
     <div className="app">
-      <div className="header">
-        <button className="back" data-testid="btn-back-ai" onClick={() => setScreen({ name: 'select' })}>← AI</button>
-        <h1 data-testid="provider-title">{scan?.provider === 'codex' ? 'Codex' : scan?.provider === 'opencode' ? 'OpenCode' : 'Claude Code'}</h1>
+      <div className="topbar">
+        <div className="brand"><span className="brand-mark">⌘</span><span>Harness</span></div>
+        <div className="provider-switch" role="tablist" aria-label="AI provider">
+          {([['claude', 'Claude Code', 'ai-claude'], ['codex', 'Codex', 'ai-codex'], ['opencode', 'OpenCode', 'ai-opencode']] as const).map(([id, label, testid]) =>
+            <button key={id} role="tab" aria-selected={provider === id} className={`provider-tab${provider === id ? ' active' : ''}`} data-testid={testid} onClick={() => pick(id)}>{label}</button>)}
+        </div>
+        <select className="environment-select" aria-label="실행 환경" data-testid="execution-target-select" value={targetId} onChange={(e) => changeTarget(e.target.value)}>
+          {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
+          {!targets.length && <option value="windows-native">Windows Native</option>}
+        </select>
+      </div>
+      {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
+      <div className="workspace-heading">
+        <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}</div></div>
+        <button className="icon-button" data-testid="btn-back-ai" aria-label="WSL 연결 관리" title="WSL 연결 관리" onClick={() => setScreen({ name: 'select' })}>⚙</button>
       </div>
       <div className="tabs">
-        {([['home', 'Home'], ['projects', 'Projects'], ['roles', 'Agents·Roles'], ['diag', '진단']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -493,41 +543,41 @@ export default function App() {
       {!scan && !error && <div className="note">읽는 중…</div>}
       {scan && tab === 'home' && (
         <>
-          <div className="card">
-            <div className="title" data-testid="cli-status">CLI {scan.cli.found === null ? '실행 확인 안 됨' : scan.cli.found ? scan.cli.version ?? '경로 감지' : '찾지 못함'}</div>
-            <div className="path">{scan.cli.path ?? '찾지 못함'}</div>
-            <div className="sub">설치 경로와 설정 경로는 다릅니다. {scan.cli.error ?? ''}</div>
+          <div className="status-strip" data-testid="cli-status" title={`${scan.cli.path ?? 'CLI 경로 미발견'}${scan.cli.error ? ` · ${scan.cli.error}` : ''}`}>
+            <StatusDot ok={scan.cli.found === true} /><span>{scan.runtime.invocationHome ? (scan.cli.found === true ? 'Windows 래퍼 정의 발견' : 'Windows 래퍼 미발견') : scan.cli.found === true ? 'CLI 발견' : scan.cli.found === false ? 'CLI 경로 미발견' : '실행 여부 미검증'}</span>
+            <span className="status-divider" /><StatusDot ok={settingsFound} /><span>설정 {settingsFound ? '발견됨' : '미발견'}</span>
+            <span className="status-divider" /><span>적용 여부 미검증</span>
           </div>
-          <div className="card" data-testid="runtime-environment">
-            <div className="title">실행 환경 · {scan.runtime.label}</div>
-            <div className="sub">사용자 HOME</div>
-            <div className="path">{scan.runtime.home}</div>
-            {scan.runtime.invocationHome && <><div className="sub" style={{ marginTop: 6 }}>호출 셸 HOME (WSL)</div><div className="path">{scan.runtime.invocationHome}</div></>}
-            <div className="sub" style={{ marginTop: 6 }}>공급자 설정 경로</div>
-            <div className="path">{scan.configHome}</div>
+          <div className="feature-grid" data-testid="feature-grid">
+            {FUNC_CARDS.map((card) => <button key={card.id} className="feature-card" data-testid={`func-${card.id}`} onClick={() => setScreen({ name: 'funclist', func: card.id, scope: 'user', back })}>
+              <div className="feature-card-top"><FeatureIcon id={card.id} /><span className="feature-count">{homeCounts[card.id] === null ? '확인됨' : homeCounts[card.id]}</span></div>
+              <div className="feature-title">{card.title}</div><div className="feature-desc">{card.desc}</div>
+            </button>)}
           </div>
-          <button className="btn" data-testid="btn-user-funcs" style={{ width: '100%', marginBottom: 8 }} onClick={() => setScreen({ name: 'funcs', scope: 'user', back })}>내 Home 기능 살펴보기 →</button>
-          <div className="note">파일 목록이 아닌 기능별로 봅니다. 적용 여부는 다음 단계에서 판단합니다.</div>
+          <button className="test-compat" data-testid="btn-user-funcs" onClick={() => setScreen({ name: 'funcs', scope: 'user', back })}>기능 보기</button>
+          <div className="status-footnote" data-testid="runtime-environment" title={`${scan.runtime.label} · ${scan.runtime.home} · ${scan.configHome}`}>
+            <span>{scan.runtime.kind === 'wsl' ? '◈' : '◉'} {scan.runtime.label}</span><span className="ellipsis">{scan.configHome}</span>
+          </div>
         </>
       )}
       {scan && tab === 'projects' && (
         <>
+          <div className="project-toolbar"><input className="input" data-testid="project-search" placeholder="프로젝트 검색" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} /><button className="btn" data-testid="btn-pick-project" onClick={selectProject}>폴더 선택</button></div>
           <input className="input" data-testid="project-input" placeholder={targets.find((target) => target.id === targetId)?.kind === 'wsl' ? `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)` : 'Windows 프로젝트 경로 (예: C:\\work\\proj)'} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
           {targets.find((target) => target.id === targetId)?.kind === 'wsl' && <div className="note">Windows GUI에서 WSL Native 프로젝트를 탐색할 때는 이 배포판의 `\\wsl$` 공유 경로를 입력하세요. Windows CLI 래퍼 환경에서는 Windows 경로를 사용하세요.</div>}
-          <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths([...projectPaths, projectInput.trim()]); setProjectInput(''); }}>추가</button>
+          <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths((paths) => [projectInput.trim(), ...paths.filter((p) => p !== projectInput.trim())].slice(0, 24)); setProjectInput(''); }}>추가</button>
+          {scan.projects.length > 0 && <div className="section-label">최근 작업</div>}
           {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 위에서 경로를 추가하세요.</div>}
-          {scan.projects.map((p) => (
-            <div key={p.input} className="card" data-testid={`project-${p.input}`} onClick={() => setScreen({ name: 'funcs', scope: 'project', projectInput: p.input, back })}>
-              <div className="title">{p.input}</div>
-              <div className="sub">{!p.exists ? '경로 없음' : p.isGitWorktree ? `Git · ${p.toplevel}` : 'Git 아님'} · 눌러서 기능 보기</div>
-            </div>
+          {scan.projects.filter((p) => p.input.toLocaleLowerCase().includes(projectSearch.toLocaleLowerCase())).map((p) => (
+            <button key={p.input} className="project-row" data-testid={`project-${p.input}`} onClick={() => { setProjectPaths((paths) => [p.input, ...paths.filter((path) => path !== p.input)].slice(0, 24)); setScreen({ name: 'funcs', scope: 'project', projectInput: p.input, back }); }}>
+              <span className="project-mark">⌂</span><span className="project-copy"><span className="title">{p.input.split(/[\\/]/).filter(Boolean).pop() ?? p.input}</span><span className="sub">{!p.exists ? '경로 없음' : p.isGitWorktree ? `Git · ${p.toplevel}` : 'Git 아님'}</span></span><span className="project-open">›</span>
+            </button>
           ))}
         </>
       )}
-      {scan && tab === 'roles' && <RolesTab scan={scan} back={back} onOpen={(f) => setScreen({ name: 'detail', file: f, back })} />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
-          <div className="row"><span>적용 여부</span><span>모름 (존재만 확인)</span></div>
+          <div className="row"><span>적용 여부</span><span>미검증 (파일 존재와 별개)</span></div>
           <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
@@ -763,6 +813,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
   onBack: () => void; onChanged: () => void; onOpenFile: (f: ScannedFile) => void; onOpenItem: (i: FuncItem) => void;
 }) {
   const [items, setItems] = useState<FuncItem[] | null>(null);
+  const [listSearch, setListSearch] = useState('');
   const [autoNote, setAutoNote] = useState('');
   const [msg, setMsg] = useState('');
   const [createSpec, setCreateSpec] = useState<{ kind: 'context' | 'skill' | 'role' | 'rule' | 'settings'; path: string } | null>(null);
@@ -912,6 +963,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         })()}</div>
       )}
       {msg && <div className="error">{msg}</div>}
+      {items && items.length > 0 && <input className="input" aria-label="목록 검색" data-testid="item-search" placeholder={`${card.title} 검색`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />}
       {items === null && !msg && <div className="note">읽는 중…</div>}
       {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
       {func === 'context' && missingContexts.length > 0 && <div className="card" data-testid="create-context-options"><div className="title">누락된 공식 지침 파일</div>{missingContexts.filter((f) => !/managed-claude-md/i.test(f.key)).map((f) => <button key={f.path} className="back" data-testid={`create-context-${f.key}`} onClick={() => startCreate('context', f.path)}>{f.key} 만들기 · {f.scope}</button>)}</div>}
@@ -965,11 +1017,10 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onChanged, on
         <button className="back" disabled={createBusy} onClick={() => setCreateSpec(null)}>취소</button>
       </div>}
       {msg && <div className="note" data-testid="create-item-msg">{msg}</div>}
-      {(items ?? []).map((it) => (
-        <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
-          <div className="title">{it.title}</div>
-          <div className="sub">{it.sub}</div>
-        </div>
+      {(items ?? []).filter((it) => `${it.title} ${it.sub}`.toLocaleLowerCase().includes(listSearch.toLocaleLowerCase())).map((it) => (
+        <button key={it.id} className="item-row" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
+          <span className="item-leading"><FeatureIcon id={func} /></span><span className="item-copy"><span className="title">{it.title}</span><span className="sub">{it.sub}</span></span><span className="item-chevron">›</span>
+        </button>
       ))}
       {func === 'settings' && <RawFileRow files={files} onOpenFile={onOpenFile} />}
     </div>

@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 async function boot(): Promise<BrowserWindow> {
   await app.whenReady();
   const win = new BrowserWindow({
-    width: 430, height: 760, show: false, backgroundColor: '#0e0e11',
+    width: 650, height: 690, show: false, backgroundColor: '#111216',
     webPreferences: { preload: join(here, 'preload.cjs') },
   });
   await win.loadFile(join(here, '..', '..', 'dist-ui', 'index.html'));
@@ -66,8 +66,8 @@ export async function shotTour(outDir: string, aiTestId = 'ai-claude') {
 async function tourSteps(win: BrowserWindow, outDir: string, aiTestId: string) {
   const steps: string[] = [];
   await waitFor(win, aiTestId);
-  await shot(win, outDir, '01-select');
-  steps.push('select');
+  await shot(win, outDir, '01-dashboard');
+  steps.push('dashboard-direct');
   await click(win, aiTestId);
   await waitFor(win, 'cli-status');
   await shot(win, outDir, '02-home');
@@ -111,6 +111,14 @@ async function tourSteps(win: BrowserWindow, outDir: string, aiTestId: string) {
   await new Promise((r) => setTimeout(r, 800));
   await shot(win, outDir, '07-diag');
   steps.push('diag');
+  await click(win, 'tab-projects');
+  await waitFor(win, 'project-search');
+  await shot(win, outDir, '08-projects');
+  steps.push('projects');
+  await click(win, 'btn-back-ai');
+  await waitFor(win, 'wsl-distro-select');
+  await shot(win, outDir, '09-environment-settings');
+  steps.push('environment-settings');
   console.log(JSON.stringify({ shots: 'ok', steps }));
 }
 

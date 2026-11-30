@@ -86,6 +86,10 @@ function codexProfiles(targetId?: string | null) {
 }
 
 ipcMain.handle('manager:targets', () => executionTargets());
+ipcMain.handle('manager:pick-project-directory', async () => {
+  const picked = await dialog.showOpenDialog({ title: '프로젝트 폴더 선택', properties: ['openDirectory'] });
+  return picked.canceled ? null : picked.filePaths[0] ?? null;
+});
 ipcMain.handle('manager:wsl-distributions', () => discoverWslDistributions());
 ipcMain.handle('manager:register-wsl-home', async (_e, distribution: string, homePath?: string | null) => {
   const distro = discoverWslDistributions().find((x) => x.name.toLocaleLowerCase('en-US') === String(distribution).toLocaleLowerCase('en-US'));
@@ -152,7 +156,7 @@ async function scanWsl(provider: 'claude' | 'codex' | 'opencode', target: Execut
 
 function scanWslWindowsWrapper(provider: 'claude' | 'codex' | 'opencode', target: ExecutionTarget, projects: string[], configHome: string) {
   const wrapper = target.wrappers?.[provider];
-  const cli = { found: null, path: wrapper?.executable ?? null, version: null,
+  const cli = { found: wrapper ? true : false, path: wrapper?.executable ?? null, version: null,
     error: wrapper ? `WSL 별칭 경로를 읽었습니다 (${provider === 'codex' ? target.wrappers?.codex?.profiles.map((p) => p.alias).join(', ') : ('alias' in wrapper ? wrapper.alias : '')}). GUI에서 CLI를 실행하지 않았습니다.` : '이 WSL 홈에서 해당 Windows CLI 래퍼를 찾지 못했습니다.' };
   const runtime: RuntimeEnvironment = {
     platform: 'win32', kind: 'windows', label: `WSL → Windows CLI wrapper · ${target.distribution}`,
@@ -247,10 +251,10 @@ function smoke() {
 
 async function createWindow(headless = false) {
   const win = new BrowserWindow({
-    width: 430,
-    height: 760,
-    minWidth: 390,
-    maxWidth: 440,
+    width: 650,
+    height: 690,
+    minWidth: 560,
+    maxWidth: 920,
     show: !headless,
     backgroundColor: '#0e0e11',
     title: 'Harness Manager',

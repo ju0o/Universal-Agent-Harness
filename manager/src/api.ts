@@ -112,6 +112,7 @@ declare global {
   manager?: {
     scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => Promise<ClaudeScan>;
     targets: () => Promise<ExecutionTarget[]>;
+    pickProjectDirectory: () => Promise<string | null>;
     wslDistributions: () => Promise<WslDistribution[]>;
     registerWslHome: (distribution: string, homePath?: string) => Promise<ExecutionTarget[]>;
     unregisterWslHome: (id: string) => Promise<ExecutionTarget[]>;

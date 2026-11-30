@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('manager', {
   scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null, targetId ?? null),
   targets: () => ipcRenderer.invoke('manager:targets'),
+  pickProjectDirectory: () => ipcRenderer.invoke('manager:pick-project-directory'),
   wslDistributions: () => ipcRenderer.invoke('manager:wsl-distributions'),
   registerWslHome: (distribution: string, homePath?: string) => ipcRenderer.invoke('manager:register-wsl-home', distribution, homePath ?? null),
   unregisterWslHome: (id: string) => ipcRenderer.invoke('manager:unregister-wsl-home', id),
