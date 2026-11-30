@@ -7,6 +7,7 @@ import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { currentEnvironment } from './environment.js';
+import type { RuntimeEnvironment } from './environment.js';
 
 export type FileStatus =
   | { exists: false }
@@ -83,18 +84,26 @@ export interface ClaudeScan {
   home: string;
   configHome: string;
   runtime: ReturnType<typeof currentEnvironment>;
-  cli: { found: boolean; path: string | null; version: string | null; error?: string };
+  cli: { found: boolean | null; path: string | null; version: string | null; error?: string };
   files: ScannedFile[];
   projects: ProjectScan[];
   /** Auto-memory stores found under ~/.claude/projects/<slug>/memory/. */
   memory: MemoryStore[];
   /** MCP servers from `claude mcp list` (official, CLI-redacted) + project .mcp.json names. */
   mcp: McpServer[];
+  mcpNote?: string;
   /** Installed plugin names (names only, never file contents). */
   plugins: PluginInfo[];
   /** Existence is reported; whether the running AI applies a file is #30 scope. */
   applied: 'unknown';
   appliedNote: string;
+}
+
+export interface ScanOptions {
+  runtime?: RuntimeEnvironment;
+  cli?: ClaudeScan['cli'];
+  queryCli?: boolean;
+  queryMcp?: boolean;
 }
 
 function probeCli(): ClaudeScan['cli'] {
@@ -304,14 +313,17 @@ export interface SettingsLayer {
   jsonOk: boolean;
 }
 
-export function scanSettingsLayers(homeDir: string, projectDir?: string, configHomeDir?: string): SettingsLayer[] {
+export function scanSettingsLayers(homeDir: string, projectDir?: string, configHomeDir?: string, managedConfigPath?: string): SettingsLayer[] {
   const claudeDir = resolve(configHomeDir ?? join(resolve(homeDir), '.claude'));
   const check = (p: string): { exists: boolean; jsonOk: boolean } => {
     const st = statFile(p, { parseJson: true });
     return { exists: st.exists, jsonOk: st.exists === true && st.parse === 'json-ok' };
   };
   const out: SettingsLayer[] = [];
-  if (process.platform === 'win32') {
+  if (managedConfigPath) {
+    const c = check(managedConfigPath);
+    out.push({ scope: 'managed', path: managedConfigPath, exists: c.exists, jsonOk: c.jsonOk });
+  } else if (process.platform === 'win32') {
     const cands = ['C:\\Program Files\\ClaudeCode\\managed-settings.json', 'C:\\ProgramData\\ClaudeCode\\managed-settings.json'];
     const found = cands.find((p) => existsSync(p));
     if (found) { const c = check(found); out.push({ scope: 'managed', path: found, exists: c.exists, jsonOk: c.jsonOk }); }
@@ -349,7 +361,7 @@ function gitInfo(dir: string): { isGitWorktree: boolean; toplevel: string | null
   return { isGitWorktree: toplevel !== null, toplevel, worktrees };
 }
 
-export function scanClaude(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ClaudeScan {
+export function scanClaude(homeDir: string, projectDirs: string[] = [], configHomeDir?: string, options: ScanOptions = {}): ClaudeScan {
   const home = resolve(homeDir);
   const claudeDir = resolve(configHomeDir ?? join(home, '.claude'));
   const files: ScannedFile[] = [];
@@ -538,7 +550,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     memoryFiles.push(idx);
   }
   files.push(...memoryFiles);
-  const mcp = scanMcpServers(claudeDir);
+  const mcp = options.queryMcp === false ? [] : scanMcpServers(claudeDir);
   const seenMcp = new Set(mcp.map((s) => `${s.scope}/${s.name}`));
   for (const p of projects) {
     if (!p.exists) continue;
@@ -564,12 +576,13 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     at: new Date().toISOString(),
     home,
     configHome: claudeDir,
-    runtime: currentEnvironment(home),
-    cli: probeCli(),
+    runtime: options.runtime ?? currentEnvironment(home),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probeCli()),
     files,
     projects,
     memory,
     mcp,
+    ...(options.queryMcp === false ? { mcpNote: '선택한 WSL Native 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}),
     plugins,
     applied: 'unknown',
     appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',

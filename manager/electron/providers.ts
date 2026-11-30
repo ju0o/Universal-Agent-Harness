@@ -6,7 +6,7 @@ import { join, resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { currentEnvironment } from './environment.js';
 import { parseSkillMd, parseAgentFrontmatter, maskSecretsInText, stripJsonComments } from '../src/ui-utils.js';
-import type { ScannedFile, FileStatus, ProjectScan, MemoryStore, McpServer, PluginInfo, ClaudeScan } from './scan.js';
+import type { ScannedFile, FileStatus, ProjectScan, MemoryStore, McpServer, PluginInfo, ClaudeScan, ScanOptions } from './scan.js';
 
 export type ProviderScan = ClaudeScan;
 
@@ -143,7 +143,7 @@ function agentTomlChildren(dir: string, scope: 'user' | 'project'): ScannedFile[
   return out.length ? out : undefined;
 }
 
-export function scanCodex(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ProviderScan {
+export function scanCodex(homeDir: string, projectDirs: string[] = [], configHomeDir?: string, options: ScanOptions = {}): ProviderScan {
   const home = resolve(homeDir);
   const cx = resolve(configHomeDir ?? join(home, '.codex'));
   const files: ScannedFile[] = [];
@@ -203,10 +203,11 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = scanCodexMcp(cx);
+  const mcp = options.queryMcp === false ? [] : scanCodexMcp(cx);
   return {
-    provider: 'codex', at: new Date().toISOString(), home, configHome: cx, runtime: currentEnvironment(home), cli: probe('codex', ['--version']),
-    files, projects, memory: [], mcp, plugins: [],
+    provider: 'codex', at: new Date().toISOString(), home, configHome: cx, runtime: options.runtime ?? currentEnvironment(home),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('codex', ['--version'])),
+    files, projects, memory: [], mcp, ...(options.queryMcp === false ? { mcpNote: '선택한 WSL Native 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}), plugins: [],
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }
@@ -235,7 +236,7 @@ function scanCodexMcp(configHome: string): McpServer[] {
   } catch { return []; }
 }
 
-export function scanOpencode(homeDir: string, projectDirs: string[] = [], configHomeDir?: string): ProviderScan {
+export function scanOpencode(homeDir: string, projectDirs: string[] = [], configHomeDir?: string, options: ScanOptions = {}): ProviderScan {
   const home = resolve(homeDir);
   const oc = resolve(configHomeDir ?? join(home, '.config', 'opencode'));
   const files: ScannedFile[] = [];
@@ -283,15 +284,16 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
     return { input, exists: true, ...g, files: pf };
   });
 
-  const mcp = scanOpencodeMcp(oc);
+  const mcp = options.queryMcp === false ? [] : scanOpencodeMcp(oc);
   const plugins: PluginInfo[] = [];
   for (const d of [join(oc, 'plugins')]) {
     const entries = listDir(d);
     if (entries) for (const e of entries.slice(0, 100)) plugins.push({ name: e, source: 'local' });
   }
   return {
-    provider: 'opencode', at: new Date().toISOString(), home, configHome: oc, runtime: currentEnvironment(home), cli: probe('opencode', ['--version']),
-    files, projects, memory: [], mcp, plugins,
+    provider: 'opencode', at: new Date().toISOString(), home, configHome: oc, runtime: options.runtime ?? currentEnvironment(home),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('opencode', ['--version'])),
+    files, projects, memory: [], mcp, ...(options.queryMcp === false ? { mcpNote: '선택한 WSL Native 환경의 CLI 명령은 실행하지 않아 MCP 연결 상태를 조회하지 않았습니다.' } : {}), plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
 }

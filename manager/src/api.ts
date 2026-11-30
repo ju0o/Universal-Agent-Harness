@@ -91,14 +91,28 @@ export interface CodexProfile {
   authFilePresent: boolean;
 }
 
+export interface ExecutionTarget {
+  id: string;
+  kind: 'windows' | 'wsl';
+  label: string;
+  homePath: string;
+  runtimeHome: string;
+  distribution?: string;
+}
+export interface WslDistribution { id: string; name: string }
+
 declare global {
   interface Window {
   manager?: {
-    scan: (home?: string, projects?: string[], provider?: string, codexHome?: string) => Promise<ClaudeScan>;
-    codexProfiles: () => Promise<CodexProfile[]>;
-    registerCodexProfile: (name?: string) => Promise<CodexProfile[]>;
-    unregisterCodexProfile: (id: string) => Promise<CodexProfile[]>;
-    layers: (home?: string, project?: string) => Promise<SettingsLayer[]>;
+    scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => Promise<ClaudeScan>;
+    targets: () => Promise<ExecutionTarget[]>;
+    wslDistributions: () => Promise<WslDistribution[]>;
+    registerWslHome: (distribution: string, homePath?: string) => Promise<ExecutionTarget[]>;
+    unregisterWslHome: (id: string) => Promise<ExecutionTarget[]>;
+    codexProfiles: (targetId?: string) => Promise<CodexProfile[]>;
+    registerCodexProfile: (name?: string, targetId?: string, path?: string) => Promise<CodexProfile[]>;
+    unregisterCodexProfile: (id: string, targetId?: string) => Promise<CodexProfile[]>;
+    layers: (home?: string, project?: string, targetId?: string) => Promise<SettingsLayer[]>;
       read: (path: string) => Promise<{ text: string; hash: string; size: number }>;
       write: (path: string, text: string, expectedHash: string) => Promise<{ hash: string; backup: string; bytes: number }>;
       create: (path: string, text: string) => Promise<{ hash: string; backup: null }>;
@@ -108,9 +122,9 @@ declare global {
   }
 }
 
-export async function loadScan(provider: string, projectPaths: string[], codexHome?: string): Promise<ClaudeScan> {
+export async function loadScan(provider: string, projectPaths: string[], codexHome?: string, targetId?: string): Promise<ClaudeScan> {
   if (!window.manager) throw new Error('manager-bridge-missing');
-  return window.manager.scan(undefined, projectPaths, provider, codexHome);
+  return window.manager.scan(undefined, projectPaths, provider, codexHome, targetId);
 }
 
 export function friendlyError(e: unknown): string {

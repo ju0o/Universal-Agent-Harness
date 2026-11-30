@@ -3,14 +3,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('manager', {
-  scan: (home?: string, projects?: string[], provider?: string, codexHome?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null),
-  codexProfiles: () => ipcRenderer.invoke('manager:codex-profiles'),
-  registerCodexProfile: (name?: string) => ipcRenderer.invoke('manager:register-codex-profile', name ?? ''),
-  unregisterCodexProfile: (id: string) => ipcRenderer.invoke('manager:unregister-codex-profile', id),
+  scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null, targetId ?? null),
+  targets: () => ipcRenderer.invoke('manager:targets'),
+  wslDistributions: () => ipcRenderer.invoke('manager:wsl-distributions'),
+  registerWslHome: (distribution: string, homePath?: string) => ipcRenderer.invoke('manager:register-wsl-home', distribution, homePath ?? null),
+  unregisterWslHome: (id: string) => ipcRenderer.invoke('manager:unregister-wsl-home', id),
+  codexProfiles: (targetId?: string) => ipcRenderer.invoke('manager:codex-profiles', targetId ?? null),
+  registerCodexProfile: (name?: string, targetId?: string, path?: string) => ipcRenderer.invoke('manager:register-codex-profile', name ?? '', targetId ?? null, path ?? null),
+  unregisterCodexProfile: (id: string, targetId?: string) => ipcRenderer.invoke('manager:unregister-codex-profile', id, targetId ?? null),
   read: (path: string) => ipcRenderer.invoke('manager:read', path),
   write: (path: string, text: string, expectedHash: string) => ipcRenderer.invoke('manager:write', path, text, expectedHash),
   create: (path: string, text: string) => ipcRenderer.invoke('manager:create', path, text),
   backups: (path: string) => ipcRenderer.invoke('manager:backups', path),
   restore: (path: string, backup: string, expectedHash?: string) => ipcRenderer.invoke('manager:restore', path, backup, expectedHash),
-  layers: (home?: string, project?: string) => ipcRenderer.invoke('manager:layers', home ?? null, project ?? null),
+  layers: (home?: string, project?: string, targetId?: string) => ipcRenderer.invoke('manager:layers', home ?? null, project ?? null, targetId ?? null),
 });

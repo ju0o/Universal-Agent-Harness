@@ -1,9 +1,11 @@
 // Harness Manager shell. Compact window, IPC scan bridge, headless smoke test.
-// No model calls, no hook execution, no writes — ever.
+// No model calls or hook execution. Explicit file writes use the scan allowlist,
+// change hash, format validation, and local backup in files.ts.
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
-import { join, dirname } from 'node:path';
+import { join, dirname, win32, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
+import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
 import { shotTour, uiTest } from './shots.js';
@@ -11,6 +13,8 @@ import { readManaged, writeManaged, createManaged, listBackups, restoreBackup } 
 import { buildPolicy, checkEdit, checkCreate, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
 import { discoverCodexProfiles, readCodexProfileRegistry, registerCodexProfile, unregisterCodexProfile } from './profiles.js';
+import { buildExecutionTargets, defaultWslHomePickerPath, discoverWslDistributions, readWslHomeRegistry, unregisterWslHome, validateWslHome, wslShareRoot, type ExecutionTarget } from './targets.js';
+import type { RuntimeEnvironment } from './environment.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -27,50 +31,162 @@ function gateCreate(path: string) {
 }
 
 function codexProfileRegistryPath() { return join(app.getPath('userData'), 'codex-profiles.json'); }
-function codexProfiles() {
-  return discoverCodexProfiles({ home: homedir(), platform: process.platform, env: process.env, registered: readCodexProfileRegistry(codexProfileRegistryPath()) });
+function wslHomeRegistryPath() { return join(app.getPath('userData'), 'wsl-homes.json'); }
+function executionTargets(): ExecutionTarget[] {
+  const distros = new Set(discoverWslDistributions().map((x) => x.name.toLocaleLowerCase('en-US')));
+  const records = readWslHomeRegistry(wslHomeRegistryPath()).flatMap((record) => {
+    if (!distros.has(record.distribution.toLocaleLowerCase('en-US'))) return [];
+    try {
+      const validated = validateWslHome(record.distribution, record.homePath, () => true);
+      return validated.linuxHome === record.linuxHome ? [validated] : [];
+    } catch { return []; }
+  });
+  return buildExecutionTargets(homedir(), records);
+}
+function executionTarget(id?: string | null): ExecutionTarget {
+  const target = executionTargets().find((x) => x.id === (id || 'windows-native'));
+  if (!target) throw new Error('execution-target-not-registered');
+  return target;
+}
+function runIoWorker<T>(workerData: unknown, timeoutMs = 30000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const worker = new Worker(join(here, 'io-worker.js'), { workerData });
+    const timer = setTimeout(() => { void worker.terminate(); reject(new Error('wsl-filesystem-operation-timeout')); }, timeoutMs);
+    worker.once('message', (message: { ok: boolean; result?: T; error?: string }) => {
+      clearTimeout(timer);
+      void worker.terminate();
+      if (message.ok) resolve(message.result as T); else reject(new Error(message.error ?? 'filesystem-operation-failed'));
+    });
+    worker.once('error', (error) => { clearTimeout(timer); reject(error); });
+    worker.once('exit', (code) => { if (code !== 0) { clearTimeout(timer); reject(new Error(`filesystem-worker-exit-${code}`)); } });
+  });
+}
+function isWslShare(path: string) { return path.toLocaleLowerCase('en-US').startsWith('\\\\wsl$\\'); }
+function codexProfiles(targetId?: string | null) {
+  const target = executionTarget(targetId);
+  const wsl = target.kind === 'wsl';
+  const registered = readCodexProfileRegistry(codexProfileRegistryPath()).filter((record) => {
+    const rel = win32.relative(win32.resolve(target.homePath), win32.resolve(record.path));
+    return !rel.startsWith('..') && !win32.isAbsolute(rel);
+  });
+  const profiles = discoverCodexProfiles({ home: target.homePath, platform: process.platform, env: wsl ? {} : process.env, registered });
+  return profiles.filter((profile) => !/\\appdata\\roaming\\orca\\codex-accounts\\/i.test(profile.path));
 }
 
-ipcMain.handle('manager:codex-profiles', () => codexProfiles());
-ipcMain.handle('manager:register-codex-profile', async (_e, name?: string) => {
-  const picked = await dialog.showOpenDialog({ title: 'Codex home 폴더 선택', defaultPath: homedir(), properties: ['openDirectory'] });
-  if (!picked.canceled && picked.filePaths[0]) registerCodexProfile(codexProfileRegistryPath(), picked.filePaths[0], process.platform, name);
-  return codexProfiles();
+ipcMain.handle('manager:targets', () => executionTargets());
+ipcMain.handle('manager:wsl-distributions', () => discoverWslDistributions());
+ipcMain.handle('manager:register-wsl-home', async (_e, distribution: string, homePath?: string | null) => {
+  const distro = discoverWslDistributions().find((x) => x.name.toLocaleLowerCase('en-US') === String(distribution).toLocaleLowerCase('en-US'));
+  if (!distro) throw new Error('wsl-distribution-not-registered');
+  let selectedPath = homePath?.trim();
+  if (!selectedPath) {
+    const picked = await dialog.showOpenDialog({ title: 'WSL 사용자 홈 폴더 선택', defaultPath: defaultWslHomePickerPath(distro.name), properties: ['openDirectory'] });
+    if (picked.canceled || !picked.filePaths[0]) return executionTargets();
+    selectedPath = picked.filePaths[0];
+  }
+  await runIoWorker({ operation: 'register-wsl-home', registryPath: wslHomeRegistryPath(), distribution: distro.name, homePath: selectedPath }, 60000);
+  return executionTargets();
 });
-ipcMain.handle('manager:unregister-codex-profile', (_e, profileId: string) => {
+ipcMain.handle('manager:unregister-wsl-home', (_e, id: string) => {
+  unregisterWslHome(wslHomeRegistryPath(), String(id));
+  return executionTargets();
+});
+ipcMain.handle('manager:codex-profiles', async (_e, targetId?: string) => {
+  const target = executionTarget(targetId);
+  if (target.kind !== 'wsl') return codexProfiles(target.id);
+  const registered = readCodexProfileRegistry(codexProfileRegistryPath()).filter((record) => {
+    const rel = win32.relative(win32.resolve(target.homePath), win32.resolve(record.path));
+    return !rel.startsWith('..') && !win32.isAbsolute(rel);
+  });
+  return runIoWorker({ operation: 'codex-profiles', home: target.homePath, platform: process.platform, env: {}, registered }, 60000);
+});
+ipcMain.handle('manager:register-codex-profile', async (_e, name?: string, targetId?: string, profilePath?: string) => {
+  const target = executionTarget(targetId);
+  const pickedPath = profilePath?.trim();
+  const picked = pickedPath ? { canceled: false, filePaths: [pickedPath] } : await dialog.showOpenDialog({ title: 'Codex home 폴더 선택', defaultPath: target.homePath, properties: ['openDirectory'] });
+  if (!picked.canceled && picked.filePaths[0]) {
+    const rel = win32.relative(win32.resolve(target.homePath), win32.resolve(picked.filePaths[0]));
+    if (!rel || rel.startsWith('..') || win32.isAbsolute(rel)) throw new Error('codex-profile-outside-selected-home');
+    if (isWslShare(picked.filePaths[0])) await runIoWorker({ operation: 'register-codex-profile', registryPath: codexProfileRegistryPath(), homePath: picked.filePaths[0], platform: process.platform, name }, 60000);
+    else registerCodexProfile(codexProfileRegistryPath(), picked.filePaths[0], process.platform, name);
+  }
+  return codexProfiles(target.id);
+});
+ipcMain.handle('manager:unregister-codex-profile', (_e, profileId: string, targetId?: string) => {
   unregisterCodexProfile(codexProfileRegistryPath(), String(profileId), process.platform);
-  return codexProfiles();
+  return codexProfiles(targetId);
 });
 
-ipcMain.handle('manager:scan', (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null) => {
-  const h = home ?? homedir();
+async function scanWsl(provider: 'claude' | 'codex' | 'opencode', target: ExecutionTarget, projects: string[], configHome: string) {
+  const runtime: RuntimeEnvironment = { platform: 'linux', kind: 'wsl', label: `WSL Native · ${target.distribution}`, home: target.runtimeHome };
+  const relativeCli = provider === 'claude' ? '.local/share/uah/toolchain/claude-home/.local/bin/claude'
+    : provider === 'opencode' ? '.local/share/uah/toolchain/npm/bin/opencode'
+      : '.local/share/uah/toolchain/npm/bin/codex';
+  const cliPath = posix.join(target.runtimeHome, relativeCli);
+  const cli = { found: null, path: cliPath, version: null, error: '로컬 인수인계 기록의 경로입니다. Windows Native 앱에서 Linux CLI를 실행하지 않았으므로 현재 존재·버전은 확인되지 않았습니다.' };
+  return await new Promise<ReturnType<typeof scanClaude>>((resolve, reject) => {
+    const worker = new Worker(join(here, 'scan-worker.js'), { workerData: { provider, home: target.homePath, configHome, projects, options: { runtime, cli, queryCli: false, queryMcp: false } } });
+    const timer = setTimeout(() => { void worker.terminate(); reject(new Error('wsl-filesystem-scan-timeout')); }, 90000);
+    worker.once('message', (message: { ok: boolean; result?: ReturnType<typeof scanClaude>; error?: string }) => {
+      clearTimeout(timer);
+      void worker.terminate();
+      if (message.ok && message.result) resolve(message.result); else reject(new Error(message.error ?? 'wsl-scan-failed'));
+    });
+    worker.once('error', (error) => { clearTimeout(timer); reject(error); });
+  });
+}
+
+ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null, targetId?: string | null) => {
+  const target = executionTarget(targetId);
+  const h = home ?? target.homePath;
   const ps = Array.isArray(projects) ? projects : [];
-  const selected = provider === 'codex' && codexHome ? codexProfiles().find((p) => p.path === codexHome)?.path : undefined;
-  const claudeHome = currentProviderConfigHome('claude', h).path;
-  const codexRoot = selected ?? currentProviderConfigHome('codex', h).path;
-  const opencodeHome = currentProviderConfigHome('opencode', h).path;
-  const r = provider === 'codex' ? scanCodex(h, ps, codexRoot) : provider === 'opencode' ? scanOpencode(h, ps, opencodeHome) : scanClaude(h, ps, claudeHome);
+  const normalizedProvider = provider === 'codex' || provider === 'opencode' ? provider : 'claude';
+  const selected = normalizedProvider === 'codex' && codexHome ? codexProfiles(target.id).find((p) => p.path === codexHome)?.path : undefined;
+  if (normalizedProvider === 'codex' && codexHome && !selected) throw new Error('codex-profile-not-registered-for-target');
+  const wsl = target.kind === 'wsl';
+  const pathJoin = process.platform === 'win32' ? win32.join : join;
+  const claudeHome = wsl ? pathJoin(h, '.claude') : currentProviderConfigHome('claude', h).path;
+  const codexRoot = selected ?? (wsl ? pathJoin(h, '.codex') : currentProviderConfigHome('codex', h).path);
+  const opencodeHome = wsl ? pathJoin(h, '.config', 'opencode') : currentProviderConfigHome('opencode', h).path;
+  const runtime = wsl ? { platform: 'linux' as const, kind: 'wsl' as const, label: `WSL Native · ${target.distribution}`, home: target.runtimeHome } : undefined;
+  const r = wsl
+    ? await scanWsl(normalizedProvider, target, ps, normalizedProvider === 'claude' ? claudeHome : normalizedProvider === 'codex' ? codexRoot : opencodeHome)
+    : normalizedProvider === 'codex' ? scanCodex(h, ps, codexRoot) : normalizedProvider === 'opencode' ? scanOpencode(h, ps, opencodeHome) : scanClaude(h, ps, claudeHome);
+  if (runtime) r.runtime = runtime;
   policy = buildPolicy(r);
   return r;
 });
-ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null) => {
-  const h = home ?? homedir();
-  return scanSettingsLayers(h, project ?? undefined, currentProviderConfigHome('claude', h).path);
+ipcMain.handle('manager:layers', (_e, home: string | null, project: string | null, targetId?: string | null) => {
+  const target = executionTarget(targetId);
+  const h = home ?? target.homePath;
+  const configHome = target.kind === 'wsl' ? win32.join(h, '.claude') : currentProviderConfigHome('claude', h).path;
+  const managedPath = target.kind === 'wsl' ? win32.join(wslShareRoot(target.distribution!), 'etc', 'claude-code', 'managed-settings.json') : undefined;
+  if (target.kind === 'wsl') return new Promise((resolve, reject) => {
+    const worker = new Worker(join(here, 'scan-worker.js'), { workerData: { operation: 'layers', home: h, project: project ?? undefined, configHome, managedConfigPath: managedPath } });
+    const timer = setTimeout(() => { void worker.terminate(); reject(new Error('wsl-filesystem-scan-timeout')); }, 60000);
+    worker.once('message', (message: { ok: boolean; result?: ReturnType<typeof scanSettingsLayers>; error?: string }) => {
+      clearTimeout(timer);
+      void worker.terminate();
+      if (message.ok && message.result) resolve(message.result); else reject(new Error(message.error ?? 'wsl-layers-scan-failed'));
+    });
+    worker.once('error', (error) => { clearTimeout(timer); reject(error); });
+  });
+  return scanSettingsLayers(h, project ?? undefined, configHome, managedPath);
 },
 );
-ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return readManaged(String(path)); });
+ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'read', path: String(path) }) : readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
   gateEdit(path);
-  return writeManaged(String(path), String(text), String(expectedHash));
+  return isWslShare(String(path)) ? runIoWorker({ operation: 'write', path: String(path), text: String(text), hash: String(expectedHash) }) : writeManaged(String(path), String(text), String(expectedHash));
 });
 ipcMain.handle('manager:create', (_e, path: string, text: string) => {
   gateCreate(path);
-  return createManaged(String(path), String(text));
+  return isWslShare(String(path)) ? runIoWorker({ operation: 'create', path: String(path), text: String(text) }) : createManaged(String(path), String(text));
 });
-ipcMain.handle('manager:backups', (_e, path: string) => { gateEdit(path); return listBackups(String(path)); });
+ipcMain.handle('manager:backups', (_e, path: string) => { gateEdit(path); return isWslShare(String(path)) ? runIoWorker({ operation: 'backups', path: String(path) }) : listBackups(String(path)); });
 ipcMain.handle('manager:restore', (_e, path: string, backup: string, expectedHash: string | undefined) => {
   gateEdit(path);
-  return restoreBackup(String(path), String(backup), expectedHash === undefined ? undefined : String(expectedHash));
+  return isWslShare(String(path)) ? runIoWorker({ operation: 'restore', path: String(path), backup: String(backup), hash: expectedHash === undefined ? undefined : String(expectedHash) }) : restoreBackup(String(path), String(backup), expectedHash === undefined ? undefined : String(expectedHash));
 });
 
 function smoke() {

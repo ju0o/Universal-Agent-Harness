@@ -3,7 +3,7 @@ import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
   setJsonKey, addPermissionRule, removePermissionRule,
-  FUNC_CARDS, type ClaudeScan, type CodexProfile, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
+  FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
 } from './api.js';
 
 type Screen =
@@ -274,6 +274,13 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'select' });
   const [scan, setScan] = useState<ClaudeScan | null>(null);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
+  const [targets, setTargets] = useState<ExecutionTarget[]>([]);
+  const [targetId, setTargetId] = useState('windows-native');
+  const [wslDistributions, setWslDistributions] = useState<WslDistribution[]>([]);
+  const [wslDistribution, setWslDistribution] = useState('');
+  const [wslHomeInput, setWslHomeInput] = useState('');
+  const [targetBusy, setTargetBusy] = useState(false);
+  const [targetError, setTargetError] = useState('');
   const [codexProfiles, setCodexProfiles] = useState<CodexProfile[]>([]);
   const [codexHome, setCodexHome] = useState('');
   const [profileName, setProfileName] = useState('');
@@ -283,13 +290,40 @@ export default function App() {
   const [projectInput, setProjectInput] = useState('');
   const [projectPaths, setProjectPaths] = useState<string[]>([]);
 
+  useEffect(() => {
+    if (!window.manager) return;
+    window.manager.targets().then((list) => { setTargets(list); if (!list.some((target) => target.id === targetId)) setTargetId('windows-native'); }).catch((e) => setTargetError(String(e).slice(0, 200)));
+    window.manager.wslDistributions().then((list) => { setWslDistributions(list); if (list[0]) setWslDistribution(list[0].name); }).catch((e) => setTargetError(String(e).slice(0, 200)));
+  }, []);
+
+  const connectWslHome = async (browse = false) => {
+    if (!window.manager || !wslDistribution) return;
+    setTargetBusy(true); setTargetError('');
+    try {
+      const next = await window.manager.registerWslHome(wslDistribution, browse ? undefined : wslHomeInput.trim());
+      setTargets(next);
+      const added = next.find((target) => target.kind === 'wsl' && target.distribution?.toLowerCase() === wslDistribution.toLowerCase() && (!wslHomeInput || target.homePath.toLowerCase() === wslHomeInput.trim().toLowerCase()));
+      if (added) setTargetId(added.id);
+    } catch (e) { setTargetError(String(e).slice(0, 240)); }
+    finally { setTargetBusy(false); }
+  };
+
+  const unregisterWslTarget = async () => {
+    if (!window.manager || targetId === 'windows-native') return;
+    setTargetBusy(true); setTargetError('');
+    try { setTargets(await window.manager.unregisterWslHome(targetId)); setTargetId('windows-native'); }
+    catch (e) { setTargetError(String(e).slice(0, 240)); }
+    finally { setTargetBusy(false); }
+  };
+
   const pick = (p: 'claude' | 'codex' | 'opencode') => {
     setProvider(p); setProjectPaths([]); setScreen({ name: 'claude', tab: 'home' }); setError('');
     if (p === 'codex') {
+      setCodexHome('');
       setProfileError('');
-      window.manager?.codexProfiles().then((profiles) => {
+      window.manager?.codexProfiles(targetId).then((profiles) => {
         setCodexProfiles(profiles);
-        const preferred = profiles.find((profile) => profile.active) ?? profiles.find((profile) => profile.source === 'default') ?? profiles[0];
+        const preferred = profiles.find((profile) => profile.source === 'default') ?? profiles.find((profile) => profile.active) ?? profiles[0];
         setCodexHome(preferred?.path ?? '');
       }).catch((e) => setProfileError(String(e).slice(0, 200)));
     } else setCodexHome('');
@@ -297,18 +331,18 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined)
+    if (provider === 'codex' && !codexHome) return;
+    loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId)
       .then((result) => { if (active) setScan(result); })
       .catch((e) => { if (active) setError(String(e).slice(0, 300)); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, projectPaths.join('|'), codexHome]);
-
+  }, [provider, projectPaths.join('|'), codexHome, targetId]);
   const registerCodexProfile = async () => {
     if (!window.manager) return;
     setProfileBusy(true); setProfileError('');
     try {
-      const profiles = await window.manager.registerCodexProfile(profileName.trim() || undefined);
+      const profiles = await window.manager.registerCodexProfile(profileName.trim() || undefined, targetId);
       setCodexProfiles(profiles);
       const selected = profiles.find((profile) => profile.registered && profile.path !== codexHome) ?? profiles.find((profile) => profile.active) ?? profiles[0];
       if (selected) setCodexHome(selected.path);
@@ -322,7 +356,7 @@ export default function App() {
     if (!selected?.registered) return;
     setProfileBusy(true); setProfileError('');
     try {
-      const profiles = await window.manager.unregisterCodexProfile(selected.id);
+      const profiles = await window.manager.unregisterCodexProfile(selected.id, targetId);
       setCodexProfiles(profiles);
       const next = profiles.find((profile) => profile.active) ?? profiles.find((profile) => profile.source === 'default') ?? profiles[0];
       setCodexHome(next?.path ?? '');
@@ -334,6 +368,24 @@ export default function App() {
     return (
       <div className="app">
         <div className="header"><h1>My Agent Environment</h1></div>
+        <div className="card" data-testid="execution-target-picker">
+          <div className="title">실행 환경</div>
+          <select className="input" data-testid="execution-target-select" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+            {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
+            {!targets.length && <option value="windows-native">Windows Native</option>}
+          </select>
+          {targetId !== 'windows-native' && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 연결만 해제</button>}
+          {wslDistributions.length > 0 && <>
+            <div className="sub" style={{ marginTop: 8 }}>WSL Native 사용자 홈 연결 (Windows 실행 파일 래퍼 계정과 분리)</div>
+            <select className="input" data-testid="wsl-distro-select" value={wslDistribution} onChange={(e) => setWslDistribution(e.target.value)}>
+              {wslDistributions.map((distro) => <option key={distro.id} value={distro.name}>{distro.name}</option>)}
+            </select>
+            <input className="input" data-testid="wsl-home-input" placeholder={`\\\\wsl$\\${wslDistribution}\\home\\<Linux user>`} value={wslHomeInput} onChange={(e) => setWslHomeInput(e.target.value)} />
+            <button className="btn" data-testid="btn-wsl-connect" disabled={targetBusy || !wslHomeInput.trim()} onClick={() => connectWslHome(false)}>이 WSL 홈 연결</button>
+            <button className="back" data-testid="btn-wsl-browse" disabled={targetBusy} onClick={() => connectWslHome(true)}>폴더 찾아보기</button>
+          </>}
+          {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
+        </div>
         <div className="card" data-testid="ai-claude" onClick={() => pick('claude')}>
           <div className="title">Claude Code</div>
           <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
@@ -346,7 +398,7 @@ export default function App() {
           <div className="title">OpenCode</div>
           <div className="sub">눌러서 탐색 (설치 여부는 다음 화면에서 확인)</div>
         </div>
-        <div className="note">실제 설치된 환경만 보여줍니다. 바꾸지 않고 들여다봅니다.</div>
+        <div className="note">Windows Native와 연결한 WSL Native를 구분합니다. WSL 셸 명령은 실행하지 않고 등록한 홈의 설정 파일을 직접 탐색합니다.</div>
       </div>
     );
   }
@@ -400,6 +452,7 @@ export default function App() {
           {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}
           {profileError && <div className="error" data-testid="codex-profile-error">등록 경로를 처리하지 못했습니다: {profileError}</div>}
           <div className="note">Windows, WSL, macOS, Linux는 각각 앱이 실행된 환경을 기준으로 탐색합니다. Windows에서 WSL Native 경로를 같은 계정으로 합치지 않습니다.</div>
+          {targetId === 'windows-native' && <div className="note">codex1/2/3 WSL 별칭은 Windows CLI와 각 Windows CODEX_HOME을 사용합니다. 이 선택기는 Windows 프로필이며 WSL Native 인증과 분리되어 있습니다.</div>}
         </div>
       )}
       {error && <div className="error">{error}</div>}
@@ -407,9 +460,9 @@ export default function App() {
       {scan && tab === 'home' && (
         <>
           <div className="card">
-            <div className="title" data-testid="cli-status">실행 파일 {scan.cli.found ? scan.cli.version : '없음'}</div>
+            <div className="title" data-testid="cli-status">CLI {scan.cli.found === null ? '실행 확인 안 됨' : scan.cli.found ? scan.cli.version ?? '경로 감지' : '찾지 못함'}</div>
             <div className="path">{scan.cli.path ?? '찾지 못함'}</div>
-            <div className="sub">설치 경로와 설정 경로는 다릅니다.</div>
+            <div className="sub">설치 경로와 설정 경로는 다릅니다. {scan.cli.error ?? ''}</div>
           </div>
           <div className="card" data-testid="runtime-environment">
             <div className="title">실행 환경 · {scan.runtime.label}</div>
@@ -424,7 +477,8 @@ export default function App() {
       )}
       {scan && tab === 'projects' && (
         <>
-          <input className="input" data-testid="project-input" placeholder="프로젝트 경로 입력 (예: C:\work\proj)" value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
+          <input className="input" data-testid="project-input" placeholder={targetId === 'windows-native' ? 'Windows 프로젝트 경로 (예: C:\\work\\proj)' : `WSL 프로젝트 경로 (예: \\\\wsl$\\${targets.find((target) => target.id === targetId)?.distribution ?? 'distro'}\\home\\<user>\\project)`} value={projectInput} onChange={(e) => setProjectInput(e.target.value)} />
+          {targetId !== 'windows-native' && <div className="note">Windows GUI에서 WSL 프로젝트를 탐색할 때는 이 배포판의 `\\wsl$` 공유 경로를 입력하세요.</div>}
           <button className="btn" data-testid="btn-add-project" onClick={() => { if (projectInput.trim()) setProjectPaths([...projectPaths, projectInput.trim()]); setProjectInput(''); }}>추가</button>
           {scan.projects.length === 0 && <div className="note">등록된 프로젝트가 없습니다. 위에서 경로를 추가하세요.</div>}
           {scan.projects.map((p) => (
@@ -439,17 +493,17 @@ export default function App() {
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>모름 (존재만 확인)</span></div>
-          <div className="row"><span>CLI</span><span>{scan.cli.found ? '감지됨' : '없음'}</span></div>
+          <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
-        {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} /> : <div className="note">적용 범위 분석은 Claude Code 설정을 기준으로 합니다. 이 공급자의 스코프 규칙은 확인 중이며, 파일 존재 여부로 판단하세요.</div>}
+        {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} targetId={targetId} /> : <div className="note">적용 범위 분석은 Claude Code 설정을 기준으로 합니다. 이 공급자의 스코프 규칙은 확인 중이며, 파일 존재 여부로 판단하세요.</div>}
         </div>
       )}
     </div>
   );
 }
 
-function ScopeAnalysis({ scan, projectPaths }: { scan: ClaudeScan | null; projectPaths: string[] }) {
+function ScopeAnalysis({ scan, projectPaths, targetId }: { scan: ClaudeScan | null; projectPaths: string[]; targetId: string }) {
   const [reports, setReports] = useState<{ label: string; layers: SettingsLayer[]; rows: ScopeRow[] }[] | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -458,7 +512,7 @@ function ScopeAnalysis({ scan, projectPaths }: { scan: ClaudeScan | null; projec
       const out: { label: string; layers: SettingsLayer[]; rows: ScopeRow[] }[] = [];
       const targets: { label: string; project?: string }[] = [{ label: '사용자 전역' }, ...projectPaths.map((p) => ({ label: p }))];
       for (const t of targets) {
-        const layers = await window.manager!.layers(undefined, (t as { project?: string }).project);
+        const layers = await window.manager!.layers(undefined, (t as { project?: string }).project, targetId);
         const withValues = [];
         for (const l of layers) {
           if (l.exists && l.jsonOk) {
@@ -703,7 +757,7 @@ function FuncListScreen({ scan, func, scope, projectInput, onBack, onOpenFile, o
       )}
       {msg && <div className="error">{msg}</div>}
       {items === null && !msg && <div className="note">읽는 중…</div>}
-      {items !== null && items.length === 0 && <div className="note">{emptyNote(func, scan?.provider ?? 'claude')}</div>}
+      {items !== null && items.length === 0 && <div className="note">{func === 'tools' && scan?.mcpNote ? scan.mcpNote : emptyNote(func, scan?.provider ?? 'claude')}</div>}
       {(items ?? []).map((it) => (
         <div key={it.id} className="card" data-testid={`funcitem-${it.id}`} onClick={() => (it.kind === 'file' ? onOpenFile({ key: it.title, path: it.path, scope: scope as 'user' | 'project', kind: 'settings', status: { exists: true, size: 0, readable: true }, note: '' }) : onOpenItem(it))}>
           <div className="title">{it.title}</div>
