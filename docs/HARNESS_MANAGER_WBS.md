@@ -12,10 +12,11 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V0.6 Native AI Advisor | HM-08 / #37 | 실제 CLI 버전과 공식 문서 기준으로 비대화형 실행 및 부작용 제어 가능성을 검토. 한 공급자의 명시적 점검 요청에서 자료 범위 미리보기, 기존 인증 재사용, 결과 파싱, 취소·timeout·프로세스 정리까지 최소 검증. 안전 제어를 입증하지 못한 공급자는 보류. 사용량 소비와 제한을 표시. | P1, V0.5 분석 모델 뒤 |
 | V0.7 Harness Improvement | HM-09 / 신규 Issue 연결 예정 | Inspector/Advisor 결과를 Context·Skill·Rule·Role 등 변경 제안으로 바꾸고 diff·범위를 검토. 승인한 변경만 기존 백업·충돌 방지·복구 로직으로 저장. 자동 수정은 하지 않음. | P1 |
 | V0.8 Experience Loop | HM-10 / #38 | 사용자가 선택한 Memory·작업 실패·피드백으로 수동 개선 후보를 생성하고 검증 전역 승격을 막음. 선택적 Harness Review Skill은 별도 승인·검토 대상으로 다룸. | P2 |
+| V0.9 Release Candidate | RC-01 / #39 | 새 기능 확장 없이 AI 초안 작성·자료 일관성·공급자 제한 기록·UI 통합·사용 문서를 다듬어 V1.0 출시 후보를 만듦. 병합·공개 전환은 별도 승인. | P0 |
 | V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 
-현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md). Issue #36/#37/#38은 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
 
 ### V0.5 분석 하위 작업
 
