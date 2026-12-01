@@ -8,13 +8,15 @@
  * IPC (hash-checked, backup-first) in the UI layer.
  */
 import type { InspectorFile, InspectorFinding } from './inspector.js';
+import type { AdvisorFinding } from './advisor.js';
 
 export type ImprovementKind =
   | 'merge-duplicate'
   | 'fix-reference'
   | 'new-draft'
   | 'keep-and-verify'
-  | 'review-only';
+  | 'review-only'
+  | 'advisor-suggestion';
 
 export type ImprovementStatus = 'draft' | 'approved' | 'applied' | 'held' | 'rejected';
 
@@ -44,6 +46,23 @@ export interface ImprovementProposal {
   findingCode: string;
   findingId: string;
   createdAt: string;
+}
+
+export interface AdvisorHandoffSource {
+  id: string;
+  title: string;
+  kind: string;
+  scope: string;
+  path?: string;
+}
+
+export interface AdvisorHandoffReport {
+  id: string;
+  provider: InspectorFile['provider'];
+  check: string;
+  findings: AdvisorFinding[];
+  createdAt: string;
+  mode: 'direct' | 'manual-import';
 }
 
 export interface ImprovementInput {
@@ -100,6 +119,82 @@ function proposalId(provider: string, kind: string, findingId: string, target: s
 
 const NO_AUTO_DELETE = '삭제·자동 병합은 하지 않았습니다. 적용은 사용자가 승인한 뒤 기존 백업·복구 흐름으로 수행합니다.';
 
+/**
+ * Connect Advisor findings to editable proposals bound to real managed files.
+ * Only findings whose cited sources resolve to discovered files with loaded
+ * content become editable drafts (prefilled with current content, never
+ * auto-written). Everything else becomes read-only review material, and
+ * findings that favor keeping the setup become keep-and-verify.
+ */
+export function proposalsFromAdvisor(input: {
+  provider: InspectorFile['provider'];
+  report: AdvisorHandoffReport;
+  sources: AdvisorHandoffSource[];
+  files: InspectorFile[];
+  now?: string;
+}): ImprovementProposal[] {
+  const now = input.now ?? new Date().toISOString();
+  const bySourceId = new Map(input.sources.map((s) => [s.id, s]));
+  const byPath = new Map(input.files.filter((f) => f.exists).map((f) => [f.path, f]));
+  const out: ImprovementProposal[] = [];
+  for (const finding of input.report.findings.slice(0, 50)) {
+    const resolved = [...new Set(finding.sourceIds.map((id) => bySourceId.get(id)?.path).filter((p): p is string => !!p))];
+    const targets = resolved.map((p) => byPath.get(p)).filter((f): f is InspectorFile => !!f);
+    const evidence = [...finding.evidence.slice(0, 8)];
+    const recommendations = finding.recommendations.slice(0, 5);
+    const uncertainty = finding.confidence === 'low'
+      ? '확신도가 낮습니다. 제안보다 유지가 적절할 수 있습니다.'
+      : finding.confidence === 'medium'
+        ? '확신도가 중간입니다. 적용 전에 관련 항목을 직접 비교하세요.'
+        : '근거가 확인된 제안도 적용 전에 직접 비교하세요.';
+    if (!finding.preserveExisting && recommendations.length === 0) continue;
+    if (finding.preserveExisting && recommendations.length === 0) {
+      out.push({
+        id: proposalId(input.provider, 'keep-and-verify', `advisor:${finding.id}`, resolved.join('|') || finding.id),
+        kind: 'keep-and-verify', status: 'draft', title: `AI 제안 유지: ${finding.title}`.slice(0, 120),
+        problem: finding.problem.slice(0, 1200), evidence,
+        provider: input.provider, ...(targets[0]?.accountId ? { accountId: targets[0].accountId } : {}),
+        scope: targets[0]?.scope ?? 'unknown', targetPaths: [], editable: false,
+        reason: 'AI가 기존 설정을 유지할 수 있다고 판단했습니다. 변경안을 만들지 않았습니다.',
+        expectedEffect: '변경 없음.',
+        needsCheck: [...evidence.slice(0, 2), uncertainty, NO_AUTO_DELETE].slice(0, 6),
+        preserveExisting: true, findingCode: 'advisor-finding', findingId: `advisor:${finding.id}`, createdAt: now,
+      });
+      continue;
+    }
+    if (targets.length === 1 && typeof targets[0].content === 'string') {
+      const file = targets[0];
+      const before = file.content as string;
+      out.push({
+        id: proposalId(input.provider, 'advisor-suggestion', `advisor:${finding.id}`, file.id),
+        kind: 'advisor-suggestion', status: 'draft', title: `AI 제안 반영: ${finding.title}`.slice(0, 120),
+        problem: finding.problem.slice(0, 1200), evidence,
+        provider: input.provider, ...(file.accountId ? { accountId: file.accountId } : {}),
+        scope: file.scope, targetPaths: [file.path],
+        beforeText: before, loadedHash: shortHash(before), afterText: before, editable: true,
+        reason: 'AI 제안을 현재 내용에 그대로 제시합니다. 무엇도 자동으로 고치지 않았습니다.',
+        expectedEffect: '사용자가 수정·승인한 내용만 적용됩니다.',
+        needsCheck: [...recommendations, `영향: ${finding.impact}`.slice(0, 500), uncertainty],
+        preserveExisting: finding.preserveExisting, findingCode: 'advisor-finding', findingId: `advisor:${finding.id}`, createdAt: now,
+      });
+      continue;
+    }
+    if (!targets.length) continue;
+    out.push({
+      id: proposalId(input.provider, 'review-only', `advisor:${finding.id}`, resolved.join('|')),
+      kind: 'review-only', status: 'draft', title: `AI 제안 직접 검토: ${finding.title}`.slice(0, 120),
+      problem: finding.problem.slice(0, 1200), evidence,
+      provider: input.provider, scope: targets[0]?.scope ?? 'unknown', targetPaths: [],
+      editable: false,
+      reason: '여러 파일에 걸치거나 내용을 열 수 없어 편집안을 만들지 않았습니다. 제안 목록을 직접 검토하세요.',
+      expectedEffect: '효과 없음. 직접 확인용입니다.',
+      needsCheck: [...recommendations, uncertainty].slice(0, 6),
+      preserveExisting: finding.preserveExisting, findingCode: 'advisor-finding', findingId: `advisor:${finding.id}`, createdAt: now,
+    });
+  }
+  return out;
+}
+
 export function buildImprovementProposals(input: ImprovementInput): ImprovementProposal[] {
   const now = input.now ?? new Date().toISOString();
   const byId = new Map(input.files.map((file) => [file.id, file]));
@@ -117,6 +212,23 @@ export function buildImprovementProposals(input: ImprovementInput): ImprovementP
       const sorted = [...withContent].sort((a, b) => a.id.localeCompare(b.id));
       const keeper = sorted[0];
       for (const target of sorted.slice(1)) {
+        // Never merge across scopes (e.g. user-global vs project): the same
+        // sentence in different scopes is not proven to be the same directive.
+        if (target.scope !== keeper.scope) {
+          out.push({
+            id: proposalId(input.provider, 'review-only', finding.id, target.id),
+            kind: 'review-only', status: 'draft', title: '범위가 다른 동일 문구 직접 확인',
+            problem: '같은 문단이 사용자 전역과 프로젝트 등 서로 다른 범위에 있습니다. 범위별 의도가 다를 수 있어 자동으로 통합하지 않습니다.',
+            evidence: [...finding.evidence, `범위 A (${keeper.scope}): ${keeper.path}`, `범위 B (${target.scope}): ${target.path}`],
+            provider: input.provider, ...(target.accountId ? { accountId: target.accountId } : {}),
+            scope: target.scope, targetPaths: [], editable: false,
+            reason: '범위가 다르면 같은 문장이라도 적용 조건이 다를 수 있어 통합안을 만들지 않았습니다.',
+            expectedEffect: '효과 없음. 직접 확인용입니다.',
+            needsCheck: ['두 범위의 의도가 같은지 비교하세요. 같아도 한 곳을 지우기 전에 어느 범위가 우선하는지 확인하세요.', NO_AUTO_DELETE],
+            preserveExisting: true, findingCode: finding.code, findingId: finding.id, createdAt: now,
+          });
+          continue;
+        }
         const merged = removeFirstParagraph(target.content as string, common);
         if (!merged) continue;
         const before = target.content as string;

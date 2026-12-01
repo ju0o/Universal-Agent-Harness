@@ -30,6 +30,16 @@ describe('improvement proposals (fixture)', () => {
     assert.equal(rows[0].preserveExisting, true);
   });
 
+  it('does not merge the same paragraph across different scopes', () => {
+    const global = file({ id: 'user:/g.md', provider: 'claude', scope: 'user', kind: 'context', path: '/g.md', content: `${DUP}\n\nGlobal guidance.` });
+    const project = file({ id: 'project:/p.md', provider: 'claude', scope: 'project', kind: 'context', path: '/p.md', content: `Project guidance.\n\n${DUP}` });
+    const f = finding({ id: 'claude:dup:2', provider: 'claude', code: 'duplicate-instruction-text', affectedFileIds: [global.id, project.id], affectedScopes: ['user', 'project'] });
+    const rows = buildImprovementProposals({ provider: 'claude', findings: [f], files: [global, project] });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].kind, 'review-only');
+    assert.deepEqual(rows[0].targetPaths, []);
+  });
+
   it('keeps codex config candidates as verify-only without file targets', () => {
     const cfg = file({ id: 'account:/c.toml', provider: 'codex', scope: 'account', kind: 'settings', path: '/c.toml', accountId: 'acc-1' });
     const role = file({ id: 'account:/agents/explorer.toml', provider: 'codex', scope: 'account', kind: 'roles', path: '/agents/explorer.toml', accountId: 'acc-1' });

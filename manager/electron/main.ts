@@ -300,7 +300,9 @@ function safeAdvisorSources(value: unknown): AdvisorSource[] {
     if (!item || typeof item !== 'object') throw new Error('advisor-source-invalid');
     const row = item as Record<string, unknown>;
     if (typeof row.id !== 'string' || !/^src-\d{1,3}$/.test(row.id) || typeof row.title !== 'string' || typeof row.kind !== 'string' || typeof row.scope !== 'string' || typeof row.content !== 'string' || row.content.length > 256_000) throw new Error('advisor-source-invalid');
-    return { id: row.id, title: row.title.slice(0, 120), kind: row.kind.slice(0, 40), scope: row.scope.slice(0, 60), content: row.content };
+    const path = row.path === undefined ? undefined : typeof row.path === 'string' && row.path.length <= 1024 && !/[\x00-\x1f]/.test(row.path) ? row.path : null;
+    if (path === null) throw new Error('advisor-source-invalid');
+    return { id: row.id, title: row.title.slice(0, 120), kind: row.kind.slice(0, 40), scope: row.scope.slice(0, 60), content: row.content, ...(path ? { path } : {}) };
   });
 }
 function safeImportSourceIds(value: Record<string, unknown>) {
@@ -308,7 +310,7 @@ function safeImportSourceIds(value: Record<string, unknown>) {
   return [...new Set(value.sourceIds as string[])];
 }
 ipcMain.handle('manager:advisor-history', () => advisorHistory());
-const improvementKinds = new Set(['merge-duplicate', 'fix-reference', 'new-draft', 'keep-and-verify', 'review-only']);
+const improvementKinds = new Set(['merge-duplicate', 'fix-reference', 'new-draft', 'keep-and-verify', 'review-only', 'advisor-suggestion']);
 const improvementStatuses = new Set(['draft', 'approved', 'applied', 'held', 'rejected']);
 function improvementHistoryPath() { return join(app.getPath('userData'), 'improvement-history.json'); }
 function improvementHistory(): ImprovementProposal[] {

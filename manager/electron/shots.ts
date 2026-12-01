@@ -1004,11 +1004,13 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
   const root = mkdtempSync(join(tmpdir(), 'uah-hm-improve-'));
   const configHome = join(root, 'claude-config');
   const projectDir = join(root, 'project');
-  mkdirSync(configHome, { recursive: true });
+  mkdirSync(join(configHome, 'rules'), { recursive: true });
   mkdirSync(projectDir, { recursive: true });
   const duplicate = 'Always preserve the existing user configuration before making any change.';
   writeFileSync(join(configHome, 'CLAUDE.md'), `${duplicate}\n\nUser global guidance for the improvement fixture.`, 'utf8');
-  writeFileSync(join(projectDir, 'CLAUDE.md'), `Project guidance for the improvement fixture.\n\n${duplicate}`, 'utf8');
+  // Same-scope duplicate (user global): cross-scope identical text must NOT be merged.
+  writeFileSync(join(configHome, 'rules', 'notes.md'), `Fixture notes for the improvement fixture.\n\n${duplicate}`, 'utf8');
+  writeFileSync(join(projectDir, 'CLAUDE.md'), 'Project guidance for the improvement fixture, unique to this project.', 'utf8');
   const oldConfig = process.env.CLAUDE_CONFIG_DIR;
   process.env.CLAUDE_CONFIG_DIR = configHome;
   const oldUserData = process.env.ELECTRON_USER_DATA_DIR;
@@ -1038,7 +1040,7 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     if (applyDisabledBefore !== true) throw new Error('Apply must stay disabled before approval');
     const afterId = `improvement-after-${toggleId}`;
     const afterText = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="${afterId}"]').value`);
-    if (afterText.includes('Always preserve the existing user configuration') || afterText.trim().length === 0) throw new Error('Generated merge draft does not remove only the duplicate paragraph');
+    if (afterText.includes('Always preserve the existing user configuration') || !afterText.includes('Fixture notes') || afterText.trim().length === 0) throw new Error('Generated merge draft does not remove only the duplicate paragraph');
     const approveId = `improvement-approve-${toggleId}`;
     await click(win, approveId);
     const applyBtnId = `improvement-apply-${toggleId}`;
@@ -1048,19 +1050,24 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     if (!statusText.includes('적용했습니다')) throw new Error(`Apply did not succeed: ${statusText.slice(0, 160)}`);
     const projectText = readFileSync(join(projectDir, 'CLAUDE.md'), 'utf8');
     const userText = readFileSync(join(configHome, 'CLAUDE.md'), 'utf8');
-    const projectHasDup = projectText.includes(duplicate);
-    const userHasDup = userText.includes(duplicate);
-    if (projectHasDup === userHasDup) throw new Error('Merge must remove the duplicate from exactly one file');
-    if (projectHasDup && !projectText.includes('Project guidance')) throw new Error('Untargeted file content lost during merge apply');
-    if (userHasDup && !userText.includes('User global guidance')) throw new Error('Untargeted file content lost during merge apply');
+    const notesText = readFileSync(join(configHome, 'rules', 'notes.md'), 'utf8');
+    if (!userText.includes(duplicate)) throw new Error('Keeper file was modified; only the duplicate target may change');
+    if (notesText.includes(duplicate)) throw new Error('Duplicate paragraph still present in the merge target after apply');
+    if (!notesText.includes('Fixture notes')) throw new Error('Untargeted file content lost during merge apply');
+    if (!projectText.includes('unique to this project')) throw new Error('Project file must not change');
     step('improvement-apply-restore', true, 'approved merge applied with backup; one copy kept');
     const restoreId = `improvement-restore-${toggleId}`;
     await click(win, restoreId);
     await new Promise((r) => setTimeout(r, 1500));
-    const restoredProject = readFileSync(join(projectDir, 'CLAUDE.md'), 'utf8');
+    const restoredNotes = readFileSync(join(configHome, 'rules', 'notes.md'), 'utf8');
     const restoredUser = readFileSync(join(configHome, 'CLAUDE.md'), 'utf8');
-    if (!restoredProject.includes(duplicate) || !restoredUser.includes(duplicate)) throw new Error('Restore did not bring back the original content');
+    if (!restoredNotes.includes(duplicate) || !restoredUser.includes(duplicate)) throw new Error('Restore did not bring back the original content');
     step('improvement-restore', true, 'backup restore returned the original content');
+    await click(win, 'btn-review-skill-draft');
+    const skillCards = await win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid="improvement-card"]')].map(x=>x.innerText)`);
+    if (!skillCards.some((line: string) => line.includes('Harness Review Skill 초안'))) throw new Error('Review skill draft was not offered as an opt-in proposal');
+    if (!skillCards.some((line: string) => line.includes('자동 Hook'))) throw new Error('Review skill draft does not state opt-in terms');
+    step('improvement-review-skill', true, 'opt-in review skill draft offered without auto-install');
     await shot(win, outDir, 'v070-improvement-flow');
   } catch (e) {
     step('error', false, String(e).slice(0, 300));

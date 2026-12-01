@@ -3,7 +3,7 @@ import { maskSecretsInText } from '../src/ui-utils.js';
 export type AdvisorProvider = 'claude' | 'codex' | 'opencode';
 export type AdvisorCheck = 'full' | 'conflicts' | 'memory' | 'optimize' | 'context' | 'skills' | 'hooks' | 'roles' | 'rules' | 'tools' | 'settings';
 
-export interface AdvisorSource { id: string; title: string; kind: string; scope: string; content: string }
+export interface AdvisorSource { id: string; title: string; kind: string; scope: string; content: string; path?: string }
 export interface AdvisorPayload { provider: AdvisorProvider; check: AdvisorCheck; content: string; sourceIds: string[]; sourceCount: number; omittedCount: number; estimatedInputTokens: number }
 
 const MAX_SOURCE_CHARS = 12_000;
@@ -40,7 +40,7 @@ function fingerprint(kind: string, text: string) {
 
 export function buildAdvisorPayload(input: { provider: AdvisorProvider; check: AdvisorCheck; sources: AdvisorSource[]; includeMemory?: boolean }): AdvisorPayload {
   const allowed = KIND_BY_CHECK[input.check];
-  const seen = new Map<string, { id: string; title: string; kind: string; scope: string; content: string; sourceIds: string[] }>();
+  const seen = new Map<string, { id: string; title: string; kind: string; scope: string; content: string; sourceIds: string[]; path?: string }>();
   let omittedCount = 0;
   let usedChars = 0;
   for (const source of input.sources) {
@@ -53,7 +53,7 @@ export function buildAdvisorPayload(input: { provider: AdvisorProvider; check: A
     const duplicate = seen.get(key);
     if (duplicate) { duplicate.sourceIds.push(source.id); continue; }
     if (usedChars + text.length > MAX_TOTAL_CHARS) { omittedCount++; continue; }
-    const row = { id: source.id, title: scrubAdvisorText(source.title).slice(0, 120), kind: source.kind, scope: source.scope.slice(0, 60), content: text, sourceIds: [source.id] };
+    const row = { id: source.id, title: scrubAdvisorText(source.title).slice(0, 120), kind: source.kind, scope: source.scope.slice(0, 60), content: text, sourceIds: [source.id], ...(typeof source.path === 'string' && source.path ? { path: source.path.slice(0, 1024) } : {}) };
     seen.set(key, row);
     usedChars += text.length;
   }

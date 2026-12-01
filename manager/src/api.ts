@@ -18,7 +18,8 @@ export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCode
 export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
 export { buildAdvisorPayload, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload } from '../electron/advisor-shared.js';
 export type { AdvisorFinding, AdvisorReport } from '../electron/advisor.js';
-export { buildImprovementProposals, commonParagraph, type ImprovementKind, type ImprovementProposal, type ImprovementStatus } from '../electron/improvement.js';
+export { buildImprovementProposals, commonParagraph, proposalsFromAdvisor, type ImprovementKind, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffReport, type AdvisorHandoffSource } from '../electron/improvement.js';
+export { analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, type ExperienceCandidate, type ExperienceMemory } from '../electron/experience.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
 export interface ScannedFile {
   key: string;
