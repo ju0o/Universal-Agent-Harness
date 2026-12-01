@@ -13,6 +13,8 @@ import {
 } from './workspace-registry.js';
 import { inspectGitPath, type GitInfo } from './git-status.js';
 import { buildLaunchPlan, runLaunchPlan, type LaunchRequest, type LaunchPlan, type LaunchResult } from './workspace-launch.js';
+import { resolveExecutable, verifyWslAvailable } from './process-verify.js';
+import { acquireRegistryLock } from './registry-lock.js';
 
 const IS_WIN = process.platform === 'win32';
 
@@ -136,6 +138,13 @@ function readRaw(): RawRead {
  *     backup and report failure so the caller never shows success.
  */
 function commit(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
+  const lock = acquireRegistryLock(root);
+  if (!lock.ok) return { ok: false, error: lock.error };
+  try { return commitLocked(root, expectedHash, data, action, meta); }
+  finally { lock.release(); }
+}
+
+function commitLocked(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
   const path = registryPath(root);
   const currentHash = fileHash(readFileSync(path, 'utf8'));
   if (currentHash !== expectedHash) return { ok: false, error: 'registry-changed-externally' };
@@ -164,9 +173,10 @@ function commit(root: string, expectedHash: string, data: Record<string, unknown
     const entry = { ts: new Date().toISOString(), action, ...meta };
     writeFileSync(journalPath(root), `${JSON.stringify(entry)}\n`, { encoding: 'utf8', flag: 'a' });
   } catch {
-    // Restore the pre-write file so an unjournaled change is not left applied.
-    try { copyFileSync(backupFile, path); } catch { /* best effort restore */ }
-    return { ok: false, error: 'journal-failed' };
+    // Restore the pre-write file; distinguish a failed restore.
+    let restored = true;
+    try { copyFileSync(backupFile, path); } catch { restored = false; }
+    return { ok: false, error: restored ? 'journal-failed' : 'journal-restore-failed' };
   }
   return { ok: true };
 }
@@ -211,8 +221,8 @@ export async function openProject(id: string): Promise<OpenResult> {
   return { ok: true, path: raw };
 }
 
-export interface GitStatusResult { ok: boolean; error?: string; checkedAt?: string; results?: GitInfo[]; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null }
-export function gitStatusForProject(id: string): GitStatusResult {
+export interface GitStatusResult { ok: boolean; error?: string; checkedAt?: string; results?: GitInfo[]; truncated?: boolean; total?: number; hasMore?: boolean; offset?: number; limit?: number; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null }
+export function gitStatusForProject(id: string, opts: { offset?: number; limit?: number } = {}): GitStatusResult {
   const state = getState();
   if (!state.exists) return { ok: false, error: state.error ?? 'registry-missing' };
   const p = state.projects.find((x) => x.id.toLowerCase() === id.toLowerCase());
@@ -224,11 +234,14 @@ export function gitStatusForProject(id: string): GitStatusResult {
   const seen = new Set<string>();
   const uniq: string[] = [];
   for (const x of paths) { const k = x.toLowerCase(); if (!seen.has(k)) { seen.add(k); uniq.push(x); } }
-  const capped = uniq.slice(0, 20);
+  const offset = Math.max(0, Math.floor(opts.offset ?? 0));
+  const limit = Math.max(1, Math.min(50, Math.floor(opts.limit ?? 20)));
+  const page = uniq.slice(offset, offset + limit);
   return {
-    ok: true, checkedAt: new Date().toISOString(), truncated: uniq.length > capped.length,
+    ok: true, checkedAt: new Date().toISOString(), total: uniq.length, offset, limit,
+    hasMore: offset + page.length < uniq.length, truncated: uniq.length > page.length + offset,
     registryStatus: p.status, lastVerifiedAt: p.last_verified_at, liveSession: p.live_session,
-    results: capped.map((x) => inspectGitPath(x)),
+    results: page.map((x) => inspectGitPath(x)),
   };
 }
 
@@ -238,15 +251,26 @@ export function planProjectLaunch(id: string, req: LaunchRequest): { ok: true; p
   const p = state.projects.find((x) => x.id.toLowerCase() === id.toLowerCase());
   if (!p) return { ok: false, error: 'not-found' };
   if (!p.primaryPath) return { ok: false, error: 'no-primary-path' };
-  if (IS_WIN && isPosixInternalPath(p.primaryPath)) return { ok: false, error: 'posix-internal-path' };
+  if (req.mode !== 'wsl-tmux' && IS_WIN && isPosixInternalPath(p.primaryPath)) return { ok: false, error: 'posix-internal-path' };
   if (!existsSync(p.primaryPath)) return { ok: false, error: 'path-missing' };
-  return buildLaunchPlan({ mode: req.mode, provider: req.provider ?? null, codexHome: req.codexHome ?? null, cwd: p.primaryPath, platform: process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux' });
+  if (req.codexHome && !existsSync(req.codexHome)) return { ok: false, error: 'codex-home-missing' };
+  return buildLaunchPlan({
+    mode: req.mode, provider: req.provider ?? null, codexHome: req.codexHome ?? null, cwd: p.primaryPath,
+    session: req.session ?? null,
+    platform: process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux',
+  });
 }
 
-/** Launch only when explicitly requested by the user. */
+/** Launch only when explicitly requested by the user. Preflights the required
+ * executable so a missing CLI/terminal is reported as failure, not success. */
 export function launchProject(id: string, req: LaunchRequest): LaunchResult {
   const planned = planProjectLaunch(id, req);
   if (!planned.ok) return { ok: false, error: planned.error };
+  const need = planned.plan.requires;
+  if (need === 'wsl') { if (!verifyWslAvailable()) return { ok: false, error: 'wsl-unavailable', plan: planned.plan }; }
+  else if (need && need !== 'sh' && !resolveExecutable(need)) {
+    return { ok: false, error: need === 'powershell' ? 'powershell-not-found' : `${need}-not-found`, plan: planned.plan };
+  }
   return runLaunchPlan(planned.plan);
 }
 

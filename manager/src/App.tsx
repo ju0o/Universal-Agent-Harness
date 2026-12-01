@@ -7,13 +7,13 @@ import {
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
-  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto, type GitInfoDto,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto, type GitInfoDto, type TaskDto, type TasksStateDto,
   buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
 type Screen =
   | { name: 'select' }
-  | { name: 'claude'; tab: 'home' | 'projects' | 'workspace' | 'roles' | 'diag' | 'advisor' | 'improve' }
+  | { name: 'claude'; tab: 'home' | 'projects' | 'workspace' | 'tasks' | 'roles' | 'diag' | 'advisor' | 'improve' }
   | { name: 'funcs'; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'funclist'; func: FuncId; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'detail'; file: ScannedFile; back: Screen }
@@ -630,7 +630,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -696,6 +696,7 @@ export default function App() {
         </>
       )}
       {tab === 'workspace' && <WorkspacePanel codexProfiles={codexProfiles} targetId={targetId} />}
+      {tab === 'tasks' && <TasksPanel scan={scan} codexProfiles={codexProfiles} targetId={targetId} />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>미검증 (파일 존재와 별개)</span></div>
@@ -1821,11 +1822,12 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
   const [showRegister, setShowRegister] = useState(false);
   const [reg, setReg] = useState({ id: '', name: '', origin: '', path: '', plannedPath: '', protected: false });
   const [planned, setPlanned] = useState('');
-  const [git, setGit] = useState<{ checkedAt?: string; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results: GitInfoDto[] } | null>(null);
+  const [git, setGit] = useState<{ checkedAt?: string; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results: GitInfoDto[]; hasMore?: boolean; total?: number } | null>(null);
   const [gitBusy, setGitBusy] = useState(false);
   const [gitNonce, setGitNonce] = useState(0);
   const [launchProvider, setLaunchProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [launchCodexHome, setLaunchCodexHome] = useState('');
+  const [wslSession, setWslSession] = useState('');
   const [launchMsg, setLaunchMsg] = useState('');
 
   const load = async () => { if (!window.manager) return; const s = await window.manager.workspaceGet(); setState(s); setFiltered(s.projects); };
@@ -1849,7 +1851,7 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
     let cancelled = false;
     setGitBusy(true); setLaunchMsg('');
     window.manager.workspaceGitStatus(selected)
-      .then((r) => { if (!cancelled) { setGit(r.ok ? { checkedAt: r.checkedAt, truncated: r.truncated, registryStatus: r.registryStatus, lastVerifiedAt: r.lastVerifiedAt, liveSession: r.liveSession, results: r.results ?? [] } : { results: [] }); } })
+      .then((r) => { if (!cancelled) { setGit(r.ok ? { checkedAt: r.checkedAt, truncated: r.truncated, registryStatus: r.registryStatus, lastVerifiedAt: r.lastVerifiedAt, liveSession: r.liveSession, results: r.results ?? [], hasMore: r.hasMore, total: r.total } : { results: [] }); } })
       .catch(() => { if (!cancelled) setGit({ results: [] }); })
       .finally(() => { if (!cancelled) setGitBusy(false); });
     return () => { cancelled = true; };
@@ -1897,6 +1899,44 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
   };
 
   const refreshGit = () => setGitNonce((n) => n + 1);
+  const loadMoreGit = async () => {
+    if (!window.manager || !selected) return;
+    const offset = git?.results.length ?? 0;
+    setGitBusy(true);
+    try {
+      const r = await window.manager.workspaceGitStatus(selected, { offset, limit: 20 });
+      if (r.ok) setGit((prev) => ({ ...(prev ?? { results: [] }), results: [...(prev?.results ?? []), ...(r.results ?? [])], hasMore: r.hasMore, total: r.total, checkedAt: r.checkedAt }));
+    } catch { /* ignore */ } finally { setGitBusy(false); }
+  };
+  const launchWsl = async () => {
+    if (!window.manager || !selected) return;
+    setBusy(true); setLaunchMsg('');
+    try {
+      const session = wslSession.trim() || `hm-${selected}`.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40);
+      const r = await window.manager.workspaceLaunch(selected, { mode: 'wsl-tmux', session });
+      setLaunchMsg(r.ok ? `WSL tmux 세션 ${session}을 요청했습니다(pid ${r.pid ?? '?'}).` : `WSL/tmux 실행 실패: ${r.error === 'wsl-unavailable' ? 'WSL을 찾지 못했습니다' : r.error === 'session-invalid' ? '세션 이름이 올바르지 않습니다' : r.error ?? ''}`);
+    } catch (e) { setLaunchMsg(`WSL/tmux 실행 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+  const registerAndLaunchTask = async () => {
+    if (!window.manager || !selected || !sel) return;
+    setBusy(true); setLaunchMsg('');
+    try {
+      const created = await window.manager.taskCreate({
+        title: `${sel.name} · ${launchProvider}`, role: 'agent', projectId: sel.id, workspacePath: sel.primaryPath ?? '',
+        host: targetId, provider: launchProvider, accountId: launchProvider === 'codex' ? (launchCodexHome || null) : null, status: 'registered',
+      });
+      if (!created.ok || !created.task) { setLaunchMsg(`Task 등록 실패: ${created.error ?? ''}`); return; }
+      const req = { mode: 'provider' as const, provider: launchProvider as 'claude' | 'codex' | 'opencode', codexHome: launchProvider === 'codex' ? (launchCodexHome || null) : null };
+      const r = await window.manager.workspaceLaunch(selected, req);
+      if (r.ok) {
+        await window.manager.taskUpdate(created.task.id, { status: 'started' } as never).catch(() => undefined);
+        setLaunchMsg(`Task ${created.task.id} 등록 + ${launchProvider} 실행을 요청했습니다(pid ${r.pid ?? '?'}). 소유권은 '소유권 검증'으로 확인하세요.`);
+      } else {
+        await window.manager.taskUpdate(created.task.id, { status: 'failed' } as never).catch(() => undefined);
+        setLaunchMsg(`Task ${created.task.id} 등록했지만 실행 실패: ${r.error ?? ''}`);
+      }
+    } catch (e) { setLaunchMsg(`Task 등록/실행 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
   const launch = async (mode: 'terminal' | 'provider') => {
     if (!window.manager || !selected) return;
     setBusy(true); setLaunchMsg('');
@@ -1983,6 +2023,11 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
             </select>}
             <button className="btn" data-testid="workspace-launch-provider-run" disabled={busy} onClick={() => { void launch('provider'); }} style={{ marginLeft: 6 }}>{launchProvider === 'claude' ? 'Claude 실행' : launchProvider === 'codex' ? 'Codex 실행' : 'OpenCode 실행'}</button>
           </div>
+          <div className="row" style={{ marginTop: 6 }}>
+            <input className="input" data-testid="workspace-wsl-session" placeholder={`WSL tmux 세션 (선택, 기본 hm-${sel.id})`} value={wslSession} onChange={(e) => setWslSession(e.target.value)} />
+            <button className="back" data-testid="workspace-launch-wsl" disabled={busy} onClick={() => { void launchWsl(); }} style={{ marginLeft: 6 }}>WSL/tmux에서 열기</button>
+            <button className="btn" data-testid="workspace-register-task-run" disabled={busy} onClick={() => { void registerAndLaunchTask(); }} style={{ marginLeft: 6 }}>Task 등록 + 실행</button>
+          </div>
           <div className="sub">기존 CLI/터미널을 이 프로젝트 폴더에서 시작합니다. 자체 터미널·오케스트레이션 엔진을 만들지 않으며, 선택한 Codex 계정은 그 프로필의 CODEX_HOME만 사용합니다. 실행 환경: {targetId}.</div>
           <div className="section-label">실시간 Git 검사</div>
           <div className="row">
@@ -1995,6 +2040,7 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
               <span>{g.statusClass}{g.isLinkedWorktree ? ' · 연결 worktree' : ' · 기준 clone'}{g.branch ? ` · ${g.branch}` : ''}{g.upstream ? ` · ↔ ${g.upstream}` : ''}{g.dirty ? ` · 변경 ${g.dirty}` : ''}{g.untracked ? ` · 미추적 ${g.untracked}` : ''}{g.ahead ? ` · ↑${g.ahead}` : ''}{g.behind ? ` · ↓${g.behind}` : ''}{g.stash ? ` · stash ${g.stash}` : ''}{g.error ? ` · ${g.error}` : ''} · {g.engine === 'wsl-git' ? 'WSL git' : 'Windows git'}</span>
             </div>)}
             {git && !git.results.length && <div className="note">검사할 경로가 없거나 검사 결과가 없습니다.</div>}
+            {git?.hasMore && <button className="back" data-testid="workspace-git-more" disabled={gitBusy} onClick={() => { void loadMoreGit(); }}>더 보기 ({git.results.length}/{git.total})</button>}
           </div>
           <label className="field-label" htmlFor="workspace-planned">계획 경로(메타데이터) 변경 — 실제 폴더 이동 아님</label>
           <input id="workspace-planned" className="input" data-testid="workspace-planned-input" value={planned} onChange={(e) => setPlanned(e.target.value)} placeholder="새 planned_path" />
@@ -2005,6 +2051,149 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
       </>
     )}
     {msg && <div className="note" data-testid="workspace-status-msg">{msg}</div>}
+  </section>;
+}
+
+const TASK_STATUS_LABEL: Record<string, string> = { registered: '등록됨(요청)', started: '시작됨(미검증)', running: '실행 중(검증)', completed: '완료', failed: '실패', unknown: '확인 불가' };
+const TASK_PROVIDERS = ['claude', 'codex', 'opencode', 'manual'];
+
+function TasksPanel({ scan, codexProfiles, targetId }: { scan: ClaudeScan | null; codexProfiles: { id: string; name: string; path: string }[]; targetId: string }) {
+  const [tasksState, setTasksState] = useState<TasksStateDto | null>(null);
+  const [ws, setWs] = useState<WorkspaceStateDto | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
+  const [providerFilter, setProviderFilter] = useState('');
+  const [selected, setSelected] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [showRegister, setShowRegister] = useState(false);
+  const [form, setForm] = useState({ title: '', role: '', projectId: '', provider: 'manual', accountId: '', tmuxSession: '', tmuxPane: '' });
+  const [result, setResult] = useState('');
+  const [handoff, setHandoff] = useState('');
+  const [owned, setOwned] = useState('');
+
+  const load = async () => { if (!window.manager) return; const [t, w] = await Promise.all([window.manager.tasksGet(), window.manager.workspaceGet()]); setTasksState(t); setWs(w); };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => { const t = tasksState?.tasks.find((x) => x.id === selected); setResult(t?.result ?? ''); setHandoff(t?.handoff ?? ''); setOwned(''); }, [selected, tasksState]);
+
+  const reloadTasks = async () => { if (window.manager) setTasksState(await window.manager.tasksGet()); };
+  const create = async () => {
+    if (!window.manager || !ws) return;
+    const project = ws.projects.find((p) => p.id === form.projectId);
+    if (!project || !project.primaryPath) { setMsg('연결할 프로젝트와 실제 기준 경로가 필요합니다.'); return; }
+    setBusy(true);
+    try {
+      const r = await window.manager.taskCreate({
+        title: form.title, role: form.role, projectId: project.id, workspacePath: project.primaryPath,
+        host: targetId, provider: form.provider,
+        accountId: form.provider === 'codex' ? (form.accountId || null) : null,
+        tmuxSession: form.tmuxSession || null, tmuxPane: form.tmuxPane || null,
+        status: 'registered',
+      });
+      if (r.ok) { setTasksState(r.state ?? null); setMsg('작업을 등록했습니다(요청). 외부에서 시작한 세션이면 소유권 검증으로 확인하세요.'); setShowRegister(false); setForm({ title: '', role: '', projectId: '', provider: 'manual', accountId: '', tmuxSession: '', tmuxPane: '' }); }
+      else setMsg(`등록하지 못했습니다: ${r.error === 'project-not-found' ? '프로젝트를 찾을 수 없습니다' : r.error === 'workspace-path-mismatch' ? '경로가 프로젝트 기준 경로와 다릅니다' : r.error ?? '알 수 없음'}`);
+    } catch (e) { setMsg(`등록하지 못했습니다: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+  const verify = async (id: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try { const r = await window.manager.taskVerify(id); if (r.ok) { setTasksState(r.state ?? null); const ev = r.evidence; setMsg(`소유권 검증: 프로세스 ${ev?.processes.length ?? 0}개, tmux ${ev?.tmux ?? 'n/a'} · 상태 ${r.task?.status ?? ''}`); } else setMsg(`검증하지 못했습니다: ${r.error ?? ''}`); }
+    catch (e) { setMsg(`검증하지 못했습니다: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+  const complete = async (id: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try { const r = await window.manager.taskComplete(id, { result: result || null, handoff: handoff || null }); if (r.ok) { setTasksState(r.state ?? null); setMsg('작업 완료와 인수인계를 기록했습니다.'); } else setMsg(`완료 기록 실패: ${r.error ?? ''}`); }
+    catch (e) { setMsg(`완료 기록 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+  const showOwned = async (id: string) => {
+    if (!window.manager) return;
+    try { const r = await window.manager.taskOwned(id); setOwned(JSON.stringify(r, null, 2)); } catch { setOwned(''); }
+  };
+  const openWorkspace = async (projectId: string) => {
+    if (!window.manager) return;
+    try { const r = await window.manager.workspaceOpen(projectId); setMsg(r.ok ? `Workspace 폴더: ${r.path}` : `폴더를 열지 못했습니다: ${r.error ?? ''}`); } catch (e) { setMsg(friendlyError(e)); }
+  };
+
+  const tasks = tasksState?.tasks ?? [];
+  const filtered = tasks.filter((t) => {
+    if (statusFilter && t.status !== statusFilter) return false;
+    if (projectFilter && t.projectId !== projectFilter) return false;
+    if (providerFilter && t.provider !== providerFilter) return false;
+    if (query && !`${t.id} ${t.title} ${t.projectId} ${t.provider} ${t.host} ${t.role}`.toLowerCase().includes(query.toLowerCase())) return false;
+    return true;
+  });
+  const sel = tasks.find((t) => t.id === selected) ?? null;
+
+  return <section className="advisor-pane" data-testid="tasks-panel">
+    <div className="row"><strong>Tasks</strong><span>Registry: {tasksState?.root ?? '미연결'}{tasksState?.error ? ` · ${tasksState.error}` : ''}</span></div>
+    <div className="sub">작업 등록·세션·소유권을 기존 Registry 루트에 기록합니다. 실행 요청·프로세스 시작·세션 연결·완료를 구분하며, PID만으로 소유권을 확정하지 않습니다. 확인 불가는 실행 중/완료로 추정하지 않습니다.</div>
+    {tasksState?.summary && <div className="row" data-testid="tasks-summary">{TASK_PROVIDERS.length ? Object.entries(tasksState.summary).map(([k, v]) => `${TASK_STATUS_LABEL[k] ?? k} ${v}`).join(' · ') : ''} · 전체 {tasks.length}</div>}
+    <div className="row" style={{ marginTop: 6 }}>
+      <input className="input" data-testid="tasks-search" placeholder="작업 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <select className="input" data-testid="tasks-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ marginLeft: 6, width: 130 }}>
+        <option value="">전체 상태</option>
+        {Object.keys(TASK_STATUS_LABEL).map((k) => <option key={k} value={k}>{TASK_STATUS_LABEL[k]}</option>)}
+      </select>
+      <select className="input" data-testid="tasks-project-filter" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} style={{ marginLeft: 6, width: 150 }}>
+        <option value="">전체 프로젝트</option>
+        {(ws?.projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      <select className="input" data-testid="tasks-provider-filter" value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} style={{ marginLeft: 6, width: 120 }}>
+        <option value="">전체 공급자</option>
+        {TASK_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+      </select>
+    </div>
+    <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="tasks-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '수동 등록 (외부에서 시작한 작업)'}</button></div>
+    {showRegister && <div className="card" data-testid="tasks-register-form">
+      <div className="sub">외부 터미널에서 직접 시작한 Agent를 기존 Workspace 프로젝트에 연결합니다. 세션 정보는 검증 전까지 '등록됨(요청)'으로 둡니다.</div>
+      <input className="input" data-testid="tasks-register-title" placeholder="작업명 (필수)" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} style={{ marginTop: 6 }} />
+      <input className="input" data-testid="tasks-register-role" placeholder="역할 (선택)" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} style={{ marginTop: 6 }} />
+      <select className="input" data-testid="tasks-register-project" value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} style={{ marginTop: 6 }}>
+        <option value="">프로젝트 선택</option>
+        {(ws?.projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.id})</option>)}
+      </select>
+      <select className="input" data-testid="tasks-register-provider" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} style={{ marginTop: 6 }}>
+        {TASK_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+      </select>
+      {form.provider === 'codex' && <select className="input" data-testid="tasks-register-account" value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} style={{ marginTop: 6 }}>
+        <option value="">기본 Codex 계정</option>
+        {codexProfiles.map((p) => <option key={p.id} value={p.path}>{p.name}</option>)}
+      </select>}
+      <div className="row" style={{ marginTop: 6 }}>
+        <input className="input" data-testid="tasks-register-tmux-session" placeholder="tmux 세션 (선택)" value={form.tmuxSession} onChange={(e) => setForm({ ...form, tmuxSession: e.target.value })} />
+        <input className="input" data-testid="tasks-register-tmux-pane" placeholder="tmux pane (선택)" value={form.tmuxPane} onChange={(e) => setForm({ ...form, tmuxPane: e.target.value })} style={{ marginLeft: 6 }} />
+      </div>
+      <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="tasks-register-submit" disabled={busy || !form.title.trim() || !form.projectId} onClick={() => { void create(); }}>등록</button></div>
+    </div>}
+    <div className="section-label">작업 ({filtered.length})</div>
+    <div data-testid="tasks-list">
+      {filtered.map((t) => <button key={t.id} className="project-row" data-testid={`task-row-${t.id}`} onClick={() => setSelected(t.id)}>
+        <span className="project-copy"><span className="title">{t.title} <span className="badge">{TASK_STATUS_LABEL[t.status] ?? t.status}</span></span><span className="sub">{t.projectId} · {t.provider}{t.host ? ` · ${t.host}` : ''}{t.tmuxSession ? ` · tmux ${t.tmuxSession}` : ''}</span></span><span className="project-open">›</span>
+      </button>)}
+      {!filtered.length && <div className="note">조건에 맞는 작업이 없습니다.</div>}
+    </div>
+    {sel && <div className="detail" data-testid="tasks-detail">
+      <div className="row"><strong>{sel.title}</strong><span>{sel.id} · {TASK_STATUS_LABEL[sel.status] ?? sel.status}</span></div>
+      <div className="row"><span>프로젝트/경로</span><span className="path">{sel.projectId} · {sel.workspacePath}</span></div>
+      <div className="row"><span>Host/Provider/Account</span><span>{sel.host || '-'} · {sel.provider}{sel.accountId ? ` · ${sel.accountId}` : ''}</span></div>
+      <div className="row"><span>세션</span><span>native {sel.nativeSession ?? '-'} · tmux {sel.tmuxSession ?? '-'}{sel.tmuxPane ? `/${sel.tmuxPane}` : ''}</span></div>
+      <div className="row"><span>시각</span><span>시작 {sel.startedAt ? new Date(sel.startedAt).toLocaleString() : '-'} · 종료 {sel.endedAt ? new Date(sel.endedAt).toLocaleString() : '-'} · 확인 {sel.lastCheckedAt ? new Date(sel.lastCheckedAt).toLocaleString() : '-'}</span></div>
+      <div className="row"><span>소유 프로세스</span><span>{sel.ownership.processes.length ? sel.ownership.processes.map((p) => `pid ${p.pid}${p.verified ? ' ✓' : ''}`).join(', ') : '없음'}</span></div>
+      <div className="row" style={{ marginTop: 6 }}>
+        <button className="btn" data-testid="task-verify" disabled={busy} onClick={() => { void verify(sel.id); }}>소유권 검증</button>
+        <button className="back" data-testid="task-open-workspace" disabled={busy} onClick={() => { void openWorkspace(sel.projectId); }} style={{ marginLeft: 6 }}>Workspace 열기</button>
+        <button className="back" data-testid="task-owned" onClick={() => { void showOwned(sel.id); }} style={{ marginLeft: 6 }}>W4 소유 자원 보기</button>
+      </div>
+      {owned && <pre className="path" data-testid="task-owned-view">{owned}</pre>}
+      <label className="field-label" htmlFor="task-result">작업 결과</label>
+      <textarea id="task-result" className="input" data-testid="task-result" value={result} onChange={(e) => setResult(e.target.value)} />
+      <label className="field-label" htmlFor="task-handoff">Handoff</label>
+      <textarea id="task-handoff" className="input" data-testid="task-handoff" value={handoff} onChange={(e) => setHandoff(e.target.value)} />
+      <button className="btn" data-testid="task-complete" disabled={busy} onClick={() => { void complete(sel.id); }}>완료 + 인수인계 기록</button>
+    </div>}
+    {msg && <div className="note" data-testid="tasks-status-msg">{msg}</div>}
   </section>;
 }
 

@@ -1381,3 +1381,106 @@ export async function workspaceTest(outDir: string): Promise<UiTestReport> {
   }
   return { uitest: 'harness-workspace', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
+
+export async function tasksTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-tasks-'));
+  const regDir = join(root, 'Registry');
+  mkdirSync(regDir, { recursive: true });
+  const alphaPath = join(root, 'Projects', 'alpha');
+  mkdirSync(alphaPath, { recursive: true });
+  const regPath = join(regDir, 'projects.json');
+  const tasksPath = join(regDir, 'tasks.json');
+  const journalPath = join(regDir, 'journal.jsonl');
+  writeFileSync(regPath, JSON.stringify({ schema_version: 1, generated_at: '2026-12-01T00:00:00.000Z', host: 'fixture-host', standard_root: root, summary: {}, projects: [
+    { id: 'alpha', name: 'Alpha', status: 'ACTIVE', protected: false, reason: '', origin: null, planned_path: alphaPath, primary: { path: alphaPath, branch: 'main' }, counts: { checkouts: 1, worktrees: 0, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: alphaPath }], worktrees: [] },
+  ] }, null, 2), 'utf8');
+  writeFileSync(journalPath, '', 'utf8');
+  const oldRoot = process.env.WS_ROOT;
+  process.env.WS_ROOT = root;
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const setVal = (sel: string, val: string) => `(() => { const el = document.querySelector('${sel}'); const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype; const s = Object.getOwnPropertyDescriptor(proto, 'value').set; s.call(el, ${JSON.stringify(val)}); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); })()`;
+  const readTasks = () => JSON.parse(readFileSync(tasksPath, 'utf8')) as { tasks: Array<Record<string, unknown>> };
+  try {
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await waitFor(win, 'tab-tasks', 20000);
+    await click(win, 'tab-tasks');
+    await waitFor(win, 'tasks-panel', 15000);
+    step('tasks-open-tab', true, 'Tasks tab opens against the existing Registry root');
+
+    // A) manual registration (external session) — status registered, not running.
+    await click(win, 'tasks-register-toggle');
+    await win.webContents.executeJavaScript(setVal('[data-testid="tasks-register-title"]', 'Manual external work'));
+    await win.webContents.executeJavaScript(setVal('[data-testid="tasks-register-project"]', 'alpha'));
+    await click(win, 'tasks-register-submit');
+    await new Promise((r) => setTimeout(r, 800));
+    let data = readTasks();
+    if (data.tasks.length !== 1) throw new Error('manual register did not create a task');
+    const t1 = data.tasks[0];
+    if (t1.status !== 'registered') throw new Error(`registered status wrong: ${String(t1.status)}`);
+    if (t1.projectId !== 'alpha' || t1.workspacePath !== alphaPath) throw new Error('task not linked to project baseline path');
+    if (!readFileSync(journalPath, 'utf8').includes('task-create')) throw new Error('task-create journal missing');
+    step('tasks-manual-register', true, 'manual task registers to the project with baseline path + journal');
+
+    // Ownership verify with no evidence must be 'unknown', never running/completed.
+    const id1 = String(t1.id);
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-${id1}"]').click()`);
+    await waitFor(win, 'tasks-detail', 8000);
+    await click(win, 'task-verify');
+    await new Promise((r) => setTimeout(r, 1200));
+    data = readTasks();
+    const v1 = data.tasks.find((t) => t.id === id1)!;
+    if (v1.status !== 'unknown') throw new Error(`unverifiable task status should be unknown: ${String(v1.status)}`);
+    const verifyMsg = await text(win, 'tasks-status-msg');
+    if (!verifyMsg.includes('소유권 검증')) throw new Error('verify result not shown');
+    step('tasks-verify-unknown', true, 'unknown ownership is reported as unknown (not running/completed)');
+
+    // Multiple tasks on one project keep separate ownership.
+    await click(win, 'tasks-register-toggle');
+    await win.webContents.executeJavaScript(setVal('[data-testid="tasks-register-title"]', 'Second task'));
+    await win.webContents.executeJavaScript(setVal('[data-testid="tasks-register-project"]', 'alpha'));
+    await click(win, 'tasks-register-submit');
+    await new Promise((r) => setTimeout(r, 800));
+    data = readTasks();
+    if (data.tasks.length !== 2) throw new Error('second task not created');
+    const ids = new Set(data.tasks.map((t) => t.id));
+    if (ids.size !== 2) throw new Error('task ids collided');
+    step('tasks-multiple', true, 'two tasks on one project have distinct ids and ownership');
+
+    // Complete with result + handoff.
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-${id1}"]').click()`);
+    await waitFor(win, 'task-result', 8000);
+    await win.webContents.executeJavaScript(setVal('[data-testid="task-result"]', 'finished result'));
+    await win.webContents.executeJavaScript(setVal('[data-testid="task-handoff"]', 'handoff notes'));
+    await click(win, 'task-complete');
+    await new Promise((r) => setTimeout(r, 900));
+    data = readTasks();
+    const c1 = data.tasks.find((t) => t.id === id1)!;
+    if (c1.status !== 'completed' || !c1.endedAt) throw new Error('complete did not set status/endedAt');
+    if (c1.result !== 'finished result' || c1.handoff !== 'handoff notes') throw new Error('result/handoff not saved');
+    step('tasks-complete', true, 'completion records result, handoff, endedAt');
+
+    // W4 data contract (read-only ownership view).
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-owned"]').click()`);
+    await new Promise((r) => setTimeout(r, 500));
+    const ownedText = await text(win, 'task-owned-view');
+    if (!ownedText.includes('processes') || !ownedText.includes('tempAssets')) throw new Error('owned contract not shown');
+    step('tasks-owned-contract', true, 'task exposes owned resources for W4 without deleting');
+
+    // Persistence on disk (manager exit does not delete tasks; no sessions were started).
+    data = readTasks();
+    if (data.tasks.length !== 2) throw new Error('tasks not persisted');
+    step('tasks-persist', true, 'tasks persist in Registry; manager exit does not affect external sessions');
+    await shot(win, outDir, 'tasks-w3');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'tasks-w3-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    if (oldRoot === undefined) delete process.env.WS_ROOT; else process.env.WS_ROOT = oldRoot;
+    rmSync(root, { recursive: true, force: true });
+  }
+  return { uitest: 'harness-tasks', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}

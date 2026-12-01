@@ -28,6 +28,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [W1 보완+W2 기록](HARNESS_MANAGER_WORKSPACE_W2.md). W1 보완: 등록·수정 시 summary 재계산·기록으로 CLI(`ws status`)와 GUI 일치, primary.path/planned_path 분리(열기·검사·실행은 primary만, planned는 메타데이터), Registry 파일 해시 기반 동시 변경 거부(외부 CLI 편집 덮어쓰기 방지), 백업/저널 실패를 성공으로 표시하지 않고 journal 실패 시 백업 복원. Native 실행: 사용자 명시 클릭 시에만 기존 PowerShell/CLI를 프로젝트 폴더에서 시작(자체 터미널/오케스트레이션 없음), Codex 프로필 CODEX_HOME 선택. W2: 선택 프로젝트 상세 진입 시 primary+checkout+worktree(≤20)만 실시간 Git 검사, 기준 clone vs 연결 worktree(git-dir/common-dir), branch/HEAD/upstream/ahead/behind/dirty/untracked/stash, 실패·경로없음·비저장소·WSL 내부 경로 구분, Registry 기록과 검사 시각 분리, Windows/`/mnt`/WSL git 엔진 구분. 검증: `npm test` 181/181, `--workspace-test` 10단계 pass(실시간 Git·summary 일치·동시 변경 거부 포함), 실제 Registry 읽기 전용 요약 일치, build 통과. NOT_TESTED: 실제 터미널/CLI spawn, WSL 내부 POSIX `wsl git` 통합. 다음: W3 #42.
 
+### W3(#42) Tasks & Session 구현 기록 — 2026-12-01 (V0.11.0)
+
+[W3 기록](HARNESS_MANAGER_WORKSPACE_W3.md). 잔여 보완: 실행 전 필수 실행 파일 확인(없으면 실패 반환), WSL/tmux 실행 모드(wsl.exe+tmux, 세션명 검증, WSL 미설치 실패), Host/Provider/Account/실제 경로 일치(경로 불일치·CODEX_HOME 부재 거부), Worktree 20개 초과 페이징(더 보기), advisory lock+파일 해시 동시 쓰기 보완(ws CLI는 락 미사용이라 완전 상호배제 아님을 명시), journal 복구 실패 구분. W3: 같은 Registry 루트 `tasks.json`+`journal.jsonl`에 Task 저장(프로젝트 Registry 중복 없음), 상태 registered/started/running/completed/failed/unknown 분리, A) Manager 실행+Task 등록, B) 외부 작업 수동 등록, 소유권 검증(OS 증거+provider 명령 일치, PID 단독 확정 금지, tmux has-session), 확인 불가=unknown(추정 금지), W4 ownedResources 데이터 계약(자동 삭제 없음), Manager 종료가 외부 세션 미종료. 검증: `npm test` 191/191(tasks·process-verify 실제 격리 프로세스 시작/검증/종료·registry-lock·launch wsl-tmux), `--tasks-test` 7단계 pass, `--workspace-test` 10단계 회귀 유지, build 통과. NOT_TESTED: 실제 대화형 터미널/CLI 창·tmux 사람 대상 연결, WSL wsl git/tmux 통합. 다음: W4 #43.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.

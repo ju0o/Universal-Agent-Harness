@@ -85,6 +85,39 @@ export interface LaunchPlanDto {
   note: string;
 }
 
+export interface TaskDto {
+  id: string;
+  title: string;
+  role: string;
+  status: string;
+  projectId: string;
+  workspacePath: string;
+  worktreePath: string | null;
+  host: string;
+  provider: string;
+  accountId: string | null;
+  nativeSession: string | null;
+  tmuxSession: string | null;
+  tmuxPane: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  lastCheckedAt: string | null;
+  ownership: { processes: { pid: number; startedAt?: string; command?: string; verified?: boolean }[]; worktreePath: string | null; tempAssets: string[]; tmuxSession: string | null; tmuxPane: string | null };
+  result: string | null;
+  handoff: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TasksStateDto {
+  root: string | null;
+  exists: boolean;
+  error?: string;
+  registryHash?: string;
+  summary: Record<string, number> | null;
+  tasks: TaskDto[];
+}
+
 export interface ScannedFile {
   key: string;
   path: string;
@@ -224,10 +257,17 @@ declare global {
     workspaceRegister: (input: { id: string; name?: string; origin?: string; path: string; plannedPath?: string; protected?: boolean; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
     workspacePlannedPath: (id: string, plannedPath: string, expectedHash?: string) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
     workspaceOpen: (id: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
-    workspaceGitStatus: (id: string) => Promise<{ ok: boolean; error?: string; checkedAt?: string; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results?: GitInfoDto[] }>;
-    workspaceLaunchPlan: (id: string, req: { mode: 'terminal' | 'provider'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null }) => Promise<{ ok: boolean; error?: string; plan?: LaunchPlanDto }>;
-    workspaceLaunch: (id: string, req: { mode: 'terminal' | 'provider'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null }) => Promise<{ ok: boolean; error?: string; pid?: number; plan?: LaunchPlanDto }>;
+    workspaceGitStatus: (id: string, opts?: { offset?: number; limit?: number }) => Promise<{ ok: boolean; error?: string; checkedAt?: string; truncated?: boolean; total?: number; hasMore?: boolean; offset?: number; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results?: GitInfoDto[] }>;
+    workspaceLaunchPlan: (id: string, req: { mode: 'terminal' | 'provider' | 'wsl-tmux'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null; session?: string | null }) => Promise<{ ok: boolean; error?: string; plan?: LaunchPlanDto }>;
+    workspaceLaunch: (id: string, req: { mode: 'terminal' | 'provider' | 'wsl-tmux'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null; session?: string | null }) => Promise<{ ok: boolean; error?: string; pid?: number; plan?: LaunchPlanDto }>;
     workspaceJournal: (tail?: number) => Promise<string[]>;
+    tasksGet: () => Promise<TasksStateDto>;
+    tasksList: (filter?: { query?: string; projectId?: string; host?: string; provider?: string; status?: string }) => Promise<TaskDto[]>;
+    taskCreate: (input: { title: string; role?: string; projectId: string; workspacePath: string; worktreePath?: string | null; host?: string; provider?: string; accountId?: string | null; status?: string; tmuxSession?: string | null; tmuxPane?: string | null; nativeSession?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
+    taskUpdate: (id: string, patch: { title?: string; role?: string; status?: string; result?: string; handoff?: string; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
+    taskComplete: (id: string, input: { result?: string | null; handoff?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
+    taskVerify: (id: string) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto; evidence?: { processes: unknown[]; tmux: string } }>;
+    taskOwned: (id: string) => Promise<unknown>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

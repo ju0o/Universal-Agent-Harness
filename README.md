@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.10.1-portable.exe`입니다 (215,726,754 bytes, SHA-256 `EDDEEFAEECB77A2C252E62330A794636FB62594702DE1F753D3ACE535F5DA0FD`). V0.10.1은 Workspace 탭(기존 ws Registry 조회·검색·등록·경로·Native 실행, W1 #40 보완)과 실시간 Git 상태/관계(W2 #41)를 더한 사용 후보입니다. 이전 0.9.x·0.10.0 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.11.0-portable.exe`입니다 (215,738,556 bytes, SHA-256 `B7C9FC0A35067226D38911EE75A6369B8C600CDE84E035849FF9EEB363793A33`). V0.11.0은 Workspace 탭(Registry·Git 상태/관계 #40/#41)에 Tasks/Session(#42)을 더한 사용 후보입니다. 이전 0.9.x·0.10.x 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager

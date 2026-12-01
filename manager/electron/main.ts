@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, translationTest, uiTest, workspaceTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -26,6 +26,7 @@ import type { ImprovementProposal } from './improvement.js';
 import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
+import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -436,22 +437,85 @@ ipcMain.handle('manager:workspace-planned-path', async (_e, id: unknown, planned
   return { ...result, state: getWorkspaceState() };
 });
 ipcMain.handle('manager:workspace-open', async (_e, id: unknown) => openWorkspaceProject(typeof id === 'string' ? id.slice(0, 120) : ''));
-ipcMain.handle('manager:workspace-git-status', async (_e, id: unknown) => gitStatusForProject(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:workspace-git-status', async (_e, id: unknown, opts: unknown) => {
+  const o = opts && typeof opts === 'object' ? opts as Record<string, unknown> : {};
+  return gitStatusForProject(typeof id === 'string' ? id.slice(0, 120) : '', {
+    offset: typeof o.offset === 'number' ? o.offset : undefined,
+    limit: typeof o.limit === 'number' ? o.limit : undefined,
+  });
+});
 ipcMain.handle('manager:workspace-launch-plan', async (_e, id: unknown, req: unknown) => {
   const value = req && typeof req === 'object' ? req as Record<string, unknown> : {};
   return planProjectLaunch(typeof id === 'string' ? id.slice(0, 120) : '', {
-    mode: value.mode === 'provider' ? 'provider' : 'terminal',
+    mode: value.mode === 'provider' ? 'provider' : value.mode === 'wsl-tmux' ? 'wsl-tmux' : 'terminal',
     provider: value.provider === 'claude' || value.provider === 'codex' || value.provider === 'opencode' ? value.provider : undefined,
     codexHome: typeof value.codexHome === 'string' ? value.codexHome.slice(0, 2048) : null,
+    session: typeof value.session === 'string' ? value.session.slice(0, 40) : null,
   });
 });
 ipcMain.handle('manager:workspace-launch', async (_e, id: unknown, req: unknown) => {
   const value = req && typeof req === 'object' ? req as Record<string, unknown> : {};
   return launchWorkspaceProject(typeof id === 'string' ? id.slice(0, 120) : '', {
-    mode: value.mode === 'provider' ? 'provider' : 'terminal',
+    mode: value.mode === 'provider' ? 'provider' : value.mode === 'wsl-tmux' ? 'wsl-tmux' : 'terminal',
     provider: value.provider === 'claude' || value.provider === 'codex' || value.provider === 'opencode' ? value.provider : undefined,
     codexHome: typeof value.codexHome === 'string' ? value.codexHome.slice(0, 2048) : null,
+    session: typeof value.session === 'string' ? value.session.slice(0, 40) : null,
   });
+});
+ipcMain.handle('manager:tasks-get', async () => getTasksState());
+ipcMain.handle('manager:tasks-list', async (_e, filter: unknown) => {
+  const f = filter && typeof filter === 'object' ? filter as Record<string, unknown> : {};
+  const st = getTasksState();
+  return filterTaskList(st.tasks, {
+    query: typeof f.query === 'string' ? f.query.slice(0, 200) : undefined,
+    projectId: typeof f.projectId === 'string' ? f.projectId.slice(0, 120) : undefined,
+    host: typeof f.host === 'string' ? f.host.slice(0, 80) : undefined,
+    provider: typeof f.provider === 'string' ? f.provider.slice(0, 40) : undefined,
+    status: typeof f.status === 'string' ? f.status.slice(0, 20) : undefined,
+  });
+});
+ipcMain.handle('manager:task-create', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return createTaskRecord({
+    title: typeof v.title === 'string' ? v.title.slice(0, 200) : '',
+    role: typeof v.role === 'string' ? v.role.slice(0, 60) : '',
+    projectId: typeof v.projectId === 'string' ? v.projectId.slice(0, 120) : '',
+    workspacePath: typeof v.workspacePath === 'string' ? v.workspacePath.slice(0, 2048) : '',
+    worktreePath: typeof v.worktreePath === 'string' ? v.worktreePath.slice(0, 2048) : null,
+    host: typeof v.host === 'string' ? v.host.slice(0, 80) : '',
+    provider: typeof v.provider === 'string' ? v.provider.slice(0, 40) : 'manual',
+    accountId: typeof v.accountId === 'string' ? v.accountId.slice(0, 2048) : null,
+    status: v.status === 'registered' || v.status === 'started' || v.status === 'running' || v.status === 'completed' || v.status === 'failed' || v.status === 'unknown' ? v.status : undefined,
+    tmuxSession: typeof v.tmuxSession === 'string' ? v.tmuxSession.slice(0, 40) : null,
+    tmuxPane: typeof v.tmuxPane === 'string' ? v.tmuxPane.slice(0, 40) : null,
+    nativeSession: typeof v.nativeSession === 'string' ? v.nativeSession.slice(0, 120) : null,
+    expectedHash: typeof v.expectedHash === 'string' ? v.expectedHash.slice(0, 128) : undefined,
+  });
+});
+ipcMain.handle('manager:task-update', async (_e, id: unknown, patch: unknown) => {
+  const p = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {};
+  return updateTaskRecord(typeof id === 'string' ? id.slice(0, 120) : '', {
+    ...(typeof p.title === 'string' ? { title: p.title.slice(0, 200) } : {}),
+    ...(typeof p.role === 'string' ? { role: p.role.slice(0, 60) } : {}),
+    ...(typeof p.status === 'string' ? { status: p.status as never } : {}),
+    ...(typeof p.result === 'string' ? { result: p.result.slice(0, 8000) } : {}),
+    ...(typeof p.handoff === 'string' ? { handoff: p.handoff.slice(0, 8000) } : {}),
+    ...(typeof p.expectedHash === 'string' ? { expectedHash: p.expectedHash.slice(0, 128) } : {}),
+  });
+});
+ipcMain.handle('manager:task-complete', async (_e, id: unknown, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return completeTaskRecord(typeof id === 'string' ? id.slice(0, 120) : '', {
+    result: typeof v.result === 'string' ? v.result.slice(0, 8000) : null,
+    handoff: typeof v.handoff === 'string' ? v.handoff.slice(0, 8000) : null,
+    expectedHash: typeof v.expectedHash === 'string' ? v.expectedHash.slice(0, 128) : undefined,
+  });
+});
+ipcMain.handle('manager:task-verify', async (_e, id: unknown) => verifyTaskOwnership(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:task-owned', async (_e, id: unknown) => {
+  const st = getTasksState();
+  const task = st.tasks.find((t) => t.id === (typeof id === 'string' ? id : ''));
+  return task ? taskOwnedResources(task) : null;
 });
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
@@ -719,6 +783,12 @@ if (process.argv.includes('--scan-test')) {
   improvementTest(process.argv[i + 1] ?? join(here, '..', 'improvement-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ improvementTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--tasks-test')) {
+  const i = process.argv.indexOf('--tasks-test');
+  tasksTest(process.argv[i + 1] ?? join(here, '..', 'tasks-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ tasksTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--workspace-test')) {
   const i = process.argv.indexOf('--workspace-test');
