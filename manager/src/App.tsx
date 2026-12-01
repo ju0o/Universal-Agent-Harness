@@ -7,7 +7,7 @@ import {
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
-  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto, type GitInfoDto,
   buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
@@ -695,7 +695,7 @@ export default function App() {
           ))}
         </>
       )}
-      {tab === 'workspace' && <WorkspacePanel />}
+      {tab === 'workspace' && <WorkspacePanel codexProfiles={codexProfiles} targetId={targetId} />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>미검증 (파일 존재와 별개)</span></div>
@@ -1808,7 +1808,7 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
 
 const WS_STATUS_LABEL: Record<string, string> = { PROTECTED: '보호', RECOVER: '복구 필요', REVIEW: '검토 필요', ACTIVE: '정상', UNKNOWN: '확인 불가' };
 
-function WorkspacePanel() {
+function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: string; name: string; path: string }[]; targetId: string }) {
   const [state, setState] = useState<WorkspaceStateDto | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -1821,6 +1821,12 @@ function WorkspacePanel() {
   const [showRegister, setShowRegister] = useState(false);
   const [reg, setReg] = useState({ id: '', name: '', origin: '', path: '', plannedPath: '', protected: false });
   const [planned, setPlanned] = useState('');
+  const [git, setGit] = useState<{ checkedAt?: string; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results: GitInfoDto[] } | null>(null);
+  const [gitBusy, setGitBusy] = useState(false);
+  const [gitNonce, setGitNonce] = useState(0);
+  const [launchProvider, setLaunchProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
+  const [launchCodexHome, setLaunchCodexHome] = useState('');
+  const [launchMsg, setLaunchMsg] = useState('');
 
   const load = async () => { if (!window.manager) return; const s = await window.manager.workspaceGet(); setState(s); setFiltered(s.projects); };
   useEffect(() => { void load(); }, []);
@@ -1837,6 +1843,17 @@ function WorkspacePanel() {
     if (!selected || !window.manager) { setJournal([]); return; }
     window.manager.workspaceJournal(30).then(setJournal).catch(() => setJournal([]));
   }, [selected]);
+  useEffect(() => {
+    // Bounded, per-selection real-time Git inspection (max 20 paths, no global scan).
+    if (!selected || !window.manager) { setGit(null); return; }
+    let cancelled = false;
+    setGitBusy(true); setLaunchMsg('');
+    window.manager.workspaceGitStatus(selected)
+      .then((r) => { if (!cancelled) { setGit(r.ok ? { checkedAt: r.checkedAt, truncated: r.truncated, registryStatus: r.registryStatus, lastVerifiedAt: r.lastVerifiedAt, liveSession: r.liveSession, results: r.results ?? [] } : { results: [] }); } })
+      .catch(() => { if (!cancelled) setGit({ results: [] }); })
+      .finally(() => { if (!cancelled) setGitBusy(false); });
+    return () => { cancelled = true; };
+  }, [selected, gitNonce]);
 
   const chooseRoot = async () => {
     if (!window.manager) return;
@@ -1861,10 +1878,10 @@ function WorkspacePanel() {
     if (!window.manager) return;
     setBusy(true);
     try {
-      const r = await window.manager.workspaceRegister({ ...reg });
+      const r = await window.manager.workspaceRegister({ ...reg, ...(state?.registryHash ? { expectedHash: state.registryHash } : {}) });
       setState(r.state); setFiltered(r.state.projects);
       if (r.ok) { setMsg('프로젝트를 같은 Registry에 등록하고 저널을 남겼습니다.'); setReg({ id: '', name: '', origin: '', path: '', plannedPath: '', protected: false }); setShowRegister(false); }
-      else setMsg(`등록하지 못했습니다: ${r.error === 'already-registered' ? '이미 같은 ID/이름이 있습니다' : r.error === 'path-required' ? '경로가 필요합니다' : r.error ?? '알 수 없음'}`);
+      else setMsg(`등록하지 못했습니다: ${r.error === 'already-registered' ? '이미 같은 ID/이름이 있습니다' : r.error === 'path-required' ? '경로가 필요합니다' : r.error === 'registry-changed-externally' ? '다른 곳(CLI 등)에서 Registry가 바뀌었습니다. 새로고침 후 다시 시도하세요' : r.error === 'backup-failed' ? '백업에 실패해 쓰지 않았습니다' : r.error === 'journal-failed' ? '저널 기록에 실패해 변경을 되돌렸습니다' : r.error ?? '알 수 없음'}`);
     } catch (e) { setMsg(`등록하지 못했습니다: ${friendlyError(e)}`); }
     finally { setBusy(false); }
   };
@@ -1872,10 +1889,26 @@ function WorkspacePanel() {
     if (!window.manager || !selected || !planned.trim()) return;
     setBusy(true);
     try {
-      const r = await window.manager.workspacePlannedPath(selected, planned.trim());
+      const r = await window.manager.workspacePlannedPath(selected, planned.trim(), state?.registryHash);
       setState(r.state); setFiltered(r.state.projects);
-      setMsg(r.ok ? '기준 경로(메타데이터)만 변경했습니다. 실제 파일 이동은 별도 작업입니다.' : `변경하지 못했습니다: ${r.error ?? '알 수 없음'}`);
+      setMsg(r.ok ? 'planned_path(메타데이터)만 변경했습니다. 실제 파일 이동은 별도 작업입니다.' : `변경하지 못했습니다: ${r.error === 'registry-changed-externally' ? '다른 곳에서 Registry가 바뀌었습니다. 새로고침 후 다시 시도하세요' : r.error === 'backup-failed' ? '백업에 실패해 쓰지 않았습니다' : r.error === 'journal-failed' ? '저널 기록에 실패해 변경을 되돌렸습니다' : r.error ?? '알 수 없음'}`);
     } catch (e) { setMsg(`변경하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const refreshGit = () => setGitNonce((n) => n + 1);
+  const launch = async (mode: 'terminal' | 'provider') => {
+    if (!window.manager || !selected) return;
+    setBusy(true); setLaunchMsg('');
+    try {
+      const req = mode === 'provider'
+        ? { mode, provider: launchProvider, codexHome: launchProvider === 'codex' ? (launchCodexHome || null) : null }
+        : { mode };
+      const plan = await window.manager.workspaceLaunchPlan(selected, req);
+      if (!plan.ok) { setLaunchMsg(`실행하지 않았습니다: ${plan.error === 'path-missing' ? '경로가 없습니다' : plan.error === 'no-primary-path' ? '실제 기준 경로가 없습니다' : plan.error === 'posix-internal-path' ? 'Windows에서 직접 실행할 수 없는 WSL 내부 경로입니다' : plan.error ?? ''}`); return; }
+      const r = await window.manager.workspaceLaunch(selected, req);
+      setLaunchMsg(r.ok ? `${r.plan?.note ?? '실행했습니다.'} (pid ${r.pid ?? '?'})` : `실행하지 못했습니다: ${r.error ?? ''}`);
+    } catch (e) { setLaunchMsg(`실행하지 못했습니다: ${friendlyError(e)}`); }
     finally { setBusy(false); }
   };
 
@@ -1929,15 +1962,44 @@ function WorkspacePanel() {
         {sel && <div className="detail" data-testid="workspace-detail">
           <div className="row"><strong>{sel.name}</strong><span>{sel.id} · {WS_STATUS_LABEL[sel.status] ?? sel.status}</span></div>
           <div className="row"><span>origin</span><span className="path">{sel.origin ?? '없음'}</span></div>
-          <div className="row"><span>기준 경로</span><span className="path">{sel.primaryPath ?? '없음'}</span></div>
-          <div className="row"><span>planned_path</span><span className="path">{sel.plannedPath ?? '없음'}</span></div>
+          <div className="row"><span>실제 기준 경로 (primary.path)</span><span className="path">{sel.primaryPath ?? '없음'}</span></div>
+          <div className="row"><span>계획 경로 (planned_path · 실제 이동 아님)</span><span className="path">{sel.plannedPath ?? '없음'}</span></div>
+          {sel.plannedPath && sel.primaryPath && sel.plannedPath !== sel.primaryPath && <div className="note">계획 경로는 아직 실제 위치가 아닙니다. 폴더 열기·Git 검사·실행은 실제 기준 경로를 사용합니다.</div>}
           <div className="row"><span>counts</span><span>checkout {sel.counts.checkouts} · worktree {sel.counts.worktrees} · dirty {sel.counts.dirty_paths} · unpushed {sel.counts.unpushed_paths}</span></div>
           <div className="row"><span>사유</span><span>{sel.reason || '없음'}</span></div>
-          <div className="row"><span>마지막 확인</span><span>{sel.last_verified_at ? new Date(sel.last_verified_at).toLocaleString() : '기록 없음'}</span></div>
+          <div className="row"><span>Registry 기록 확인</span><span>{sel.last_verified_at ? new Date(sel.last_verified_at).toLocaleString() : '기록 없음'}{sel.live_session ? ` · 활성 ${sel.live_session}` : ''}</span></div>
           <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="workspace-open" disabled={busy} onClick={() => { void openProject(sel.id); }}>폴더 열기</button></div>
-          <label className="field-label" htmlFor="workspace-planned">기준 경로(메타데이터) 변경</label>
+          <div className="section-label">Native 실행 (명시적으로 누를 때만 시작)</div>
+          <div className="row">
+            <button className="back" data-testid="workspace-launch-terminal" disabled={busy} onClick={() => { void launch('terminal'); }}>터미널에서 열기</button>
+            <select className="input" data-testid="workspace-launch-provider" value={launchProvider} onChange={(e) => { setLaunchProvider(e.target.value as 'claude' | 'codex' | 'opencode'); }} style={{ marginLeft: 6, width: 130 }}>
+              <option value="claude">Claude Code</option>
+              <option value="codex">Codex</option>
+              <option value="opencode">OpenCode</option>
+            </select>
+            {launchProvider === 'codex' && <select className="input" data-testid="workspace-launch-codexhome" value={launchCodexHome} onChange={(e) => setLaunchCodexHome(e.target.value)} style={{ marginLeft: 6, width: 180 }}>
+              <option value="">기본 Codex 계정</option>
+              {codexProfiles.map((p) => <option key={p.id} value={p.path}>{p.name}</option>)}
+            </select>}
+            <button className="btn" data-testid="workspace-launch-provider-run" disabled={busy} onClick={() => { void launch('provider'); }} style={{ marginLeft: 6 }}>{launchProvider === 'claude' ? 'Claude 실행' : launchProvider === 'codex' ? 'Codex 실행' : 'OpenCode 실행'}</button>
+          </div>
+          <div className="sub">기존 CLI/터미널을 이 프로젝트 폴더에서 시작합니다. 자체 터미널·오케스트레이션 엔진을 만들지 않으며, 선택한 Codex 계정은 그 프로필의 CODEX_HOME만 사용합니다. 실행 환경: {targetId}.</div>
+          <div className="section-label">실시간 Git 검사</div>
+          <div className="row">
+            <button className="back" data-testid="workspace-git-refresh" disabled={gitBusy} onClick={() => { refreshGit(); }}>{gitBusy ? '검사 중…' : '다시 검사'}</button>
+            <span className="sub" data-testid="workspace-git-meta">{git?.checkedAt ? `검사 시각 ${new Date(git.checkedAt).toLocaleString()}` : ''}{git?.truncated ? ' · 일부만 표시(최대 20경로)' : ''} · Registry 기록: {git?.registryStatus ?? sel.status}{git?.lastVerifiedAt ? ` (${new Date(git.lastVerifiedAt).toLocaleString()})` : ''}</span>
+          </div>
+          <div data-testid="workspace-git-results">
+            {(git?.results ?? []).map((g) => <div className="row" key={g.path}>
+              <span className="path" style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.path}</span>
+              <span>{g.statusClass}{g.isLinkedWorktree ? ' · 연결 worktree' : ' · 기준 clone'}{g.branch ? ` · ${g.branch}` : ''}{g.upstream ? ` · ↔ ${g.upstream}` : ''}{g.dirty ? ` · 변경 ${g.dirty}` : ''}{g.untracked ? ` · 미추적 ${g.untracked}` : ''}{g.ahead ? ` · ↑${g.ahead}` : ''}{g.behind ? ` · ↓${g.behind}` : ''}{g.stash ? ` · stash ${g.stash}` : ''}{g.error ? ` · ${g.error}` : ''} · {g.engine === 'wsl-git' ? 'WSL git' : 'Windows git'}</span>
+            </div>)}
+            {git && !git.results.length && <div className="note">검사할 경로가 없거나 검사 결과가 없습니다.</div>}
+          </div>
+          <label className="field-label" htmlFor="workspace-planned">계획 경로(메타데이터) 변경 — 실제 폴더 이동 아님</label>
           <input id="workspace-planned" className="input" data-testid="workspace-planned-input" value={planned} onChange={(e) => setPlanned(e.target.value)} placeholder="새 planned_path" />
           <button className="back" data-testid="workspace-planned-apply" disabled={busy || !planned.trim()} onClick={() => { void applyPlanned(); }}>메타데이터만 변경</button>
+          {launchMsg && <div className="note" data-testid="workspace-launch-msg">{launchMsg}</div>}
           <details className="advanced"><summary>최근 저널 ({journal.length})</summary><pre className="path" data-testid="workspace-journal">{journal.join('\n') || '기록 없음'}</pre></details>
         </div>}
       </>

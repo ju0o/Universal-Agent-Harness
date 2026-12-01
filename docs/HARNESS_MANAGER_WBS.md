@@ -24,6 +24,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [W1 구현 기록](HARNESS_MANAGER_WORKSPACE_W1.md). 기존 `Registry/projects.json`/`journal.jsonl`을 정본으로 재사용하고 GUI 전용 중복 DB를 만들지 않았다. Workspace 탭에서 조회·요약·검색·상세, 같은 파일 등록(백업+원자적 쓰기+저널), planned_path 메타데이터 변경(실제 이동 분리), OS 파일 관리자 열기(경로 없음·WSL 내부 POSIX 거부)를 구현했다. Registry 루트는 사용자 선택 > `WS_ROOT` > 없음 순으로 해석하며 개인 절대경로를 기본값으로 강제하지 않는다. 검증: 단위 173/173(workspace 9 추가), `--workspace-test` GUI 7단계 pass, 실제 Registry 읽기 전용 CLI/GUI 요약 일치(projects 64·checkouts 72·worktrees 253), build 통과. W1 범위 밖: 실제 이동·worktree·실시간 Git(W2), Tasks(W3), Janitor(W4), 다중 호스트(W5), Native CLI/tmux 자동 실행(미구현, OS 파일 관리자로 열기만).
 
+### W1 보완 + W2(#41) 구현 기록 — 2026-12-01 (V0.10.1)
+
+[W1 보완+W2 기록](HARNESS_MANAGER_WORKSPACE_W2.md). W1 보완: 등록·수정 시 summary 재계산·기록으로 CLI(`ws status`)와 GUI 일치, primary.path/planned_path 분리(열기·검사·실행은 primary만, planned는 메타데이터), Registry 파일 해시 기반 동시 변경 거부(외부 CLI 편집 덮어쓰기 방지), 백업/저널 실패를 성공으로 표시하지 않고 journal 실패 시 백업 복원. Native 실행: 사용자 명시 클릭 시에만 기존 PowerShell/CLI를 프로젝트 폴더에서 시작(자체 터미널/오케스트레이션 없음), Codex 프로필 CODEX_HOME 선택. W2: 선택 프로젝트 상세 진입 시 primary+checkout+worktree(≤20)만 실시간 Git 검사, 기준 clone vs 연결 worktree(git-dir/common-dir), branch/HEAD/upstream/ahead/behind/dirty/untracked/stash, 실패·경로없음·비저장소·WSL 내부 경로 구분, Registry 기록과 검사 시각 분리, Windows/`/mnt`/WSL git 엔진 구분. 검증: `npm test` 181/181, `--workspace-test` 10단계 pass(실시간 Git·summary 일치·동시 변경 거부 포함), 실제 Registry 읽기 전용 요약 일치, build 통과. NOT_TESTED: 실제 터미널/CLI spawn, WSL 내부 POSIX `wsl git` 통합. 다음: W3 #42.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.

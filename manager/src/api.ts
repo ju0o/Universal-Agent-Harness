@@ -46,10 +46,43 @@ export interface WorkspaceStateDto {
   source: 'setting' | 'env' | 'none';
   exists: boolean;
   error?: string;
+  registryHash?: string;
   generatedAt: string | null;
   host: string | null;
   summary: { projects: number; protected: number; byStatus: Record<string, number>; checkouts: number; worktrees: number } | null;
   projects: WorkspaceProjectDto[];
+}
+
+export interface GitInfoDto {
+  path: string;
+  engine: 'git' | 'wsl-git';
+  checkedAt: string;
+  isRepo: boolean;
+  error?: string;
+  toplevel: string | null;
+  gitDir: string | null;
+  commonDir: string | null;
+  isLinkedWorktree: boolean;
+  head: string | null;
+  branch: string | null;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  dirty: number;
+  untracked: number;
+  stash: number;
+  statusClass: string;
+}
+
+export interface LaunchPlanDto {
+  mode: 'terminal' | 'provider';
+  provider: string | null;
+  cwd: string;
+  shell: 'powershell' | 'posix';
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  note: string;
 }
 
 export interface ScannedFile {
@@ -188,9 +221,12 @@ declare global {
     workspaceChooseRoot: () => Promise<{ state: WorkspaceStateDto; canceled: boolean }>;
     workspaceClearRoot: () => Promise<WorkspaceStateDto>;
     workspaceSearch: (query: string, status?: string, protectedOnly?: boolean) => Promise<WorkspaceProjectDto[]>;
-    workspaceRegister: (input: { id: string; name?: string; origin?: string; path: string; plannedPath?: string; protected?: boolean }) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
-    workspacePlannedPath: (id: string, plannedPath: string) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
+    workspaceRegister: (input: { id: string; name?: string; origin?: string; path: string; plannedPath?: string; protected?: boolean; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
+    workspacePlannedPath: (id: string, plannedPath: string, expectedHash?: string) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
     workspaceOpen: (id: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
+    workspaceGitStatus: (id: string) => Promise<{ ok: boolean; error?: string; checkedAt?: string; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null; results?: GitInfoDto[] }>;
+    workspaceLaunchPlan: (id: string, req: { mode: 'terminal' | 'provider'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null }) => Promise<{ ok: boolean; error?: string; plan?: LaunchPlanDto }>;
+    workspaceLaunch: (id: string, req: { mode: 'terminal' | 'provider'; provider?: 'claude' | 'codex' | 'opencode'; codexHome?: string | null }) => Promise<{ ok: boolean; error?: string; pid?: number; plan?: LaunchPlanDto }>;
     workspaceJournal: (tail?: number) => Promise<string[]>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

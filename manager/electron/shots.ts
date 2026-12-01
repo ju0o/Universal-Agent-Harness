@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { parseOpenCodeConfig } from './opencode-management.js';
 import { slugifyProjectDir } from '../src/ui-utils.js';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { translationCacheKey } from './translation.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1267,6 +1268,10 @@ export async function workspaceTest(outDir: string): Promise<UiTestReport> {
   const newPath = join(projDir, 'fixture-new');
   mkdirSync(alphaPath, { recursive: true });
   mkdirSync(newPath, { recursive: true });
+  // Make alpha a real git repo so W2 real-time inspection is exercised.
+  const git = (args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args], { cwd: alphaPath, encoding: 'utf8' });
+  writeFileSync(join(alphaPath, 'a.txt'), 'one\n', 'utf8');
+  git(['init', '-q']); git(['add', '.']); git(['commit', '-q', '-m', 'init']);
   const registry = {
     schema_version: 1, generated_at: '2026-12-01T00:00:00.000Z', host: 'fixture-host', standard_root: root,
     summary: {}, anomalies: [], duplicates: [], cleanup_actions: [],
@@ -1309,16 +1314,27 @@ export async function workspaceTest(outDir: string): Promise<UiTestReport> {
     const detail = await text(win, 'workspace-detail');
     if (!detail.includes(alphaPath)) throw new Error('detail did not show baseline path');
     step('workspace-detail', true, 'detail shows baseline path, counts, reason, last verified');
+    await waitFor(win, 'workspace-git-results', 15000);
+    await new Promise((r) => setTimeout(r, 1200));
+    const gitText = await text(win, 'workspace-git-results');
+    if (!gitText.includes('기준 clone')) throw new Error(`git results missing base clone: ${gitText.slice(0, 120)}`);
+    if (!/clean|no-upstream|dirty|ahead|behind/.test(gitText)) throw new Error(`git status class missing: ${gitText.slice(0, 120)}`);
+    step('workspace-git-status', true, 'real-time git inspection shows base clone + class for the selected project (Windows git, temp repo)');
     await click(win, 'workspace-register-toggle');
     await win.webContents.executeJavaScript(setInput('[data-testid="workspace-register-id"]', 'fixture-new'));
     await win.webContents.executeJavaScript(setInput('[data-testid="workspace-register-path"]', newPath));
     await click(win, 'workspace-register-submit');
     await new Promise((r) => setTimeout(r, 900));
-    const afterReg = JSON.parse(readFileSync(regPath, 'utf8')) as { projects: Array<{ id: string }> };
+    const afterReg = JSON.parse(readFileSync(regPath, 'utf8')) as { projects: Array<{ id: string }>; summary?: { projects?: number; checkouts?: number } };
     if (!afterReg.projects.some((p) => p.id === 'fixture-new')) throw new Error('register did not write projects.json');
     const journal1 = readFileSync(journalPath, 'utf8');
     if (!journal1.includes('register')) throw new Error('register journal missing');
     if (!existsSync(join(regDir, 'backup'))) throw new Error('backup dir missing after write');
+    // CLI prints data.summary verbatim; GUI must agree after a write.
+    if (afterReg.summary?.projects !== afterReg.projects.length) throw new Error(`summary not recomputed: ${afterReg.summary?.projects} != ${afterReg.projects.length}`);
+    const guiSummary = await text(win, 'workspace-summary');
+    if (!guiSummary.includes(`프로젝트 ${afterReg.projects.length}`)) throw new Error(`GUI summary disagrees with CLI summary: ${guiSummary.slice(0, 80)}`);
+    step('workspace-summary-parity', true, 'after register, projects.json summary and GUI summary both equal the project count (CLI parity)');
     step('workspace-register', true, 'registers into the same projects.json with journal + backup');
     await click(win, 'workspace-row-alpha');
     await waitFor(win, 'workspace-planned-input', 8000);
@@ -1337,6 +1353,22 @@ export async function workspaceTest(outDir: string): Promise<UiTestReport> {
     const openMsg = await text(win, 'workspace-status-msg');
     if (!openMsg.includes('열지 못했습니다')) throw new Error(`missing-path open should be refused: ${openMsg.slice(0, 80)}`);
     step('workspace-open-guard', true, 'refuses to open a project whose path is missing (no process spawn)');
+    // Concurrency: external (CLI) edit after GUI captured its hash must not be overwritten.
+    await click(win, 'workspace-row-alpha');
+    await waitFor(win, 'workspace-planned-input', 8000);
+    const beforeConc = JSON.parse(readFileSync(regPath, 'utf8')) as { host?: string; projects: Array<{ id: string; planned_path?: string }> };
+    const alphaBefore = beforeConc.projects.find((p) => p.id === 'alpha');
+    writeFileSync(regPath, JSON.stringify({ ...beforeConc, host: 'external-cli-edit' }, null, 2), 'utf8');
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-planned-input"]', join(projDir, 'should-not-apply')));
+    await click(win, 'workspace-planned-apply');
+    await new Promise((r) => setTimeout(r, 900));
+    const concMsg = await text(win, 'workspace-status-msg');
+    if (!concMsg.includes('바뀌었습니다')) throw new Error(`concurrent change not refused: ${concMsg.slice(0, 100)}`);
+    const afterConc = JSON.parse(readFileSync(regPath, 'utf8')) as { host?: string; projects: Array<{ id: string; planned_path?: string }> };
+    const alphaAfter = afterConc.projects.find((p) => p.id === 'alpha');
+    if (afterConc.host !== 'external-cli-edit') throw new Error('external edit was overwritten');
+    if (alphaAfter?.planned_path !== alphaBefore?.planned_path) throw new Error('stale GUI write was applied despite external change');
+    step('workspace-concurrent-guard', true, 'refuses stale write when the Registry changed externally (CLI/GUI lost-update prevention)');
     await shot(win, outDir, 'workspace-w1');
   } catch (e) {
     step('error', false, String(e).slice(0, 300));

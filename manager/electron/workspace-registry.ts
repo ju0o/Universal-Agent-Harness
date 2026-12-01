@@ -158,6 +158,37 @@ export function isPosixInternalPath(p: string): boolean {
   return s.startsWith('/home/') || s.startsWith('/mnt/wsl/') || (s.startsWith('/') && !s.startsWith('/mnt/'));
 }
 
+/**
+ * Recompute the Registry summary from projects, matching the keys the ws CLI
+ * `status` prints (it echoes `data.summary` verbatim). Other summary keys are
+ * preserved. Numeric totals derive from counts so GUI writes stay equal to what
+ * the CLI reports after a register/edit.
+ */
+export function computeSummary(rawProjects: unknown[], existing: unknown): Record<string, unknown> {
+  const base = existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...(existing as Record<string, unknown>) } : {};
+  let checkouts = 0, worktrees = 0, dirty = 0, unpushed = 0, protectedCount = 0;
+  const byStatus: Record<string, number> = {};
+  for (const raw of rawProjects) {
+    if (!raw || typeof raw !== 'object') continue;
+    const p = raw as Record<string, unknown>;
+    const counts = p.counts && typeof p.counts === 'object' ? p.counts as Record<string, unknown> : {};
+    checkouts += asNum(counts.checkouts);
+    worktrees += asNum(counts.worktrees);
+    dirty += asNum(counts.dirty_paths);
+    unpushed += asNum(counts.unpushed_paths);
+    if (p.protected === true) protectedCount++;
+    const st = asString(p.status, 'UNKNOWN').toUpperCase();
+    byStatus[st] = (byStatus[st] ?? 0) + 1;
+  }
+  return {
+    ...base,
+    projects: rawProjects.length,
+    protected: protectedCount,
+    by_status: byStatus,
+    checkouts, worktrees, dirty_paths: dirty, unpushed_paths: unpushed,
+  };
+}
+
 export function filterProjects(projects: WorkspaceProject[], opts: { status?: string; protectedOnly?: boolean; query?: string }): WorkspaceProject[] {
   const q = (opts.query ?? '').trim().toLowerCase();
   return projects.filter((p) => {

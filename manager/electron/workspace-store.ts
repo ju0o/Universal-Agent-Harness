@@ -4,12 +4,15 @@
 // Root resolution: userData setting > $WS_ROOT > none. Never hardcodes a
 // personal absolute path as a product default.
 import { app, shell } from 'electron';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import {
   parseRegistry, buildRegisterEntry, applyRegister, applyPlannedPath, filterProjects, toNativePath,
-  isPosixInternalPath, type WorkspaceProject, type RegisterInput,
+  isPosixInternalPath, computeSummary, type WorkspaceProject, type RegisterInput,
 } from './workspace-registry.js';
+import { inspectGitPath, type GitInfo } from './git-status.js';
+import { buildLaunchPlan, runLaunchPlan, type LaunchRequest, type LaunchPlan, type LaunchResult } from './workspace-launch.js';
 
 const IS_WIN = process.platform === 'win32';
 
@@ -56,6 +59,7 @@ export interface WorkspaceState {
   source: RootSource;
   exists: boolean;
   error?: string;
+  registryHash?: string;
   generatedAt: string | null;
   host: string | null;
   summary: { projects: number; protected: number; byStatus: Record<string, number>; checkouts: number; worktrees: number } | null;
@@ -82,8 +86,10 @@ export function getState(): WorkspaceState {
     const parsed = parseRegistry(JSON.parse(readFileSync(path, 'utf8')) as unknown);
     if (!parsed.ok) return { root, source, exists: true, error: parsed.error, generatedAt: null, host: null, summary: null, projects: [] };
     const projects = parsed.data.projectList.map(toDto);
+    let registryHash = '';
+    try { registryHash = createHash('sha256').update(readFileSync(path, 'utf8')).digest('hex'); } catch { /* ignore */ }
     return {
-      root, source, exists: true,
+      root, source, exists: true, registryHash,
       generatedAt: parsed.data.generatedAt, host: parsed.data.host, summary: parsed.data.summary,
       projects: projects.sort((a, b) => a.id.localeCompare(b.id)),
     };
@@ -105,54 +111,86 @@ export function search(query: string, status?: string, protectedOnly?: boolean):
   return filterProjects(parsed.data.projectList, { query, status, protectedOnly }).map(toDto);
 }
 
-type RawRead = { ok: true; root: string; raw: Record<string, unknown> } | { ok: false; error: string };
+type RawRead = { ok: true; root: string; raw: Record<string, unknown>; hash: string } | { ok: false; error: string };
+function fileHash(buf: string): string { return createHash('sha256').update(buf).digest('hex'); }
 function readRaw(): RawRead {
   const { root } = resolveRoot();
   if (!root) return { ok: false, error: 'registry-not-configured' };
   const path = registryPath(root);
   if (!existsSync(path)) return { ok: false, error: 'registry-missing' };
   try {
-    const raw = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+    const text = readFileSync(path, 'utf8');
+    const raw = JSON.parse(text) as unknown;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'registry-not-an-object' };
-    return { ok: true, root, raw: raw as Record<string, unknown> };
+    return { ok: true, root, raw: raw as Record<string, unknown>, hash: fileHash(text) };
   } catch { return { ok: false, error: 'registry-parse-error' }; }
 }
 
-/** Atomic write: backup existing file, tmp+replace, append journal. */
-function commit(root: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): void {
+/**
+ * Atomic, failure-aware write.
+ *  1. Abort if the file changed since it was read (lost-update guard).
+ *  2. Back up the current file (required; abort on failure, no write).
+ *  3. Recompute summary so CLI `status` and GUI agree after the change.
+ *  4. tmp + replace.
+ *  5. Append journal (required). If the journal append fails, restore the
+ *     backup and report failure so the caller never shows success.
+ */
+function commit(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
   const path = registryPath(root);
+  const currentHash = fileHash(readFileSync(path, 'utf8'));
+  if (currentHash !== expectedHash) return { ok: false, error: 'registry-changed-externally' };
+
   const bdir = backupDir(root);
-  mkdirSync(bdir, { recursive: true });
-  if (existsSync(path)) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    try { copyFileSync(path, join(bdir, `projects.${stamp}.json`)); } catch { /* best effort */ }
-  }
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backupFile = join(bdir, `projects.${stamp}.json`);
+  try {
+    mkdirSync(bdir, { recursive: true });
+    copyFileSync(path, backupFile);
+  } catch { return { ok: false, error: 'backup-failed' }; }
+
+  const projects = Array.isArray(data.projects) ? data.projects as unknown[] : [];
+  const next = { ...data, summary: computeSummary(projects, data.summary) };
   const tmp = `${path}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  renameSync(tmp, path);
-  mkdirSync(dirname(journalPath(root)), { recursive: true });
-  const entry = { ts: new Date().toISOString(), action, ...meta };
-  try { writeFileSync(journalPath(root), `${JSON.stringify(entry)}\n`, { encoding: 'utf8', flag: 'a' }); } catch { /* best effort */ }
+  try {
+    writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8');
+    renameSync(tmp, path);
+  } catch {
+    try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    return { ok: false, error: 'write-failed' };
+  }
+
+  try {
+    mkdirSync(dirname(journalPath(root)), { recursive: true });
+    const entry = { ts: new Date().toISOString(), action, ...meta };
+    writeFileSync(journalPath(root), `${JSON.stringify(entry)}\n`, { encoding: 'utf8', flag: 'a' });
+  } catch {
+    // Restore the pre-write file so an unjournaled change is not left applied.
+    try { copyFileSync(backupFile, path); } catch { /* best effort restore */ }
+    return { ok: false, error: 'journal-failed' };
+  }
+  return { ok: true };
 }
 
-export function registerProject(input: RegisterInput): { ok: boolean; error?: string } {
+export function registerProject(input: RegisterInput, expectedHash?: string): { ok: boolean; error?: string } {
   const read = readRaw();
   if (!read.ok) return { ok: false, error: read.error };
+  if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
   const built = buildRegisterEntry(input);
   if (!built.ok) return { ok: false, error: built.error };
   const applied = applyRegister(read.raw, built.entry);
   if (!applied.ok) return { ok: false, error: applied.error };
-  commit(read.root, applied.data, 'register', { project: built.entry.id, path: built.entry.primary?.path });
-  return { ok: true };
+  const done = commit(read.root, read.hash, applied.data, 'register', { project: built.entry.id, path: built.entry.primary?.path });
+  return done.ok ? { ok: true } : { ok: false, error: done.error };
 }
 
-export function updatePlannedPath(id: string, plannedPath: string): { ok: boolean; error?: string } {
+export function updatePlannedPath(id: string, plannedPath: string, expectedHash?: string): { ok: boolean; error?: string } {
   const read = readRaw();
   if (!read.ok) return { ok: false, error: read.error };
+  if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
   const applied = applyPlannedPath(read.raw, id, plannedPath);
   if (!applied.ok) return { ok: false, error: applied.error };
-  commit(read.root, applied.data, 'planned-path', { project: id, planned_path: plannedPath });
-  return { ok: true };
+  const done = commit(read.root, read.hash, applied.data, 'planned-path', { project: id, planned_path: plannedPath });
+  return done.ok ? { ok: true } : { ok: false, error: done.error };
 }
 
 export interface OpenResult { ok: boolean; path?: string; error?: string }
@@ -161,14 +199,55 @@ export async function openProject(id: string): Promise<OpenResult> {
   if (!state.exists) return { ok: false, error: state.error ?? 'registry-missing' };
   const project = state.projects.find((p) => p.id.toLowerCase() === id.toLowerCase());
   if (!project) return { ok: false, error: 'not-found' };
-  const raw = project.primaryPath ?? project.plannedPath;
-  if (!raw) return { ok: false, error: 'no-path' };
+  // Open the real baseline path only. planned_path is metadata for a separate
+  // move and must never be opened as if the project already lived there.
+  const raw = project.primaryPath;
+  if (!raw) return { ok: false, error: 'no-primary-path' };
   if (IS_WIN && isPosixInternalPath(raw)) return { ok: false, error: 'posix-internal-path', path: raw };
   if (!existsSync(raw)) return { ok: false, error: 'path-missing', path: raw };
   const err = await shell.openPath(raw);
   // shell.openPath resolves to '' on success, a message on failure.
   if (err) return { ok: false, error: err, path: raw };
   return { ok: true, path: raw };
+}
+
+export interface GitStatusResult { ok: boolean; error?: string; checkedAt?: string; results?: GitInfo[]; truncated?: boolean; registryStatus?: string; lastVerifiedAt?: string | null; liveSession?: string | null }
+export function gitStatusForProject(id: string): GitStatusResult {
+  const state = getState();
+  if (!state.exists) return { ok: false, error: state.error ?? 'registry-missing' };
+  const p = state.projects.find((x) => x.id.toLowerCase() === id.toLowerCase());
+  if (!p) return { ok: false, error: 'not-found' };
+  const paths: string[] = [];
+  if (p.primaryPath) paths.push(p.primaryPath);
+  for (const c of p.checkouts) if (c.path) paths.push(c.path);
+  for (const w of p.worktrees) if (w.path) paths.push(w.path);
+  const seen = new Set<string>();
+  const uniq: string[] = [];
+  for (const x of paths) { const k = x.toLowerCase(); if (!seen.has(k)) { seen.add(k); uniq.push(x); } }
+  const capped = uniq.slice(0, 20);
+  return {
+    ok: true, checkedAt: new Date().toISOString(), truncated: uniq.length > capped.length,
+    registryStatus: p.status, lastVerifiedAt: p.last_verified_at, liveSession: p.live_session,
+    results: capped.map((x) => inspectGitPath(x)),
+  };
+}
+
+export function planProjectLaunch(id: string, req: LaunchRequest): { ok: true; plan: LaunchPlan } | { ok: false; error: string } {
+  const state = getState();
+  if (!state.exists) return { ok: false, error: state.error ?? 'registry-missing' };
+  const p = state.projects.find((x) => x.id.toLowerCase() === id.toLowerCase());
+  if (!p) return { ok: false, error: 'not-found' };
+  if (!p.primaryPath) return { ok: false, error: 'no-primary-path' };
+  if (IS_WIN && isPosixInternalPath(p.primaryPath)) return { ok: false, error: 'posix-internal-path' };
+  if (!existsSync(p.primaryPath)) return { ok: false, error: 'path-missing' };
+  return buildLaunchPlan({ mode: req.mode, provider: req.provider ?? null, codexHome: req.codexHome ?? null, cwd: p.primaryPath, platform: process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux' });
+}
+
+/** Launch only when explicitly requested by the user. */
+export function launchProject(id: string, req: LaunchRequest): LaunchResult {
+  const planned = planProjectLaunch(id, req);
+  if (!planned.ok) return { ok: false, error: planned.error };
+  return runLaunchPlan(planned.plan);
 }
 
 export function journalTail(tail = 30): string[] {

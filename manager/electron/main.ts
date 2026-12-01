@@ -25,7 +25,7 @@ import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
 import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
-import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, journalTail as workspaceJournalTail, openProject as openWorkspaceProject, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
+import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -428,14 +428,31 @@ ipcMain.handle('manager:workspace-register', async (_e, input: unknown) => {
     path: typeof value.path === 'string' ? value.path.slice(0, 2048) : '',
     plannedPath: typeof value.plannedPath === 'string' ? value.plannedPath.slice(0, 2048) : undefined,
     protected: value.protected === true,
-  });
+  }, typeof value.expectedHash === 'string' ? value.expectedHash.slice(0, 128) : undefined);
   return { ...result, state: getWorkspaceState() };
 });
-ipcMain.handle('manager:workspace-planned-path', async (_e, id: unknown, plannedPath: unknown) => {
-  const result = updateWorkspacePlannedPath(typeof id === 'string' ? id.slice(0, 120) : '', typeof plannedPath === 'string' ? plannedPath.slice(0, 2048) : '');
+ipcMain.handle('manager:workspace-planned-path', async (_e, id: unknown, plannedPath: unknown, expectedHash?: unknown) => {
+  const result = updateWorkspacePlannedPath(typeof id === 'string' ? id.slice(0, 120) : '', typeof plannedPath === 'string' ? plannedPath.slice(0, 2048) : '', typeof expectedHash === 'string' ? expectedHash.slice(0, 128) : undefined);
   return { ...result, state: getWorkspaceState() };
 });
 ipcMain.handle('manager:workspace-open', async (_e, id: unknown) => openWorkspaceProject(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:workspace-git-status', async (_e, id: unknown) => gitStatusForProject(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:workspace-launch-plan', async (_e, id: unknown, req: unknown) => {
+  const value = req && typeof req === 'object' ? req as Record<string, unknown> : {};
+  return planProjectLaunch(typeof id === 'string' ? id.slice(0, 120) : '', {
+    mode: value.mode === 'provider' ? 'provider' : 'terminal',
+    provider: value.provider === 'claude' || value.provider === 'codex' || value.provider === 'opencode' ? value.provider : undefined,
+    codexHome: typeof value.codexHome === 'string' ? value.codexHome.slice(0, 2048) : null,
+  });
+});
+ipcMain.handle('manager:workspace-launch', async (_e, id: unknown, req: unknown) => {
+  const value = req && typeof req === 'object' ? req as Record<string, unknown> : {};
+  return launchWorkspaceProject(typeof id === 'string' ? id.slice(0, 120) : '', {
+    mode: value.mode === 'provider' ? 'provider' : 'terminal',
+    provider: value.provider === 'claude' || value.provider === 'codex' || value.provider === 'opencode' ? value.provider : undefined,
+    codexHome: typeof value.codexHome === 'string' ? value.codexHome.slice(0, 2048) : null,
+  });
+});
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };
