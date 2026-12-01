@@ -28,6 +28,9 @@ contextBridge.exposeInMainWorld('manager', {
   advisorHistory: () => ipcRenderer.invoke('manager:advisor-history'),
   advisorCopy: (text: string) => clipboard.writeText(String(text)),
   advisorDraft: (input: unknown) => ipcRenderer.invoke('manager:advisor-draft', input),
+  translationGet: (input: unknown) => ipcRenderer.invoke('manager:translation-get', input),
+  translationRun: (input: unknown) => ipcRenderer.invoke('manager:translation-run', input),
+  translationImport: (input: unknown) => ipcRenderer.invoke('manager:translation-import', input),
   improvementHistory: () => ipcRenderer.invoke('manager:improvement-history'),
   improvementSave: (input: unknown) => ipcRenderer.invoke('manager:improvement-save', input),
 });

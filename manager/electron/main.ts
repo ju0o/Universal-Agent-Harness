@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, translationTest, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -20,6 +20,7 @@ import { addRemoteHost, discoverSshAliases, readRemoteHosts, sshConfigPath, writ
 import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from './remote-scan.js';
 import { parseAdvisorReport, parseAdvisorDraftResult, type AdvisorCheck, type AdvisorProvider, type AdvisorReport } from './advisor.js';
 import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, type AdvisorSource } from './advisor-shared.js';
+import { buildTranslationPrompt, buildExplainPrompt, translationCacheKey, lookupTranslationCache, pruneTranslationCache, TRANSLATION_MAX_INPUT_CHARS, TRANSLATION_MAX_OUTPUT_CHARS, type TranslationCacheEntry, type TranslationLang, type TranslationMode } from './translation.js';
 import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
 
@@ -366,6 +367,84 @@ ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
   saveAdvisorReport(report);
   return report;
 });
+const translationModes = new Set<TranslationMode>(['translate', 'explain']);
+const translationLangs = new Set<TranslationLang>(['ko']);
+function translationCachePath() { return join(app.getPath('userData'), 'translation-cache.json'); }
+function readTranslationCache(): Record<string, TranslationCacheEntry> {
+  try {
+    const value = JSON.parse(readFileSync(translationCachePath(), 'utf8')) as unknown;
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, TranslationCacheEntry>;
+  } catch { /* start empty on missing/corrupt cache */ }
+  return {};
+}
+function safeTranslationKey(input: unknown): { provider: AdvisorProvider; accountId: string; docId: string; path: string; lang: TranslationLang; mode: TranslationMode } {
+  if (!input || typeof input !== 'object') throw new Error('translation-input-invalid');
+  const value = input as Record<string, unknown>;
+  if (!advisorProviders.has(value.provider as AdvisorProvider)) throw new Error('translation-input-invalid');
+  if (typeof value.accountId !== 'string' || value.accountId.length > 200) throw new Error('translation-input-invalid');
+  if (typeof value.docId !== 'string' || value.docId.length === 0 || value.docId.length > 300) throw new Error('translation-input-invalid');
+  if (typeof value.path !== 'string' || value.path.length === 0 || value.path.length > 1024) throw new Error('translation-input-invalid');
+  if (!translationLangs.has(value.lang as TranslationLang) || !translationModes.has(value.mode as TranslationMode)) throw new Error('translation-input-invalid');
+  return { provider: value.provider as AdvisorProvider, accountId: value.accountId, docId: value.docId.slice(0, 300), path: value.path, lang: value.lang as TranslationLang, mode: value.mode as TranslationMode };
+}
+ipcMain.handle('manager:translation-get', async (_e, input: unknown) => {
+  const key = safeTranslationKey(input);
+  gateEdit(key.path);
+  const read = readManaged(key.path);
+  const cache = readTranslationCache();
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const found = lookupTranslationCache(cache, id, read.hash);
+  if (found.status === 'miss') return { status: 'miss' as const, sourceHash: read.hash };
+  const entry = found.entry;
+  return { status: found.status, text: entry.text, createdAt: entry.createdAt, sourceHash: read.hash, masked: scrubAdvisorText(read.text) !== read.text, ...(entry.usage ? { usage: entry.usage } : {}) };
+});
+ipcMain.handle('manager:translation-run', async (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const key = safeTranslationKey(value);
+  if (value.targetId !== 'windows-native') throw new Error('advisor-manual-only-for-selected-environment');
+  if (typeof value.runId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value.runId)) throw new Error('advisor-run-id-invalid');
+  if (key.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
+  gateEdit(key.path);
+  const read = readManaged(key.path);
+  if (read.text.length > TRANSLATION_MAX_INPUT_CHARS) throw new Error('translation-too-large');
+  const prompt = key.mode === 'explain'
+    ? buildExplainPrompt({ fileLabel: key.path, kindLabel: typeof value.kindLabel === 'string' ? value.kindLabel.slice(0, 40) : 'file', mode: key.mode, currentContent: read.text })
+    : buildTranslationPrompt({ fileLabel: key.path, kindLabel: typeof value.kindLabel === 'string' ? value.kindLabel.slice(0, 40) : 'file', mode: key.mode, currentContent: read.text });
+  if (prompt.length > 64_000) throw new Error('advisor-payload-empty-or-too-large');
+  const cli = scanClaude(homedir()).cli;
+  const result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt, check: 'context' });
+  // Same envelope as drafts: only the inner result body becomes a translation.
+  const draft = parseAdvisorDraftResult(result.stdout);
+  if (draft.text.length > TRANSLATION_MAX_OUTPUT_CHARS) throw new Error('translation-incomplete');
+  const cache = readTranslationCache();
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const pruned: Record<string, TranslationCacheEntry> = pruneTranslationCache({ ...cache, [id]: {
+    key: id, provider: key.provider, accountId: key.accountId, docId: key.docId,
+    sourceHash: read.hash, lang: key.lang, mode: key.mode, text: draft.text,
+    createdAt: new Date().toISOString(), ...(draft.usage ? { usage: draft.usage } : {}),
+  } });
+  writeFileSync(translationCachePath(), JSON.stringify(pruned, null, 2), 'utf8');
+  return { status: 'fresh' as const, text: draft.text, createdAt: new Date().toISOString(), sourceHash: read.hash, masked: scrubAdvisorText(read.text) !== read.text, ...(draft.usage ? { usage: draft.usage } : {}) };
+});
+ipcMain.handle('manager:translation-import', async (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const key = safeTranslationKey(value);
+  if (typeof value.raw !== 'string' || !value.raw.trim() || value.raw.length > 65536) throw new Error('translation-import-invalid');
+  if (value.expectedHash !== undefined && (typeof value.expectedHash !== 'string' || value.expectedHash.length > 128)) throw new Error('translation-import-invalid');
+  gateEdit(key.path);
+  const read = readManaged(key.path);
+  if (typeof value.expectedHash === 'string' && value.expectedHash !== read.hash) throw new Error('translation-import-stale');
+  const text = String(value.raw).trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim().slice(0, 65536);
+  if (!text) throw new Error('translation-import-invalid');
+  const cache = readTranslationCache();
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const pruned = pruneTranslationCache({ ...cache, [id]: {
+    key: id, provider: key.provider, accountId: key.accountId, docId: key.docId,
+    sourceHash: read.hash, lang: key.lang, mode: key.mode, text, createdAt: new Date().toISOString(),
+  } });
+  writeFileSync(translationCachePath(), JSON.stringify(pruned, null, 2), 'utf8');
+  return { status: 'fresh' as const, text, createdAt: new Date().toISOString(), sourceHash: read.hash };
+});
 ipcMain.handle('manager:advisor-draft', async (_e, input: unknown) => {
   const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
   const safe = safeAdvisorInput(value);
@@ -535,6 +614,12 @@ if (process.argv.includes('--scan-test')) {
   improvementTest(process.argv[i + 1] ?? join(here, '..', 'improvement-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ improvementTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--translation-test')) {
+  const i = process.argv.indexOf('--translation-test');
+  translationTest(process.argv[i + 1] ?? join(here, '..', 'translation-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ translationTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).

@@ -1,4 +1,4 @@
-import { createElement, Fragment, useEffect, useState } from 'react';
+import { createElement, Fragment, useEffect, useState, type ReactNode } from 'react';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
@@ -7,7 +7,7 @@ import {
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
-  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths,
   buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
@@ -925,6 +925,9 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
     setBusy(true); setStatus('선택한 항목을 읽고 민감한 값을 가린 미리보기를 준비합니다.'); setPayload(null); setReport(null); setConfirmSend(false);
     try {
       const wanted = advisorKinds(check, includeMemory || check === 'memory');
+      // Explicitly selected memory only: when handoff extras carry memory paths,
+      // unselected scanned memory files are not read at all.
+      const explicitMem = explicitMemoryPaths(extraSources);
       const all = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).filter((item) => wanted.has(item.kind) && advisorFileSupported(item));
       const picked = all.slice(0, 100);
       const titleCounts = new Map<string, number>();
@@ -932,6 +935,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
       let omitted = Math.max(0, all.length - picked.length);
       for (let i = 0; i < picked.length; i++) {
         const item = picked[i];
+        if (item.kind === 'memory' && explicitMem && !explicitMem.has(item.path)) { omitted++; continue; }
         if ((item.status.size ?? 0) > 256 * 1024) { omitted++; continue; }
         try {
           const read = await window.manager.read(item.path);
@@ -1149,6 +1153,22 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
       setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, status: 'draft' as ImprovementStatus, approvedAfter: undefined } : p));
       setStatus('마킹 표시([REDACTED…] 등)가 그대로 있습니다. 민감값 마스킹이 손실로 이어지지 않도록 원본 값으로 되돌린 뒤 다시 승인하세요. 승인이 해제됐습니다.');
       return;
+    }
+    if (proposal.maskedInput && typeof proposal.beforeText === 'string') {
+      // Even without markers, a masked AI draft must not silently drop original
+      // values: require every redacted original to still be present verbatim.
+      const found = extractMaskedValues(proposal.beforeText);
+      if (found.capped) {
+        setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, status: 'draft' as ImprovementStatus, approvedAfter: undefined } : p));
+        setStatus('마스킹된 원본 값을 모두 확인할 수 없습니다(검사 상한 초과). 원본과 직접 비교한 뒤 직접 편집으로 반영하세요. 승인이 해제됐습니다.');
+        return;
+      }
+      const missing = found.values.filter((v) => !wanted.includes(v));
+      if (missing.length > 0) {
+        setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, status: 'draft' as ImprovementStatus, approvedAfter: undefined } : p));
+        setStatus(`원본 민감값 ${missing.length}개가 초안에 없습니다. 마스킹된 원본 정보가 손실되지 않도록 원본 값으로 되돌린 뒤 다시 승인하세요. 승인이 해제됐습니다.`);
+        return;
+      }
     }
     setBusy(true); setStatus('최신 내용을 다시 읽어 승인 내용과 비교합니다.');
     try {
@@ -1546,6 +1566,149 @@ function normalizedReferencePath(sourcePath: string, reference: string): string 
   return `${drive}${rooted ? '/' : ''}${parts.join('/')}`.toLowerCase();
 }
 
+type DocView = 'original' | 'ko' | 'easy';
+const DOCVIEW_PROSE_KINDS = new Set(['context', 'memory', 'skills', 'agents', 'rules']);
+const DOCVIEW_EXPLAIN_KINDS = new Set(['hooks-config', 'tools', 'settings', 'mcp-config']);
+const DOCVIEW_DEFAULT_KEY = 'harness-manager.doc-lang';
+
+function docViewKind(f: ScannedFile): 'prose' | 'config' | null {
+  if (DOCVIEW_PROSE_KINDS.has(f.kind)) return 'prose';
+  if (DOCVIEW_EXPLAIN_KINDS.has(f.kind)) return 'config';
+  return null;
+}
+
+function DocTranslationView({ f, scan, text, kindLabel, children }: { f: ScannedFile; scan: ClaudeScan | null; text: string; kindLabel: string; children: ReactNode }) {
+  const supported = docViewKind(f);
+  const [view, setView] = useState<DocView>(() => {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(DOCVIEW_DEFAULT_KEY) === 'ko') return supported === 'config' ? 'easy' : 'ko';
+    } catch { /* storage unavailable */ }
+    return 'original';
+  });
+  const [preferKo, setPreferKo] = useState<boolean>(() => {
+    try { return typeof localStorage !== 'undefined' && localStorage.getItem(DOCVIEW_DEFAULT_KEY) === 'ko'; } catch { return false; }
+  });
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [cached, setCached] = useState<{ text: string; createdAt?: string; stale: boolean; masked?: boolean; usage?: { inputTokens?: number; outputTokens?: number } } | null>(null);
+  const [manualRaw, setManualRaw] = useState('');
+  const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const provider = scan?.provider ?? 'claude';
+  const accountId = provider === 'codex' ? (scan?.configHome ?? '') : '';
+  const docId = f.path;
+  const mode = view === 'easy' ? 'explain' : 'translate';
+  const canDirect = provider === 'claude' && (scan?.runtime.kind ?? 'windows') === 'windows' && scan?.cli.found === true;
+
+  useEffect(() => {
+    setStatus(''); setCached(null); setConfirm(false); setManualRaw(''); setBusy(false); setCopiedHash(null);
+    let cancelled = false;
+    if (view === 'original' || !supported || !window.manager) return;
+    setStatus('저장된 번역을 확인합니다. 모델을 호출하지 않습니다.');
+    window.manager.translationGet({ provider, accountId, docId, path: f.path, lang: 'ko', mode })
+      .then((r) => {
+        if (cancelled) return;
+        if (r.status === 'miss') setStatus('저장된 번역이 없습니다. 아래에서 번역을 요청하거나 직접 가져오세요. 요청할 때만 모델을 호출합니다.');
+        else {
+          setCached({ text: r.text ?? '', createdAt: r.createdAt, stale: r.status === 'stale', masked: r.masked });
+          setStatus(r.status === 'stale' ? '원본이 바뀌어 갱신이 필요합니다. 아래 표시된 내용은 이전 버전 기준입니다.' : `저장된 번역을 표시합니다${r.createdAt ? ` · ${new Date(r.createdAt).toLocaleString()}` : ''}. 모델을 호출하지 않았습니다.`);
+        }
+      })
+      .catch((e) => { if (!cancelled) setStatus(`번역 확인 실패: ${friendlyError(e)}`); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.path, view]);
+
+  const toggleDefault = (on: boolean) => {
+    setPreferKo(on);
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(DOCVIEW_DEFAULT_KEY, on ? 'ko' : 'original'); } catch { /* ignore */ }
+  };
+
+  const runDirect = async () => {
+    if (!window.manager || busy || !confirm || !canDirect) return;
+    setBusy(true); setStatus('기존 Claude 인증으로 번역합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
+    try {
+      const r = await window.manager.translationRun({
+        runId: crypto.randomUUID(), targetId: 'windows-native', provider: 'claude',
+        accountId, docId, path: f.path, kindLabel, lang: 'ko', mode,
+      });
+      setCached({ text: r.text, createdAt: r.createdAt, stale: false, masked: r.masked, ...(r.usage ? { usage: r.usage } : {}) });
+      setStatus(`번역을 받았습니다${r.usage?.actual ? ` · 실제 사용 ${r.usage.inputTokens ?? '?'} in / ${r.usage.outputTokens ?? '?'} out` : ''}. 원본 파일은 바뀌지 않았습니다.${r.masked ? ' 민감값이 가려져 전송됐습니다.' : ''}`);
+    } catch (e) { setStatus(`번역하지 않았습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const copyPrompt = async () => {
+    if (!window.manager) return;
+    // Read fresh so the copied prompt matches the current file; the hash is
+    // recorded so a later import can refuse stale copy-paste content.
+    setBusy(true);
+    try {
+      const fresh = await window.manager.read(f.path);
+      const prompt = mode === 'explain'
+        ? buildExplainPrompt({ fileLabel: f.path, kindLabel, mode, currentContent: fresh.text })
+        : buildTranslationPrompt({ fileLabel: f.path, kindLabel, mode, currentContent: fresh.text });
+      await window.manager.advisorCopy(prompt);
+      setCopiedHash(fresh.hash);
+      setStatus('번역 프롬프트를 복사했습니다(현재 원본 기준). 기존 선택 AI 세션에 붙여넣고 결과를 아래에 가져오세요. 원본이 바뀌면 다시 복사해야 합니다.');
+    } catch (e) { setStatus(`복사하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const importResult = async () => {
+    if (!window.manager || !manualRaw.trim()) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.translationImport({ provider, accountId, docId, path: f.path, lang: 'ko', mode, raw: manualRaw, ...(copiedHash ? { expectedHash: copiedHash } : {}) });
+      setCached({ text: r.text, createdAt: r.createdAt, stale: false });
+      setManualRaw('');
+      setStatus('가져온 번역을 저장했습니다. 원본 파일은 바뀌지 않았습니다.');
+    } catch (e) { setStatus(`가져오지 않았습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <>
+    {supported ? (
+    <>
+    <div className="row" style={{ marginTop: 8 }} data-testid="docview-tabs">
+      <button className={view === 'original' ? 'btn' : 'back'} data-testid="docview-tab-original" onClick={() => setView('original')}>원본</button>
+      {supported === 'prose' && <button className={view === 'ko' ? 'btn' : 'back'} style={{ marginLeft: 6 }} data-testid="docview-tab-ko" onClick={() => setView('ko')}>한국어 번역</button>}
+      <button className={view === 'easy' ? 'btn' : 'back'} style={{ marginLeft: 6 }} data-testid="docview-tab-easy" onClick={() => setView('easy')}>쉬운 설명</button>
+      <label className="advisor-memory-toggle" style={{ marginLeft: 8 }}><input type="checkbox" data-testid="docview-default-ko" checked={preferKo} onChange={(e) => toggleDefault(e.target.checked)} /> 한국어를 기본으로 보기</label>
+    </div>
+    {view === 'original' ? children : (
+      <div className="detail" data-testid="docview-pane" style={{ marginTop: 8 }}>
+        {cached && (
+          <>
+            <div className="row"><strong>{view === 'easy' ? '쉬운 설명' : '한국어 번역'}</strong><span>{cached.stale ? '갱신 필요 · 이전 버전 기준' : '저장됨 · 모델 미호출'}</span></div>
+            {cached.masked && <div className="note">원본의 민감값은 가려져 전송됐습니다. 마스킹된 값은 번역문에 포함되지 않습니다.</div>}
+            <div className="markdown-body" data-testid="docview-content"><MarkdownContent text={cached.text} /></div>
+            <div className="sub">{cached.createdAt ? `저장: ${new Date(cached.createdAt).toLocaleString()}` : '저장 시간 미확인'}{cached.usage?.actual ? ` · AI 호출됨 (입력 ${cached.usage.inputTokens ?? '?'} / 출력 ${cached.usage.outputTokens ?? '?'})` : ''}</div>
+          </>
+        )}
+        {!cached && <div className="note">저장된 {view === 'easy' ? '설명' : '번역'}이 없습니다. 아래에서 요청하거나 직접 가져오세요. 탭을 여는 것만으로는 모델을 호출하지 않습니다.</div>}
+        <label className="advisor-confirm"><input type="checkbox" data-testid="docview-confirm" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> 번역 요청 시 기존 구독·모델 사용량이 소비될 수 있음을 확인했습니다.</label>
+        <div className="row">
+          {canDirect
+            ? <button className="btn primary" data-testid="docview-request" disabled={busy || !confirm} onClick={() => { void runDirect(); }}>{busy ? '번역 중…' : '번역 요청하기'}</button>
+            : <div className="note">직접 실행은 Claude Code Windows 환경에서만 됩니다. 수동 프롬프트 복사를 사용하세요.</div>}
+          <button className="btn" data-testid="docview-copy-prompt" onClick={() => { void copyPrompt(); }}>프롬프트 복사</button>
+        </div>
+        <label className="field-label" htmlFor="docview-import-input">직접 가져오기 (기존 AI 세션의 번역 결과 붙여넣기)</label>
+        <textarea id="docview-import-input" className="input advisor-result-input" data-testid="docview-import" value={manualRaw} onChange={(e) => setManualRaw(e.target.value)} placeholder="번역된 텍스트를 붙여넣으세요" />
+        <button className="back" data-testid="docview-import-btn" disabled={busy || !manualRaw.trim()} onClick={() => { void importResult(); }}>결과 확인 후 저장</button>
+        {status && <div className="note" data-testid="docview-status">{status}</div>}
+      </div>
+    )}
+    </>
+    ) : (
+      <>{children}</>
+    )}
+    </>
+  );
+}
+
 function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; scan: ClaudeScan | null; onBack: () => void; onChanged: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [hash, setHash] = useState('');
@@ -1631,6 +1794,7 @@ function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; s
         <details className="advanced" style={{ marginTop: 8 }}><summary>고급 정보 · 식별자와 파일 경로</summary><div className="path">{f.key} · {f.path}{f.section ? ` · ${f.section}` : ''}</div></details>
         {text === null && !msg && <div className="note">읽는 중…</div>}
         {text !== null && !editing && (
+          <DocTranslationView key={f.path} f={f} scan={scan} text={text} kindLabel={KIND_LABEL[f.kind] ?? f.kind}>
           <>
             {f.kind === 'context' && explicitRefs.length > 0 && <div className="reference-box"><strong>본문의 명시적 @참조</strong>{explicitRefs.map((ref) => {
               const target = normalizedReferencePath(f.path, ref);
@@ -1643,6 +1807,7 @@ function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; s
             {editable && <button className="btn" data-testid="btn-edit" onClick={() => { setEditing(true); setPreview(false); setMsg(''); }}>편집</button>}
             {deletable && <button className="back" data-testid="btn-delete-managed" onClick={remove}>백업 후 제거</button>}
           </>
+          </DocTranslationView>
         )}
         {editable && editing && !preview && (
           <>

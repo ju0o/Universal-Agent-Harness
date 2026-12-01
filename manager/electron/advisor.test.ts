@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText } from './advisor-shared.js';
+import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, extractMaskedValues, explicitMemoryPaths } from './advisor-shared.js';
 import { parseAdvisorReport, parseAdvisorDraftResult } from './advisor.js';
 import { claudeAdvisorArgs, claudeDoctorRemotePolicyClear, cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 
@@ -116,5 +116,42 @@ describe('Claude Advisor restricted command plan', () => {
     const runId = `testcancel${Date.now().toString(36)}`;
     cancelAdvisorRun(runId);
     await assert.rejects(() => runClaudeAdvisor({ runId, targetId: 'windows-native', cliPath: 'C:\\fake\\claude.exe', prompt: 'probe', check: 'context' }), /advisor-run-cancelled/);
+  });
+
+  it('extracts original secret values for masked-draft verification', () => {
+    const found = extractMaskedValues([
+      '-----BEGIN PRIVATE KEY-----\nPRIVATE-VAL-99\n-----END PRIVATE KEY-----',
+      'Authorization: Basic QmFzaWNNYXJrZXI=',
+      'Bearer BearerMarker-1234567890',
+      'https://example.test/some/path?token=abc',
+      'api_key=ApiMarker-1234567890',
+      'token abcdefghijklmnopqrstuvwx and key=SecretKeyMarker987654',
+    ].join('\n'));
+    assert.equal(found.capped, false);
+    assert.ok(found.values.some((v) => v.includes('PRIVATE-VAL-99')), 'private-key-block');
+    for (const marker of ['QmFzaWNNYXJrZXI=', 'BearerMarker-1234567890', 'https://example.test/some/path?token=abc', 'ApiMarker-1234567890', 'SecretKeyMarker987654']) assert.ok(found.values.includes(marker), marker);
+    const clean = extractMaskedValues('plain prose without secrets');
+    assert.equal(clean.capped, false);
+    assert.deepEqual(clean.values, []);
+  });
+
+  it('caps masked-value extraction instead of growing unbounded', () => {
+    const many = Array.from({ length: 40 }, (_, i) => `api_key=OverflowMarker${String(i).padStart(2, '0')}1234567890`).join('\n');
+    const found = extractMaskedValues(many);
+    assert.equal(found.capped, true);
+    assert.ok(found.values.length <= 30);
+  });
+
+  it('resolves explicit memory selection from handoff extras', () => {
+    assert.equal(explicitMemoryPaths(undefined), null);
+    assert.equal(explicitMemoryPaths([]), null);
+    assert.equal(explicitMemoryPaths([{ kind: 'memory' }]), null);
+    const selected = explicitMemoryPaths([
+      { kind: 'context', path: 'c.md' },
+      { kind: 'memory', path: 'b.md' },
+      { kind: 'memory' },
+    ]);
+    assert.ok(selected instanceof Set);
+    assert.deepEqual([...(selected as Set<string>)], ['b.md']);
   });
 });

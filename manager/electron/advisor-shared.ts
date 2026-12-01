@@ -17,6 +17,58 @@ const KIND_BY_CHECK: Record<AdvisorCheck, Set<string> | null> = {
   rules: new Set(['rules', 'memory']), tools: new Set(['tools', 'mcp-config', 'memory']), settings: new Set(['settings', 'memory']),
 };
 
+const SECRET_PATTERNS: RegExp[] = [
+  /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g,
+  /\bAuthorization\s*:\s*Basic\s+([^\s]+)/gi,
+  /\b(?:https?|wss?):\/\/[^\s"'<>]+/gi,
+  /\bBearer\s+([A-Za-z0-9._~+/-]+=*)/gi,
+  /\b(?:sk|rk|pk|gh[pousr])[-_][A-Za-z0-9_-]{12,}\b/g,
+  /\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+  /((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|client[_-]?secret|secret[_-]?key|authorization)\s*[=:]\s*)(["']?)([^\s"',;}]+)/gi,
+];
+
+/**
+ * Original substrings that scrubbing would mask. Used to verify an AI draft
+ * did not silently drop them. Capped so the list itself stays small; callers
+ * must treat cap overflow as unverifiable.
+ */
+export function extractMaskedValues(text: string): { values: string[]; capped: boolean } {
+  const found = new Set<string>();
+  let capped = false;
+  const push = (value: string | undefined) => {
+    if (!value || found.size >= 30) { if (!value) return; capped = true; return; }
+    const trimmed = value.slice(0, 500);
+    if (trimmed.length >= 4) found.add(trimmed);
+  };
+  for (const pattern of SECRET_PATTERNS) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      if (found.size >= 30) { capped = true; break; }
+      const candidate = match[3] ?? match[2] ?? match[1] ?? match[0];
+      push(candidate);
+      if (match[0].length === 0) pattern.lastIndex++;
+    }
+    if (capped) break;
+  }
+  // Mirror maskSecretsInText's conditional rules for long tokens, so values
+  // that only it would mask are not missed.
+  const longToken = /[A-Za-z0-9-_]{20,}/g;
+  let m: RegExpExecArray | null;
+  while ((m = longToken.exec(text)) !== null) {
+    const token = m[0];
+    if (/^(sk-|ghp_|xox[bpas]-|ya29\.|glpat-|TOKEN)/i.test(token) || /token|secret|key|bearer|password/i.test(token)) push(token);
+    if (found.size >= 30) { capped = true; break; }
+  }
+  return { values: [...found], capped };
+}
+
+/** Explicitly selected memory file paths from handoff extras; null = no explicit selection (include per check flag). */
+export function explicitMemoryPaths(extraSources: Array<{ kind: string; path?: string }> | undefined): Set<string> | null {
+  const paths = new Set<string>();
+  for (const s of extraSources ?? []) if (s.kind === 'memory' && s.path) paths.add(s.path);
+  return paths.size > 0 ? paths : null;
+}
 export function scrubAdvisorText(text: string): string {
   return maskSecretsInText(text)
     .replace(/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g, '[REDACTED_PRIVATE_KEY]')

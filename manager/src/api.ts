@@ -16,10 +16,11 @@ export {
 } from './ui-utils.js';
 export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting } from '../electron/codex-management.js';
 export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
-export { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorDraftInput } from '../electron/advisor-shared.js';
+export { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, extractMaskedValues, explicitMemoryPaths, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorDraftInput } from '../electron/advisor-shared.js';
 export type { AdvisorFinding, AdvisorReport } from '../electron/advisor.js';
 export { buildImprovementProposals, commonParagraph, proposalsFromAdvisor, type ImprovementKind, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffReport, type AdvisorHandoffSource } from '../electron/improvement.js';
 export { analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, type ExperienceCandidate, type ExperienceMemory } from '../electron/experience.js';
+export { buildTranslationPrompt, buildExplainPrompt, translationCacheKey, lookupTranslationCache, pruneTranslationCache, type TranslationMode, type TranslationLang, type TranslationCacheEntry, type TranslationCacheKey, type TranslationLookup, type TranslationPromptInput } from '../electron/translation.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
 export interface ScannedFile {
   key: string;
@@ -145,6 +146,9 @@ declare global {
     advisorImport: (input: { raw: string; provider: import('../electron/advisor.js').AdvisorProvider; check: import('../electron/advisor.js').AdvisorCheck; sourceIds: string[] }) => Promise<import('../electron/advisor.js').AdvisorReport>;
     advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;
     advisorCopy: (text: string) => Promise<void>;
+    translationGet: (input: { provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; lang: 'ko'; mode: 'translate' | 'explain' }) => Promise<{ status: 'hit' | 'stale' | 'miss'; text?: string; createdAt?: string; sourceHash: string; masked?: boolean; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
+    translationRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; kindLabel?: string; lang: 'ko'; mode: 'translate' | 'explain' }) => Promise<{ status: 'fresh'; text: string; createdAt: string; sourceHash: string; masked: boolean; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
+    translationImport: (input: { provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; lang: 'ko'; mode: 'translate' | 'explain'; raw: string; expectedHash?: string }) => Promise<{ status: 'fresh'; text: string; createdAt: string; sourceHash: string }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
@@ -165,6 +169,8 @@ export function friendlyError(e: unknown): string {
   if (m.includes('create-scope-denied')) return '이 위치에는 공식 파일만 만들 수 있습니다.';
   if (m.includes('already-exists')) return '이미 파일이 있습니다.';
   if (m.includes('backup-missing') || m.includes('ENOENT')) return '파일을 찾을 수 없습니다.';
+  if (m.includes('translation-import-too-large')) return '번역할 원본이 너무 깁니다. 짧게 나눠서 시도하세요.';
+  if (m.includes('translation-import-stale')) return '복사 이후 원본이 바뀌었습니다. 프롬프트를 다시 복사한 뒤 가져오세요.';
   if (m.includes('not-a-file') || m.includes('too-large')) return '읽을 수 없는 대상입니다.';
   if (m.includes('auth-required')) return 'SSH 인증이 필요합니다. 기존 SSH 키 또는 인증 설정을 확인하세요.';
   if (m.includes('permission-denied')) return '원격 파일 접근 권한이 부족합니다.';

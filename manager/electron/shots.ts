@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { parseOpenCodeConfig } from './opencode-management.js';
 import { slugifyProjectDir } from '../src/ui-utils.js';
+import { createHash } from 'node:crypto';
+import { translationCacheKey } from './translation.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -1106,5 +1108,129 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     if (oldUserData === undefined) delete process.env.ELECTRON_USER_DATA_DIR; else process.env.ELECTRON_USER_DATA_DIR = oldUserData;
     rmSync(root, { recursive: true, force: true });
   }
+
   return { uitest: 'harness-improvement', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
+export async function translationTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-hm-translate-'));
+  const configHome = join(root, 'claude-config');
+  mkdirSync(configHome, { recursive: true });
+  const mdPath = join(configHome, 'CLAUDE.md');
+  const mdBody = '# Fixture Guide\n\nThis is English prose for translation.\n\nRun `npm test` before commit.\n\n```sh\necho hi\n```\n\nConfig path /usr/local/bin/tool and HOME dir remain unchanged.\n';
+  writeFileSync(mdPath, mdBody, 'utf8');
+  writeFileSync(join(configHome, 'settings.json'), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'echo fixture-hook' }] }] } }, null, 2), 'utf8');
+  const docId = mdPath;
+  const hashOf = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+  const cachePath = join(app.getPath('userData'), 'translation-cache.json');
+  let prevCache: string | null = null;
+  let hadCache = false;
+  try { if (existsSync(cachePath)) { hadCache = true; prevCache = readFileSync(cachePath, 'utf8'); } } catch { /* start without backup */ }
+  const seedId = translationCacheKey({ provider: 'claude', accountId: '', docId, lang: 'ko', mode: 'translate' });
+  const seedText = '# 안내\n\n이것은 합성 번역 본문입니다.\n\n```sh\necho hi\n```\n';
+  writeFileSync(cachePath, JSON.stringify({ [seedId]: { key: seedId, provider: 'claude', accountId: '', docId, sourceHash: hashOf(mdBody), lang: 'ko', mode: 'translate', text: seedText, createdAt: '2026-12-01T00:00:00.000Z' } }, null, 2), 'utf8');
+  const oldConfig = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = configHome;
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  try {
+    await win.webContents.executeJavaScript(`localStorage.removeItem('harness-manager.doc-lang')`);
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await waitFor(win, 'btn-user-funcs');
+    await click(win, 'btn-user-funcs');
+    await click(win, 'func-context');
+    await waitFor(win, 'funcitem-ctx-0', 20000);
+    await click(win, 'funcitem-ctx-0');
+    await waitFor(win, 'detail-pane', 20000);
+    await waitFor(win, 'docview-tabs');
+    step('translation-tabs', true, 'Korean/Original/Easy tabs shown on a prose document without auto-fetch');
+    await click(win, 'docview-default-ko');
+    const prefOn = await win.webContents.executeJavaScript(`localStorage.getItem('harness-manager.doc-lang')`);
+    if (prefOn !== 'ko') throw new Error('Default-language preference was not persisted');
+    await click(win, 'docview-default-ko');
+    const prefOff = await win.webContents.executeJavaScript(`localStorage.getItem('harness-manager.doc-lang')`);
+    if (prefOff !== 'original') throw new Error('Default-language preference was not cleared');
+    step('translation-default-pref', true, 'Korean default toggle persists without triggering any fetch');
+    await click(win, 'docview-tab-ko');
+    await waitFor(win, 'docview-pane', 15000);
+    const cached = await text(win, 'docview-content');
+    if (!cached.includes('합성 번역 본문입니다')) throw new Error('Seeded cached translation was not displayed');
+    if (!cached.includes('echo hi')) throw new Error('Cached translation lost fenced code content');
+    const paneStatus = await text(win, 'docview-status');
+    if (!paneStatus.includes('호출하지 않았습니다')) throw new Error('Cached view did not declare no model call');
+    step('translation-cache-hit', true, 'seeded cache rendered verbatim; fence intact; no model call declared');
+    const reqBtn = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="docview-request"]')`);
+    if (reqBtn) {
+      const reqDisabled = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="docview-request"]').disabled`);
+      if (reqDisabled !== true) throw new Error('Direct run must stay disabled until the user confirms usage');
+      step('translation-consent-gate', true, 'direct run disabled before explicit confirmation');
+    } else {
+      const manualNote = await text(win, 'docview-pane');
+      if (!manualNote.includes('수동 프롬프트 복사를 사용하세요')) throw new Error('Manual fallback notice missing where direct run is unavailable');
+      step('translation-consent-gate', true, 'direct run unavailable; manual fallback shown without model call');
+    }
+    const codexRun = await win.webContents.executeJavaScript(`window.manager.translationRun({ runId: 'translation-fixture-01', targetId: 'windows-native', provider: 'codex', accountId: '', docId: ${JSON.stringify(docId)}, path: ${JSON.stringify(mdPath)}, kindLabel: 'Context', lang: 'ko', mode: 'translate' }).then(() => 'NO_THROW', (e) => String((e && e.message) || e))`);
+    if (!String(codexRun).includes('advisor-manual-only-for-selected-provider')) throw new Error(`Codex direct path was not refused: ${String(codexRun).slice(0, 120)}`);
+    const gated = await win.webContents.executeJavaScript(`window.manager.translationGet({ provider: 'claude', accountId: '', docId: 'user/missing.md', path: ${JSON.stringify(join(root, 'nope.md'))}, lang: 'ko', mode: 'translate' }).then(() => 'NO_THROW', (e) => String((e && e.message) || e))`);
+    if (String(gated).includes('NO_THROW')) throw new Error('Undiscovered path passed the allowlist gate');
+    step('translation-guards', true, 'non-Claude provider refused; undiscovered path rejected without model call');
+    writeFileSync(mdPath, `${mdBody}\nExtra line added after caching.\n`, 'utf8');
+    await click(win, 'docview-tab-original');
+    await click(win, 'docview-tab-ko');
+    await waitFor(win, 'docview-status', 15000);
+    const staleStatus = await text(win, 'docview-status');
+    if (!staleStatus.includes('갱신이 필요합니다')) throw new Error(`Edited source did not flag refresh: ${staleStatus.slice(0, 120)}`);
+    const staleBody = await text(win, 'docview-content');
+    if (staleBody.includes('Extra line')) throw new Error('Stale cache leaked untranslated new content as current');
+    if (!staleBody.includes('합성 번역 본문입니다')) throw new Error('Stale view dropped the previous translation');
+    step('translation-stale', true, 'edited source flagged refresh; old translation kept as previous version');
+    await win.webContents.executeJavaScript(`(() => { const ta = document.querySelector('[data-testid="docview-import"]'); if (!(ta instanceof HTMLTextAreaElement)) throw new Error('import box missing'); ta.focus(); return document.execCommand('insertText', false, '수동으로 가져온 설명입니다.'); })()`);
+    await click(win, 'docview-import-btn');
+    await new Promise((r) => setTimeout(r, 1500));
+    const imported = await text(win, 'docview-content');
+    if (!imported.includes('수동으로 가져온 설명입니다')) throw new Error('Manual import was not saved and displayed');
+    const cacheRaw = readFileSync(cachePath, 'utf8');
+    if (!cacheRaw.includes('수동으로 가져온 설명입니다')) throw new Error('Imported text was not persisted to the translation cache');
+    step('translation-manual-import', true, 'manual paste saved to cache and displayed without model call');
+    const currentHash = hashOf(readFileSync(mdPath, 'utf8'));
+    const staleReject = await win.webContents.executeJavaScript(`window.manager.translationImport({ provider: 'claude', accountId: '', docId: ${JSON.stringify(docId)}, path: ${JSON.stringify(mdPath)}, lang: 'ko', mode: 'translate', raw: '오래된 번역', expectedHash: 'deadbeef' }).then(() => 'NO_THROW', (e) => String((e && e.message) || e))`);
+    if (!String(staleReject).includes('translation-import-stale')) throw new Error(`Stale import was not rejected: ${String(staleReject).slice(0, 120)}`);
+    const freshAccept = await win.webContents.executeJavaScript(`window.manager.translationImport({ provider: 'claude', accountId: '', docId: ${JSON.stringify(docId)}, path: ${JSON.stringify(mdPath)}, lang: 'ko', mode: 'translate', raw: '최신 원본 기준 번역', expectedHash: ${JSON.stringify(currentHash)} }).then(() => 'IMPORT_OK', (e) => String((e && e.message) || e))`);
+    if (freshAccept !== 'IMPORT_OK') throw new Error(`Matching-hash import was rejected: ${String(freshAccept).slice(0, 120)}`);
+    step('translation-import-stale', true, 'copy-then-edit paste refused with stale hash; matching hash accepted');
+    await shot(win, outDir, 'translation-ko-cached');
+    await click(win, 'btn-back');
+    await click(win, 'btn-back');
+    await click(win, 'func-settings');
+    await waitFor(win, 'funcitem-raw', 20000);
+    await click(win, 'funcitem-raw');
+    await waitFor(win, 'detail-pane', 20000);
+    await waitFor(win, 'docview-tabs');
+    const hasKo = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="docview-tab-ko"]')`);
+    const hasEasy = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="docview-tab-easy"]')`);
+    if (hasKo) throw new Error('Settings file must not offer full translation, only explanation');
+    if (!hasEasy) throw new Error('Settings file must offer an explain tab');
+    await click(win, 'docview-tab-easy');
+    await waitFor(win, 'docview-pane');
+    step('translation-explain-only', true, 'settings file offers explanation only, no full translation');
+    await shot(win, outDir, 'translation-settings-explain');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'translation-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    try {
+      if (hadCache && prevCache !== null) writeFileSync(cachePath, prevCache, 'utf8');
+      else if (existsSync(cachePath)) {
+        const raw = JSON.parse(readFileSync(cachePath, 'utf8')) as Record<string, unknown>;
+        for (const k of Object.keys(raw)) { const v = raw[k] as { docId?: unknown } | null; if (v && typeof v === 'object' && typeof v.docId === 'string' && String(v.docId).includes(root)) delete raw[k]; }
+        writeFileSync(cachePath, JSON.stringify(raw, null, 2), 'utf8');
+      }
+    } catch { /* best-effort cleanup */ }
+    if (oldConfig === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = oldConfig;
+    rmSync(root, { recursive: true, force: true });
+  }
+  return { uitest: 'harness-translation', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }

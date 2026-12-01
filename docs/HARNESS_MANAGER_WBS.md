@@ -13,10 +13,19 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V0.7 Harness Improvement | HM-09 / 신규 Issue 연결 예정 | Inspector/Advisor 결과를 Context·Skill·Rule·Role 등 변경 제안으로 바꾸고 diff·범위를 검토. 승인한 변경만 기존 백업·충돌 방지·복구 로직으로 저장. 자동 수정은 하지 않음. | P1 |
 | V0.8 Experience Loop | HM-10 / #38 | 사용자가 선택한 Memory·작업 실패·피드백으로 수동 개선 후보를 생성하고 검증 전역 승격을 막음. 선택적 Harness Review Skill은 별도 승인·검토 대상으로 다룸. | P2 |
 | V0.9 Release Candidate | RC-01 / #39 | 새 기능 확장 없이 AI 초안 작성·자료 일관성·공급자 제한 기록·UI 통합·사용 문서를 다듬어 V1.0 출시 후보를 만듦. V0.9.1에서 AI 초안 envelope 파싱 결함을 수정하고 검증 방법을 기록했다. 병합·공개 전환은 별도 승인. | P0 |
+| V0.9.2 한국어 열람 | RC-01 / #39 | 문서 상세에 원본·한국어 번역·쉬운 설명 탭을 추가한다. 하네스 파일은 번역 결과로 바뀌지 않는다. 마스킹 원본 보존, 호출 전 원본 확인, 개별 Memory 선택, 복사-이후-변경 가져오기 거부를 실제 경로에 연결한다. 병합·공개 전환은 별도 승인. | P0 |
 | V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 
-현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md), [V0.9.1 최종 안정화 기록](HARNESS_MANAGER_V0.9.1.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md), [V0.9.1 최종 안정화 기록](HARNESS_MANAGER_V0.9.1.md), [한국어 열람 기록](HARNESS_MANAGER_TRANSLATION_KO.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+
+## V0.9.2 — 한국어 열람 (2026-12-01)
+
+문서 상세 화면에 종류별 한국어 보기 탭을 추가한다. Context·Memory·Skills·Roles·Rules는 `원본 · 한국어 번역 · 쉬운 설명`, Hooks·Tools·Settings(MCP 포함)는 `원본 · 쉬운 설명`이다. 직접 실행은 Claude Code Windows 네이티브 + 명시적 확인에서만 모델을 호출하고, Codex·OpenCode는 수동 프롬프트 복사·가져오기 흐름만 제공한다. 번역 캐시는 앱 사용자 데이터의 `translation-cache.json`(최대 200개)에 표시용으로만 저장하며 원본 파일에 절대 쓰지 않는다. 프롬프트 복사 시점의 원본 해시를 기록하고, 복사 이후 원본이 바뀌면 가져오기를 `translation-import-stale`로 거부한다.
+
+검증: `npm test` 148/148, TypeScript 및 Vite production build 통과. 격리 fixture의 실제 Electron GUI에서 탭 표시→기본값 저장→캐시 표시→요청 버튼 비활성→공급자·경로 가드→수정 후 갱신 표시→수동 가져오기 저장→stale 가져오기 거부→설명 전용 탭까지 9단계 통과. 실제 모델 호출 없음(직접 번역 요청 버튼을 누르지 않음). AI 초안 적용 경로는 마킹 표시 잔존 차단에 더해 마스킹된 원본값 전수 존재 검사를 통과해야 하며, Experience에서 선택한 Memory 경로 외 스캔 Memory는 읽지 않는다.
+
+Portable: `manager/release/Harness-Manager-0.9.2-portable.exe` (Windows x64, 94,406,957 bytes, SHA-256 `339374A7686D064F8B82FCCBB015F0FCEEB9A4D3D909EA5ED7DB7BF347AF76C8`). Packaged `--smoke-gui` 종료 코드 0. 기존 0.9.1 이하 Portable은 그대로 보존한다. 코드 서명·전용 아이콘이 없어 SmartScreen 경고 가능. Draft PR #35는 미병합이며 Portable은 로컬 개인용 후보다.
 
 ### V0.5 분석 하위 작업
 
