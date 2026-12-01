@@ -8,7 +8,7 @@ import {
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
   buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport,
-  buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
+  buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
 type Screen =
@@ -904,10 +904,20 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
   const [busy, setBusy] = useState(false);
   const [activeRunId, setActiveRunId] = useState('');
   const [omittedLocal, setOmittedLocal] = useState(0);
+  // Sources actually used per report id. History entries from previous sessions
+  // have no bound sources and are served read-only (no improvement linking).
+  const [boundSources, setBoundSources] = useState<Record<string, AdvisorSource[]>>({});
   const canRunDirect = provider === 'claude' && targetId === 'windows-native' && targetKind === 'windows' && scan.cli.found === true;
 
   useEffect(() => { window.manager?.advisorHistory().then(setHistory).catch(() => setHistory([])); }, []);
-  useEffect(() => { setSources([]); setPayload(null); setReport(null); setConfirmSend(false); setStatus(''); }, [scan, provider, targetId, codexHome]);
+  useEffect(() => { setSources([]); setPayload(null); setReport(null); setConfirmSend(false); setStatus(''); setBoundSources({}); }, [scan, provider, targetId, codexHome]);
+  // Preview invalidation: scope or extras changed after prepare → old confirm is void.
+  useEffect(() => {
+    if (!payload) return;
+    setPayload(null); setConfirmSend(false); setReport(null);
+    setStatus('분석 범위가 바뀌어 미리보기와 전송 확인을 무효화했습니다. 다시 준비하세요.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extraSources, check, includeMemory]);
   useEffect(() => { if (extraSources && extraSources.some((s) => s.kind === 'memory')) setIncludeMemory(true); }, [extraSources]);
 
   const prepare = async () => {
@@ -939,6 +949,10 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
       for (const extra of extraSources ?? []) {
         if (inputSources.length >= 120) { omitted++; continue; }
         if (!extra.content.trim()) continue;
+        // Experience extras obey the same scope rule as scanned files: only kinds
+        // covered by the selected check are included (memory needs the memory
+        // check or explicit inclusion).
+        if (!wanted.has(extra.kind)) { omitted++; continue; }
         inputSources.push({ id: `src-${inputSources.length + 1}`, title: extra.title.slice(0, 120), kind: extra.kind.slice(0, 40), scope: extra.scope.slice(0, 60), content: extra.content, ...(extra.path ? { path: extra.path } : {}) });
       }
       const next = buildAdvisorPayload({ provider, check, sources: inputSources, includeMemory: includeMemory || check === 'memory' });
@@ -954,6 +968,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
     try {
       const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory' });
       setReport(next); setHistory(await window.manager.advisorHistory());
+      setBoundSources((prev) => ({ ...prev, [next.id]: sources }));
       setStatus('점검 결과를 기록했습니다. 제안은 자동 적용되지 않습니다.');
     } catch (e) {
       const message = String(e);
@@ -976,7 +991,9 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
     setBusy(true); setStatus('결과 구조와 근거 항목을 확인합니다.');
     try {
       const next = await window.manager.advisorImport({ raw: manualRaw, provider, check, sourceIds: payload.sourceIds });
-      setReport(next); setHistory(await window.manager.advisorHistory()); setStatus('수동 점검 결과를 저장했습니다. 변경 제안은 자동 실행되지 않습니다.');
+      setReport(next); setHistory(await window.manager.advisorHistory());
+      setBoundSources((prev) => ({ ...prev, [next.id]: sources }));
+      setStatus('수동 점검 결과를 저장했습니다. 변경 제안은 자동 실행되지 않습니다.');
     } catch (e) { setStatus(`결과를 가져오지 않았습니다: ${String(e).replace(/^Error: /, '').slice(0, 180)}`); }
     finally { setBusy(false); }
   };
@@ -1015,7 +1032,12 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
       {!report.findings.length && <div className="note">근거가 확인된 문제가 보고되지 않았습니다.</div>}
       {report.findings.map((finding) => <div className="card" key={finding.id}><strong>{finding.title}</strong><p>{finding.problem}</p><div className="sub">영향: {finding.impact} · 확신도: {finding.confidence} · 기존 설정 유지: {finding.preserveExisting ? '가능' : '추가 검토 필요'}</div><ul>{finding.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>{finding.recommendations.map((suggestion, i) => <div className="note" key={i}>제안: {suggestion}</div>)}</div>)}
       {report.questions.length > 0 && <div className="note">추가 확인: {report.questions.join(' · ')}</div>}
-      {onImprove && report.findings.length > 0 && <div className="row"><button className="btn" data-testid="advisor-to-improve" onClick={() => onImprove(report, sources)}>개선안으로 연결</button></div>}
+      {(() => {
+        const bound = boundSources[report.id];
+        if (!onImprove || report.findings.length === 0) return null;
+        if (!bound) return <div className="note">이전 세션의 보고서입니다. 분석 자료 연결을 확인할 수 없어 읽기 전용으로 제공합니다. 새로 미리보기하면 개선안으로 연결할 수 있습니다.</div>;
+        return <div className="row"><button className="btn" data-testid="advisor-to-improve" onClick={() => onImprove(report, bound)}>개선안으로 연결</button></div>;
+      })()}
     </article>}
     <details className="advisor-history"><summary>이전 점검 기록 ({history.length})</summary>{history.length === 0 && <div className="sub">저장된 점검 기록이 없습니다.</div>}{history.map((item) => <button className="row advisor-history-row" key={item.id} onClick={() => setReport(item)}><span>{item.provider} · {ADVISOR_CHECKS.find(([id]) => id === item.check)?.[1] ?? item.check}</span><span>{new Date(item.createdAt).toLocaleString()} · {item.findings.length}개</span></button>)}</details>
   </section>;
@@ -1051,6 +1073,8 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
   const [candidates, setCandidates] = useState<ExperienceCandidate[]>([]);
   const [expBusy, setExpBusy] = useState(false);
   const [focusResolved, setFocusResolved] = useState('');
+  const [draftBusyId, setDraftBusyId] = useState('');
+  const [showDraftPromptId, setShowDraftPromptId] = useState('');
 
   useEffect(() => { window.manager?.improvementHistory().then((rows) => setHistory(rows as RuntimeProposal[])).catch(() => setHistory([])); }, []);
   useEffect(() => { setProposals([]); setAnalyzed(false); setAnalyzedFiles([]); setOpenId(''); setCandidates([]); setStatus(''); setError(''); setSkippedLocal(0); if (onClearFocus) onClearFocus(); }, [scan, provider, targetId, codexHome]);
@@ -1167,8 +1191,7 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
     finally { setBusy(false); }
   };
 
-  const restoreBackup = async (proposal: RuntimeProposal) => {
-    if (!window.manager || !proposal.lastBackup || !proposal.targetPaths.length) return;
+  const restoreBackup = async (proposal: RuntimeProposal) => {    if (!window.manager || !proposal.lastBackup || !proposal.targetPaths.length) return;
     const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase();
     const knownPaths = new Set(flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).map((f) => norm(f.path)));
     if (!knownPaths.has(norm(proposal.targetPaths[0]))) {
@@ -1184,6 +1207,56 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
       setStatus('복구했습니다. 이 안은 보류로 기록했습니다.');
     } catch (e) { setStatus(`복구하지 않았습니다: ${friendlyError(e)}`); }
     finally { setBusy(false); }
+  };
+
+  const draftPreview = (proposal: RuntimeProposal): string => buildDraftPrompt({
+    fileLabel: proposal.targetPaths[0] ?? proposal.title,
+    kindLabel: IMPROVEMENT_KIND_LABEL[proposal.kind] ?? proposal.kind,
+    findingTitle: proposal.title,
+    problem: proposal.problem,
+    recommendations: proposal.needsCheck,
+    currentContent: proposal.beforeText ?? proposal.draftText ?? '',
+  });
+
+  const copyDraftPrompt = async (proposal: RuntimeProposal) => {
+    if (!window.manager) return;
+    await window.manager.advisorCopy(draftPreview(proposal));
+    setStatus('AI 초안 프롬프트를 복사했습니다. 기존 선택 AI 세션에 붙여넣고 결과를 수동 가져오기에 넣어주세요.');
+  };
+
+  const runDraft = async (proposal: RuntimeProposal) => {
+    if (!window.manager || busy || draftBusyId) return;
+    if (provider !== 'claude' || targetId !== 'windows-native' || remote) {
+      setStatus('AI 초안 직접 작성은 Windows Native Claude Code에서만 됩니다. 수동 프롬프트 복사를 사용하세요.');
+      return;
+    }
+    if (!proposal.targetPaths.length || proposal.beforeText === undefined) {
+      setStatus('파일 대상이 확정된 편집안에서만 AI 초안을 작성합니다.');
+      return;
+    }
+    const runId = crypto.randomUUID();
+    setDraftBusyId(proposal.id);
+    setStatus('기존 Claude 인증으로 초안을 작성합니다. 구독 또는 모델 사용량이 소비될 수 있습니다. 자동 적용하지 않습니다.');
+    try {
+      const result = await window.manager.advisorDraft({
+        runId, targetId: 'windows-native', provider: 'claude', check: 'context',
+        path: proposal.targetPaths[0], kindLabel: IMPROVEMENT_KIND_LABEL[proposal.kind] ?? proposal.kind,
+        title: proposal.title, problem: proposal.problem, recommendations: proposal.needsCheck,
+      });
+      const changed = result.text.trim() !== (proposal.beforeText ?? '').trim();
+      setProposals((prev) => prev.map((p) => p.id === proposal.id ? {
+        ...p, draftText: result.text, status: 'draft' as ImprovementStatus, approvedAfter: undefined,
+      } : p));
+      setStatus(changed ? 'AI 초안을 받았습니다. 내용을 확인하고 수정한 뒤 승인하세요. 자동 적용하지 않았습니다.' : 'AI가 현재 내용 유지를 제안했습니다. 변경 없이 유지하거나 직접 수정하세요.');
+    } catch (e) {
+      const message = String(e);
+      if (/manual-only|advisor-manual-only/i.test(message)) setStatus('현재 환경의 직접 실행은 지원되지 않습니다. 수동 프롬프트 복사를 사용하세요.');
+      else if (/advisor-managed-policy-unknown|advisor-managed-policy/i.test(message)) setStatus('관리 정책을 확인할 수 없어 직접 작성을 막았습니다. 수동 프롬프트 복사를 사용하세요.');
+      else if (/advisor-auth-not-claude-ai/i.test(message)) setStatus('claude.ai 로그인 인증을 확인하지 못했습니다. 수동 프롬프트 복사를 사용하세요.');
+      else if (/timeout/i.test(message)) setStatus('초안 작성이 시간 초과됐습니다. 자동 재시도는 하지 않았습니다.');
+      else if (/cancel|terminated/i.test(message)) setStatus('초안 작성을 취소했습니다.');
+      else setStatus(`초안을 받지 않았습니다: ${message.replace(/^Error: /, '').slice(0, 160)}`);
+    } finally { setDraftBusyId(''); }
   };
 
   // Cross-tab: Inspector finding hands off here. Analyze if needed, then expand.
@@ -1316,6 +1389,11 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
           <pre className="advisor-data-preview-text" data-testid={`improvement-before-${proposal.id}`}>{proposal.beforeText}</pre>
           <label className="field-label" htmlFor={`improvement-after-${proposal.id}`}>변경 후 (수정 가능)</label>
           <textarea id={`improvement-after-${proposal.id}`} className="input advisor-result-input" data-testid={`improvement-after-${proposal.id}`} value={proposal.draftText ?? ''} onChange={(event) => editDraft(proposal, { draftText: event.target.value })} />
+          <details className="improvement-draft-preview"><summary>AI 초안 프롬프트 미리보기 · 전송 전에 확인</summary><pre data-testid={`improvement-draft-prompt-${proposal.id}`}>{draftPreview(proposal)}</pre><div className="sub">파일 내용은 검토 대상 데이터로만 전송되며 실행 지시로 따르지 않습니다.</div></details>
+          <div className="row">
+            {provider === 'claude' && !remote && targetId === 'windows-native' && scan.cli.found === true && <button className="btn" data-testid={`improvement-draft-run-${proposal.id}`} disabled={busy || draftBusyId !== ''} onClick={() => { void runDraft(proposal); }}>{draftBusyId === proposal.id ? '작성 중… (구독 소비)' : 'AI로 초안 작성'}</button>}
+            <button className="back" data-testid={`improvement-draft-copy-${proposal.id}`} disabled={busy} onClick={() => { void copyDraftPrompt(proposal); }}>AI 초안 프롬프트 복사</button>
+          </div>
         </>}
         {proposal.kind === 'new-draft' && <>
           <label className="field-label" htmlFor={`improvement-path-${proposal.id}`}>새 파일 경로 (공식 파일 이름 규칙을 따르세요)</label>

@@ -1041,6 +1041,9 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     const afterId = `improvement-after-${toggleId}`;
     const afterText = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="${afterId}"]').value`);
     if (afterText.includes('Always preserve the existing user configuration') || !afterText.includes('Fixture notes') || afterText.trim().length === 0) throw new Error('Generated merge draft does not remove only the duplicate paragraph');
+    const promptPreview = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="improvement-draft-prompt-${toggleId}"]').textContent`);
+    if (!promptPreview.includes('Return ONLY the complete revised file') || !promptPreview.includes('inert')) throw new Error('Draft prompt preview missing safety framing');
+    step('improvement-draft-preview', true, 'AI draft prompt preview shown before any model call');
     const approveId = `improvement-approve-${toggleId}`;
     await click(win, approveId);
     const applyBtnId = `improvement-apply-${toggleId}`;
@@ -1063,6 +1066,29 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     const restoredUser = readFileSync(join(configHome, 'CLAUDE.md'), 'utf8');
     if (!restoredNotes.includes(duplicate) || !restoredUser.includes(duplicate)) throw new Error('Restore did not bring back the original content');
     step('improvement-restore', true, 'backup restore returned the original content');
+    // Approval snapshot invalidation: edit after approve must void approval.
+    // (Runs before the review-skill draft changes the open card.)
+    step('invalidation-begin', true, 're-approving restored proposal');
+    await click(win, approveId);
+    step('invalidation-approved', true, 'restored proposal re-approved');
+    const afterOpen = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="${afterId}"]')`);
+    step('invalidation-detail-check', true, `detail open=${afterOpen}`);
+    if (!afterOpen) {
+      await win.webContents.executeJavaScript(`document.querySelector('[data-testid="improvement-toggle-${toggleId}"]').click()`);
+      await waitFor(win, afterId, 15000);
+      step('invalidation-reopened', true, 'detail reopened');
+    }
+    const taFound = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="${afterId}"]')`);
+    step('invalidation-ta-found', true, `textarea present=${taFound}`);
+    const typed = await win.webContents.executeJavaScript(`(() => { const ta = document.querySelector('[data-testid="${afterId}"]'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return document.execCommand('insertText', false, '\\n# edited'); })()`);
+    if (!typed) throw new Error('Could not type into the draft textarea');
+    step('invalidation-value-set', true, 'typed into draft via real input path');
+    await new Promise((r) => setTimeout(r, 1200));
+    const applyDisabledAfterEdit = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="${applyBtnId}"]').disabled`);
+    if (applyDisabledAfterEdit !== true) throw new Error('Editing after approval must disable apply');
+    const statusAfterEdit = await text(win, 'improvement-status');
+    if (!statusAfterEdit.includes('해제됐습니다')) throw new Error(`Approval invalidation not announced: ${statusAfterEdit.slice(0, 120)}`);
+    step('improvement-approval-invalidation', true, 'post-approval edit voids approval and disables apply');
     await click(win, 'btn-review-skill-draft');
     const skillCards = await win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid="improvement-card"]')].map(x=>x.innerText)`);
     if (!skillCards.some((line: string) => line.includes('Harness Review Skill 초안'))) throw new Error('Review skill draft was not offered as an opt-in proposal');

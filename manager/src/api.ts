@@ -16,7 +16,7 @@ export {
 } from './ui-utils.js';
 export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting } from '../electron/codex-management.js';
 export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
-export { buildAdvisorPayload, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload } from '../electron/advisor-shared.js';
+export { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorDraftInput } from '../electron/advisor-shared.js';
 export type { AdvisorFinding, AdvisorReport } from '../electron/advisor.js';
 export { buildImprovementProposals, commonParagraph, proposalsFromAdvisor, type ImprovementKind, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffReport, type AdvisorHandoffSource } from '../electron/improvement.js';
 export { analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, type ExperienceCandidate, type ExperienceMemory } from '../electron/experience.js';
@@ -145,6 +145,7 @@ declare global {
     advisorImport: (input: { raw: string; provider: import('../electron/advisor.js').AdvisorProvider; check: import('../electron/advisor.js').AdvisorCheck; sourceIds: string[] }) => Promise<import('../electron/advisor.js').AdvisorReport>;
     advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;
     advisorCopy: (text: string) => Promise<void>;
+    advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     };

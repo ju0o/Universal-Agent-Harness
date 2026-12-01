@@ -19,7 +19,7 @@ import type { RuntimeEnvironment } from './environment.js';
 import { addRemoteHost, discoverSshAliases, readRemoteHosts, sshConfigPath, writeRemoteHosts, remoteVirtualPath } from './remote-hosts.js';
 import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from './remote-scan.js';
 import { parseAdvisorReport, type AdvisorCheck, type AdvisorProvider, type AdvisorReport } from './advisor.js';
-import { buildAdvisorPayload, type AdvisorSource } from './advisor-shared.js';
+import { buildAdvisorPayload, buildDraftPrompt, type AdvisorSource } from './advisor-shared.js';
 import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
 
@@ -365,6 +365,30 @@ ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
   const report = parseAdvisorReport(result.stdout, { ...safe, sourceIds: payload.sourceIds, mode: 'direct' });
   saveAdvisorReport(report);
   return report;
+});
+ipcMain.handle('manager:advisor-draft', async (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const safe = safeAdvisorInput(value);
+  if (value.targetId !== 'windows-native') throw new Error('advisor-manual-only-for-selected-environment');
+  if (typeof value.runId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value.runId)) throw new Error('advisor-run-id-invalid');
+  if (safe.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
+  if (typeof value.path !== 'string' || value.path.length > 1024) throw new Error('advisor-draft-path-invalid');
+  const read = readManaged(String(value.path));
+  if (read.size > 65536) throw new Error('advisor-draft-too-large');
+  const recommendations = Array.isArray(value.recommendations) ? value.recommendations.filter((r): r is string => typeof r === 'string').slice(0, 5) : [];
+  const prompt = buildDraftPrompt({
+    fileLabel: String(value.path),
+    kindLabel: typeof value.kindLabel === 'string' ? value.kindLabel.slice(0, 40) : 'file',
+    findingTitle: typeof value.title === 'string' ? value.title.slice(0, 160) : 'improvement draft',
+    problem: typeof value.problem === 'string' ? value.problem.slice(0, 600) : '',
+    recommendations, currentContent: read.text,
+  });
+  if (prompt.length > 64_000) throw new Error('advisor-payload-empty-or-too-large');
+  const cli = scanClaude(homedir()).cli;
+  const result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt, check: 'context' });
+  const text = result.stdout.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').slice(0, 65536);
+  if (!text) throw new Error('advisor-draft-empty');
+  return { text, hash: read.hash, size: read.size };
 });
 ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); const remote = remoteRawPath(String(path)); return remote ? remoteFileOperation(remote.alias, 'read', String(path), {}, sshConfigPath()) : isWslShare(String(path)) ? runIoWorker({ operation: 'read', path: String(path) }) : readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
