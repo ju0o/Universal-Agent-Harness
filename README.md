@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 V0.5.0 Portable 후보는 `manager/release/Harness-Manager-0.5.0-portable.exe`입니다 (94,364,812 bytes, SHA-256 `92A84212C8201910E0E44F1B6504228588FEAE660E794BE379ABE71851053AC0`). V0.4.0 이전 실행 파일도 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.9.3-portable.exe`입니다 (215,715,786 bytes, SHA-256 `84E57259EE29D6CB32FD996F4795083BAA00AC84704326458F3F31E3F4553600`). 이전 0.9.1·0.9.2 및 그 이전 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager
@@ -16,6 +16,18 @@ npm start
 ```
 
 앱은 실행된 OS의 공식 설정 경로를 탐색하며 tmux나 AI CLI를 자동 실행하지 않습니다. 기존 CLI 환경의 계정 분리는 `docs/cli-environment/` 아래 ACCOUNTS, TMUX, QUICKSTART 및 HANDOFF 문서를 참고하세요.
+
+## 번역 엔진 (Local AI / My AI / Disabled)
+
+문서 상세의 `한국어 번역`·`쉬운 설명` 탭은 번역 엔진을 사용자가 고릅니다. 상세: [선택형 번역 엔진](docs/HARNESS_MANAGER_TRANSLATION_ENGINE.md) · [비용·AI 사용 정책](docs/HARNESS_MANAGER_AI_COST_POLICY.md).
+
+| 엔진 | 비용 | 설치 방식 | 지원 범위 |
+|---|---|---|---|
+| **Local AI** | 무료·오프라인 | 사용자가 Install을 누르면 모델(약 266 MB 측정)을 내려받아 무결성 검사·실행 테스트 후 사용자 데이터에 설치. Portable에 모델 미포함 | `한국어 번역`만. 코드·명령·경로·설정 키·Markdown 구조는 원문 유지 |
+| **My AI** | 사용자의 기존 AI 인증·사용량·요금 정책 | 별도 설치 없음(기존 Claude Code 인증 재사용) | `한국어 번역` + `쉬운 설명`(심층). 실행 전 전송 자료·사용량 안내 후 명시적 확인 |
+| **Disabled** | 없음 | 없음 | 번역 탭 숨김, 원본 보기만 |
+
+Local AI 모델은 `teamwon/opus-mt-en-ko-onnx`(base Helsinki-NLP/opus-mt-tc-big-en-ko, CC-BY-4.0)입니다. 저작자 표시는 앱의 `THIRD_PARTY_NOTICES.md`와 설치된 모델 폴더의 `NOTICE.md`에서 확인할 수 있습니다. 모델 미설치 상태에서도 기본 프로그램과 원본 보기는 정상 동작합니다.
 
 ## 이전 Orchestration 구현 및 검증 기록
 

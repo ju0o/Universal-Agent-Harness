@@ -14,10 +14,17 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V0.8 Experience Loop | HM-10 / #38 | 사용자가 선택한 Memory·작업 실패·피드백으로 수동 개선 후보를 생성하고 검증 전역 승격을 막음. 선택적 Harness Review Skill은 별도 승인·검토 대상으로 다룸. | P2 |
 | V0.9 Release Candidate | RC-01 / #39 | 새 기능 확장 없이 AI 초안 작성·자료 일관성·공급자 제한 기록·UI 통합·사용 문서를 다듬어 V1.0 출시 후보를 만듦. V0.9.1에서 AI 초안 envelope 파싱 결함을 수정하고 검증 방법을 기록했다. 병합·공개 전환은 별도 승인. | P0 |
 | V0.9.2 한국어 열람 | RC-01 / #39 | 문서 상세에 원본·한국어 번역·쉬운 설명 탭을 추가한다. 하네스 파일은 번역 결과로 바뀌지 않는다. 마스킹 원본 보존, 호출 전 원본 확인, 개별 Memory 선택, 복사-이후-변경 가져오기 거부를 실제 경로에 연결한다. 병합·공개 전환은 별도 승인. | P0 |
+| V0.9.3 선택형 번역 엔진 | RC-01 / #39 | Local AI(무료 오프라인 ONNX)·My AI(기존 인증)·Disabled 3택. 설정 저장, 캐시에 엔진·모델 버전 스코프, Local 모델 설치(호환성·용량 안내·다운로드·SHA-256 무결성·실행 테스트·제거·유휴 메모리 해제), 코드·경로·설정 보존. 모델은 Portable에 미포함. 병합·공개 전환은 별도 승인. | P0 |
 | V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 
-현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md), [V0.9.1 최종 안정화 기록](HARNESS_MANAGER_V0.9.1.md), [한국어 열람 기록](HARNESS_MANAGER_TRANSLATION_KO.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md), [V0.9.1 최종 안정화 기록](HARNESS_MANAGER_V0.9.1.md), [한국어 열람 기록](HARNESS_MANAGER_TRANSLATION_KO.md), [선택형 번역 엔진 기록](HARNESS_MANAGER_TRANSLATION_ENGINE.md), [비용·AI 사용 정책](HARNESS_MANAGER_AI_COST_POLICY.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+
+## V0.9.3 — 선택형 번역 엔진 (2026-12-01)
+
+문서 상세 번역 탭에 엔진 선택(Local AI / My AI / Disabled)을 추가하고 사용자 데이터에 저장한다. Local AI는 검증된 ONNX INT8 모델(`teamwon/opus-mt-en-ko-onnx`, base Helsinki opus-mt-tc-big-en-ko, CC-BY-4.0)을 설치할 때 호환성 확인·용량 안내·다운로드·SHA-256 무결성 검사·실행 테스트 후에만 활성화하며, 제거와 90초 유휴 메모리 해제를 지원한다. sepvoc 모델이라 출력은 별도 target 토크나이저로 디코딩한다. 구조 보존: frontmatter·코드 펜스·인라인 코드·링크·URL 원문 유지. 캐시는 엔진·모델 버전 스코프를 포함한다. 모델은 Portable에 포함하지 않으며 미설치 상태에서도 프로그램은 정상 동작한다.
+
+검증: `npm test` 160/160, build 통과. `--translation-test` 12단계 통과(엔진 선택기·미설치 설치 CTA·Disabled 탭 숨김 포함). `--local-mt-test` pass — 설치된 모델로 한글 생성·코드 펜스 보존 확인(격리 userData). 측정(이 PC, CPU): 로드 약 1.3초, 문장당 약 90–150ms, 예시 번역 정확. 병합·공개 전환은 별도 승인.
 
 ## V0.9.2 — 한국어 열람 (2026-12-01)
 

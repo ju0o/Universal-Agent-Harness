@@ -31,6 +31,11 @@ contextBridge.exposeInMainWorld('manager', {
   translationGet: (input: unknown) => ipcRenderer.invoke('manager:translation-get', input),
   translationRun: (input: unknown) => ipcRenderer.invoke('manager:translation-run', input),
   translationImport: (input: unknown) => ipcRenderer.invoke('manager:translation-import', input),
+  translationEngineGet: () => ipcRenderer.invoke('manager:translation-engine-get'),
+  translationEngineSet: (engine: string) => ipcRenderer.invoke('manager:translation-engine-set', engine),
+  localMtInstall: () => ipcRenderer.invoke('manager:local-mt-install'),
+  localMtRemove: () => ipcRenderer.invoke('manager:local-mt-remove'),
+  localMtTest: () => ipcRenderer.invoke('manager:local-mt-test'),
   improvementHistory: () => ipcRenderer.invoke('manager:improvement-history'),
   improvementSave: (input: unknown) => ipcRenderer.invoke('manager:improvement-save', input),
 });

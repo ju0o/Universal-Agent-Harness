@@ -1594,16 +1594,75 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
   const [cached, setCached] = useState<{ text: string; createdAt?: string; stale: boolean; masked?: boolean; usage?: { inputTokens?: number; outputTokens?: number } } | null>(null);
   const [manualRaw, setManualRaw] = useState('');
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [engine, setEngine] = useState<'local' | 'my-ai' | 'disabled'>('my-ai');
+  const [local, setLocal] = useState<{ installed: boolean; versionMatches: boolean; version: string | null; approximateBytes: number; license: string; sourceModel: string; modelId: string; minRamMb: number; runtimeAvailable: boolean } | null>(null);
+  const [engineBusy, setEngineBusy] = useState(false);
   const provider = scan?.provider ?? 'claude';
   const accountId = provider === 'codex' ? (scan?.configHome ?? '') : '';
   const docId = f.path;
   const mode = view === 'easy' ? 'explain' : 'translate';
   const canDirect = provider === 'claude' && (scan?.runtime.kind ?? 'windows') === 'windows' && scan?.cli.found === true;
+  const tabsEnabled = supported !== null && engine !== 'disabled';
+  const localReady = engine === 'local' && !!local?.versionMatches && local?.runtimeAvailable !== false;
+  const requestPossible = engine === 'local' ? localReady : canDirect;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!window.manager) { setEngine('my-ai'); return; }
+    window.manager.translationEngineGet()
+      .then((r) => { if (cancelled) return; setEngine(r.settings.engine); setLocal(r.local); })
+      .catch(() => { if (!cancelled) setEngine('my-ai'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const changeEngine = async (next: 'local' | 'my-ai' | 'disabled') => {
+    if (!window.manager) return;
+    setEngineBusy(true);
+    try {
+      const r = await window.manager.translationEngineSet(next);
+      setEngine(r.settings.engine); setLocal(r.local);
+      setCached(null); setStatus('');
+    } catch (e) { setStatus(`엔진을 바꾸지 못했습니다: ${friendlyError(e)}`); }
+    finally { setEngineBusy(false); }
+  };
+
+  const installLocal = async () => {
+    if (!window.manager) return;
+    setEngineBusy(true); setStatus('로컬 번역 모델을 내려받아 무결성 검사와 실행 테스트를 진행합니다. 다운로드 후 첫 실행은 시간이 걸릴 수 있습니다.');
+    try {
+      const r = await window.manager.localMtInstall();
+      setLocal(r.local);
+      setStatus(r.local.versionMatches ? '로컬 번역 모델 설치·실행 테스트를 통과했습니다.' : '설치했지만 실행 테스트를 통과하지 못했습니다.');
+    } catch (e) { setStatus(`로컬 모델을 설치하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setEngineBusy(false); }
+  };
+
+  const removeLocal = async () => {
+    if (!window.manager) return;
+    setEngineBusy(true);
+    try {
+      const r = await window.manager.localMtRemove();
+      setLocal(r.local); setCached(null);
+      setStatus('로컬 번역 모델을 제거했습니다. 기본 프로그램은 그대로 동작합니다.');
+    } catch (e) { setStatus(`로컬 모델을 제거하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setEngineBusy(false); }
+  };
+
+  const testLocal = async () => {
+    if (!window.manager) return;
+    setEngineBusy(true);
+    try {
+      const r = await window.manager.localMtTest();
+      setLocal(r.local);
+      setStatus(r.test.ok ? `로컬 모델 실행 테스트 통과: ${r.test.output ?? ''}`.trim() : `로컬 모델 실행 테스트 실패: ${r.test.reason ?? 'unknown'}`);
+    } catch (e) { setStatus(`테스트를 실행하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setEngineBusy(false); }
+  };
 
   useEffect(() => {
     setStatus(''); setCached(null); setConfirm(false); setManualRaw(''); setBusy(false); setCopiedHash(null);
     let cancelled = false;
-    if (view === 'original' || !supported || !window.manager) return;
+    if (view === 'original' || !supported || engine === 'disabled' || !window.manager) return;
     setStatus('저장된 번역을 확인합니다. 모델을 호출하지 않습니다.');
     window.manager.translationGet({ provider, accountId, docId, path: f.path, lang: 'ko', mode })
       .then((r) => {
@@ -1617,7 +1676,7 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
       .catch((e) => { if (!cancelled) setStatus(`번역 확인 실패: ${friendlyError(e)}`); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f.path, view]);
+  }, [f.path, view, engine]);
 
   const toggleDefault = (on: boolean) => {
     setPreferKo(on);
@@ -1625,15 +1684,19 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
   };
 
   const runDirect = async () => {
-    if (!window.manager || busy || !confirm || !canDirect) return;
-    setBusy(true); setStatus('기존 Claude 인증으로 번역합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
+    if (!window.manager || busy || !confirm || !requestPossible) return;
+    setBusy(true);
+    setStatus(engine === 'local'
+      ? '로컬 번역 모델로 이 컴퓨터에서 번역합니다. 인터넷·구독·API Key를 쓰지 않습니다.'
+      : '기존 Claude 인증으로 번역합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
     try {
       const r = await window.manager.translationRun({
         runId: crypto.randomUUID(), targetId: 'windows-native', provider: 'claude',
         accountId, docId, path: f.path, kindLabel, lang: 'ko', mode,
       });
       setCached({ text: r.text, createdAt: r.createdAt, stale: false, masked: r.masked, ...(r.usage ? { usage: r.usage } : {}) });
-      setStatus(`번역을 받았습니다${r.usage?.actual ? ` · 실제 사용 ${r.usage.inputTokens ?? '?'} in / ${r.usage.outputTokens ?? '?'} out` : ''}. 원본 파일은 바뀌지 않았습니다.${r.masked ? ' 민감값이 가려져 전송됐습니다.' : ''}`);
+      if (r.engine === 'local') setStatus('로컬 번역을 완료했습니다. 원본 파일은 바뀌지 않았습니다. 코드·명령·경로·설정 키는 원문 그대로 유지됩니다.');
+      else setStatus(`번역을 받았습니다${r.usage?.actual ? ` · 실제 사용 ${r.usage.inputTokens ?? '?'} in / ${r.usage.outputTokens ?? '?'} out` : ''}. 원본 파일은 바뀌지 않았습니다.${r.masked ? ' 민감값이 가려져 전송됐습니다.' : ''}`);
     } catch (e) { setStatus(`번역하지 않았습니다: ${friendlyError(e)}`); }
     finally { setBusy(false); }
   };
@@ -1667,18 +1730,43 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
     finally { setBusy(false); }
   };
 
+  const engineSelector = (
+    <select className="input" style={{ marginLeft: 8 }} data-testid="docview-engine" value={engine} disabled={engineBusy} onChange={(e) => { void changeEngine(e.target.value as 'local' | 'my-ai' | 'disabled'); }} aria-label="번역 엔진">
+      <option value="local">Local AI (무료·오프라인)</option>
+      <option value="my-ai">My AI (기존 AI 인증)</option>
+      <option value="disabled">사용 안 함</option>
+    </select>
+  );
+  const formatBytesKo = (bytes: number) => bytes >= 1024 * 1024 * 1024 ? `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB` : `${Math.round(bytes / (1024 * 1024))} MB`;
+
   return (
     <>
-    {supported ? (
+    {tabsEnabled ? (
     <>
     <div className="row" style={{ marginTop: 8 }} data-testid="docview-tabs">
       <button className={view === 'original' ? 'btn' : 'back'} data-testid="docview-tab-original" onClick={() => setView('original')}>원본</button>
       {supported === 'prose' && <button className={view === 'ko' ? 'btn' : 'back'} style={{ marginLeft: 6 }} data-testid="docview-tab-ko" onClick={() => setView('ko')}>한국어 번역</button>}
       <button className={view === 'easy' ? 'btn' : 'back'} style={{ marginLeft: 6 }} data-testid="docview-tab-easy" onClick={() => setView('easy')}>쉬운 설명</button>
+      {engineSelector}
       <label className="advisor-memory-toggle" style={{ marginLeft: 8 }}><input type="checkbox" data-testid="docview-default-ko" checked={preferKo} onChange={(e) => toggleDefault(e.target.checked)} /> 한국어를 기본으로 보기</label>
     </div>
     {view === 'original' ? children : (
       <div className="detail" data-testid="docview-pane" style={{ marginTop: 8 }}>
+        {engine === 'local' && (
+          <div className="note" data-testid="docview-local-panel">
+            <div><strong>Local AI</strong> · 무료 오프라인 번역 · 라이선스 {local?.license ?? 'CC-BY-4.0'} · 원본: {local?.sourceModel ?? 'Helsinki-NLP/opus-mt-tc-big-en-ko'}</div>
+            <div className="sub">저작자: University of Helsinki OPUS-MT · ONNX 변환 teamwon · 런타임 Transformers.js(Apache-2.0) / ONNX Runtime(MIT)</div>
+            <div className="sub">설치 파일 합계 약 {formatBytesKo(local?.approximateBytes ?? 279147000)}(측정값) · 예상 최소 RAM {Math.round((local?.minRamMb ?? 1024))}MB(추정, 보장 아님) · 이 컴퓨터에서만 실행되며 하네스 원본은 변경하지 않습니다.</div>
+            {!local?.versionMatches && <div className="note">로컬 모델이 설치되지 않았습니다(또는 버전 불일치). 아래 버튼으로 설치하세요. 설치 전에도 기본 프로그램과 원본 보기는 정상 동작합니다.</div>}
+            <div className="row" style={{ marginTop: 6 }}>
+              {!local?.versionMatches
+                ? <button className="btn primary" data-testid="docview-local-install" disabled={engineBusy} onClick={() => { void installLocal(); }}>{engineBusy ? '설치·검증 중…' : 'Local AI 설치'}</button>
+                : <button className="back" data-testid="docview-local-remove" disabled={engineBusy} onClick={() => { void removeLocal(); }}>Local AI 제거</button>}
+              {local?.installed && <button className="back" data-testid="docview-local-test" disabled={engineBusy} onClick={() => { void testLocal(); }}>실행 테스트</button>}
+            </div>
+          </div>
+        )}
+        {engine === 'local' && view === 'easy' && <div className="note">로컬 엔진은 '한국어 번역'만 지원합니다. '쉬운 설명'은 My AI 엔진에서 사용하세요.</div>}
         {cached && (
           <>
             <div className="row"><strong>{view === 'easy' ? '쉬운 설명' : '한국어 번역'}</strong><span>{cached.stale ? '갱신 필요 · 이전 버전 기준' : '저장됨 · 모델 미호출'}</span></div>
@@ -1688,16 +1776,24 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
           </>
         )}
         {!cached && <div className="note">저장된 {view === 'easy' ? '설명' : '번역'}이 없습니다. 아래에서 요청하거나 직접 가져오세요. 탭을 여는 것만으로는 모델을 호출하지 않습니다.</div>}
-        <label className="advisor-confirm"><input type="checkbox" data-testid="docview-confirm" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> 번역 요청 시 기존 구독·모델 사용량이 소비될 수 있음을 확인했습니다.</label>
+        {(view !== 'easy' || engine !== 'local') && <label className="advisor-confirm"><input type="checkbox" data-testid="docview-confirm" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> {engine === 'local' ? '이 컴퓨터에서 로컬 번역을 실행하는 데 동의합니다(무료·오프라인).' : '번역 요청 시 기존 구독·모델 사용량이 소비될 수 있음을 확인했습니다.'}</label>}
         <div className="row">
-          {canDirect
-            ? <button className="btn primary" data-testid="docview-request" disabled={busy || !confirm} onClick={() => { void runDirect(); }}>{busy ? '번역 중…' : '번역 요청하기'}</button>
-            : <div className="note">직접 실행은 Claude Code Windows 환경에서만 됩니다. 수동 프롬프트 복사를 사용하세요.</div>}
-          <button className="btn" data-testid="docview-copy-prompt" onClick={() => { void copyPrompt(); }}>프롬프트 복사</button>
+          {engine === 'local'
+            ? (view === 'easy'
+              ? <div className="note">쉬운 설명은 My AI 엔진을 사용하세요.</div>
+              : (localReady
+                ? <button className="btn primary" data-testid="docview-request" disabled={busy || !confirm || engineBusy} onClick={() => { void runDirect(); }}>{busy ? '번역 중…' : '로컬에서 번역'}</button>
+                : <div className="note">먼저 위에서 Local AI를 설치하세요.</div>))
+            : (canDirect
+              ? <button className="btn primary" data-testid="docview-request" disabled={busy || !confirm || engineBusy} onClick={() => { void runDirect(); }}>{busy ? '번역 중…' : '번역 요청하기'}</button>
+              : <div className="note">직접 실행은 Claude Code Windows 환경에서만 됩니다. 수동 프롬프트 복사를 사용하세요.</div>)}
+          {engine === 'my-ai' && <button className="btn" data-testid="docview-copy-prompt" onClick={() => { void copyPrompt(); }}>프롬프트 복사</button>}
         </div>
-        <label className="field-label" htmlFor="docview-import-input">직접 가져오기 (기존 AI 세션의 번역 결과 붙여넣기)</label>
-        <textarea id="docview-import-input" className="input advisor-result-input" data-testid="docview-import" value={manualRaw} onChange={(e) => setManualRaw(e.target.value)} placeholder="번역된 텍스트를 붙여넣으세요" />
-        <button className="back" data-testid="docview-import-btn" disabled={busy || !manualRaw.trim()} onClick={() => { void importResult(); }}>결과 확인 후 저장</button>
+        {engine === 'my-ai' && <>
+          <label className="field-label" htmlFor="docview-import-input">직접 가져오기 (기존 AI 세션의 번역 결과 붙여넣기)</label>
+          <textarea id="docview-import-input" className="input advisor-result-input" data-testid="docview-import" value={manualRaw} onChange={(e) => setManualRaw(e.target.value)} placeholder="번역된 텍스트를 붙여넣으세요" />
+          <button className="back" data-testid="docview-import-btn" disabled={busy || !manualRaw.trim()} onClick={() => { void importResult(); }}>결과 확인 후 저장</button>
+        </>}
         {status && <div className="note" data-testid="docview-status">{status}</div>}
       </div>
     )}

@@ -1126,7 +1126,7 @@ export async function translationTest(outDir: string): Promise<UiTestReport> {
   let prevCache: string | null = null;
   let hadCache = false;
   try { if (existsSync(cachePath)) { hadCache = true; prevCache = readFileSync(cachePath, 'utf8'); } } catch { /* start without backup */ }
-  const seedId = translationCacheKey({ provider: 'claude', accountId: '', docId, lang: 'ko', mode: 'translate' });
+  const seedId = translationCacheKey({ provider: 'claude', accountId: '', docId, lang: 'ko', mode: 'translate', engineScope: 'my-ai' });
   const seedText = '# 안내\n\n이것은 합성 번역 본문입니다.\n\n```sh\necho hi\n```\n';
   writeFileSync(cachePath, JSON.stringify({ [seedId]: { key: seedId, provider: 'claude', accountId: '', docId, sourceHash: hashOf(mdBody), lang: 'ko', mode: 'translate', text: seedText, createdAt: '2026-12-01T00:00:00.000Z' } }, null, 2), 'utf8');
   const oldConfig = process.env.CLAUDE_CONFIG_DIR;
@@ -1153,6 +1153,20 @@ export async function translationTest(outDir: string): Promise<UiTestReport> {
     const prefOff = await win.webContents.executeJavaScript(`localStorage.getItem('harness-manager.doc-lang')`);
     if (prefOff !== 'original') throw new Error('Default-language preference was not cleared');
     step('translation-default-pref', true, 'Korean default toggle persists without triggering any fetch');
+    const hasEngine = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="docview-engine"]')`);
+    if (!hasEngine) throw new Error('Engine selector missing from translation tabs');
+    step('translation-engine-selector', true, 'Local AI / My AI / Disabled selector is present');
+    await click(win, 'docview-tab-ko');
+    await waitFor(win, 'docview-pane', 15000);
+    await win.webContents.executeJavaScript(`(() => { const s = document.querySelector('[data-testid="docview-engine"]'); s.value = 'local'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await new Promise((r) => setTimeout(r, 900));
+    const hasLocalInstall = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="docview-local-install"]')`);
+    if (!hasLocalInstall) throw new Error('Local AI install panel did not appear for an uninstalled local engine');
+    const localMsg = await win.webContents.executeJavaScript(`(document.querySelector('[data-testid="docview-pane"]') || {}).textContent || ''`);
+    if (!localMsg.includes('CC-BY-4.0') || !localMsg.includes('MB')) throw new Error('Local AI panel did not show license and install size');
+    step('translation-engine-local-install', true, 'uninstalled local engine shows install CTA with license and size, no download triggered');
+    await win.webContents.executeJavaScript(`(() => { const s = document.querySelector('[data-testid="docview-engine"]'); s.value = 'my-ai'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await new Promise((r) => setTimeout(r, 900));
     await click(win, 'docview-tab-ko');
     await waitFor(win, 'docview-pane', 15000);
     const cached = await text(win, 'docview-content');
@@ -1216,6 +1230,11 @@ export async function translationTest(outDir: string): Promise<UiTestReport> {
     await waitFor(win, 'docview-pane');
     step('translation-explain-only', true, 'settings file offers explanation only, no full translation');
     await shot(win, outDir, 'translation-settings-explain');
+    await win.webContents.executeJavaScript(`(() => { const s = document.querySelector('[data-testid="docview-engine"]'); s.value = 'disabled'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await new Promise((r) => setTimeout(r, 900));
+    const tabsGone = await win.webContents.executeJavaScript(`!document.querySelector('[data-testid="docview-tabs"]')`);
+    if (!tabsGone) throw new Error('Choosing the disabled engine did not hide translation tabs');
+    step('translation-engine-disabled', true, 'disabled engine hides translation tabs; original view only');
   } catch (e) {
     step('error', false, String(e).slice(0, 300));
     await shot(win, outDir, 'translation-error').catch(() => {});
@@ -1230,6 +1249,9 @@ export async function translationTest(outDir: string): Promise<UiTestReport> {
       }
     } catch { /* best-effort cleanup */ }
     if (oldConfig === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = oldConfig;
+    // Reset the engine selection so this fixture does not leak "disabled" into
+    // other fixtures sharing the test profile.
+    try { rmSync(join(app.getPath('userData'), 'translation-engine.json'), { force: true }); } catch { /* best-effort */ }
     rmSync(root, { recursive: true, force: true });
   }
   return { uitest: 'harness-translation', pass: steps.length > 0 && steps.every((s) => s.ok), steps };

@@ -147,8 +147,13 @@ declare global {
     advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;
     advisorCopy: (text: string) => Promise<void>;
     translationGet: (input: { provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; lang: 'ko'; mode: 'translate' | 'explain' }) => Promise<{ status: 'hit' | 'stale' | 'miss'; text?: string; createdAt?: string; sourceHash: string; masked?: boolean; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
-    translationRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; kindLabel?: string; lang: 'ko'; mode: 'translate' | 'explain' }) => Promise<{ status: 'fresh'; text: string; createdAt: string; sourceHash: string; masked: boolean; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
+    translationRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; kindLabel?: string; lang: 'ko'; mode: 'translate' | 'explain' }) => Promise<{ status: 'fresh'; engine?: 'local' | 'my-ai'; text: string; createdAt: string; sourceHash: string; masked: boolean; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     translationImport: (input: { provider: import('../electron/advisor-shared.js').AdvisorProvider; accountId: string; docId: string; path: string; lang: 'ko'; mode: 'translate' | 'explain'; raw: string; expectedHash?: string }) => Promise<{ status: 'fresh'; text: string; createdAt: string; sourceHash: string }>;
+    translationEngineGet: () => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
+    translationEngineSet: (engine: string) => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
+    localMtInstall: () => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
+    localMtRemove: () => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
+    localMtTest: () => Promise<{ local: import('../electron/engines.js').LocalStatus; test: { ok: boolean; reason?: string; output?: string } }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
@@ -171,6 +176,9 @@ export function friendlyError(e: unknown): string {
   if (m.includes('backup-missing') || m.includes('ENOENT')) return '파일을 찾을 수 없습니다.';
   if (m.includes('translation-import-too-large')) return '번역할 원본이 너무 깁니다. 짧게 나눠서 시도하세요.';
   if (m.includes('translation-import-stale')) return '복사 이후 원본이 바뀌었습니다. 프롬프트를 다시 복사한 뒤 가져오세요.';
+  if (m.includes('translation-engine-disabled')) return '번역 엔진이 "사용 안 함"입니다. 설정에서 엔진을 선택하세요.';
+  if (m.includes('translation-local-not-installed')) return 'Local AI 모델이 설치되지 않았거나 버전이 다릅니다. 먼저 설치하세요.';
+  if (m.includes('translation-local-explain-unsupported')) return '로컬 엔진은 한국어 번역만 지원합니다. 쉬운 설명은 My AI 엔진을 사용하세요.';
   if (m.includes('not-a-file') || m.includes('too-large')) return '읽을 수 없는 대상입니다.';
   if (m.includes('auth-required')) return 'SSH 인증이 필요합니다. 기존 SSH 키 또는 인증 설정을 확인하세요.';
   if (m.includes('permission-denied')) return '원격 파일 접근 권한이 부족합니다.';

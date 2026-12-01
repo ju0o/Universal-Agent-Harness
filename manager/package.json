@@ -1,6 +1,6 @@
 {
   "name": "harness-manager",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "description": "Native-first local desktop app to explore and manage official Claude Code, Codex, and OpenCode environments.",
   "type": "module",
@@ -16,6 +16,8 @@
     "dist:win:portable": "node scripts/guard-release.mjs && npm run build && electron-builder --win portable --x64"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "onnxruntime-node": "^1.23.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -37,7 +39,15 @@
     "files": [
       "dist-electron/**/*",
       "dist-ui/**/*",
-      "package.json"
+      "package.json",
+      "THIRD_PARTY_NOTICES.md",
+      "node_modules/@huggingface/transformers/**/*",
+      "node_modules/onnxruntime-common/**/*",
+      "node_modules/onnxruntime-node/**/*",
+      "node_modules/onnxruntime-web/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**/*"
     ],
     "win": {
       "target": [
@@ -50,5 +60,11 @@
       ],
       "artifactName": "Harness-Manager-${version}-portable.${ext}"
     }
+  },
+  "allowScripts": {
+    "onnxruntime-node@1.21.0": true,
+    "onnxruntime-node@1.31.1": true,
+    "protobufjs@7.6.6": true,
+    "sharp@0.34.5": true
   }
 }

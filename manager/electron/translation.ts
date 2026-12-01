@@ -58,6 +58,9 @@ export interface TranslationCacheKey {
   docId: string;
   lang: TranslationLang;
   mode: TranslationMode;
+  /** Engine + model scope (e.g. "local:int8-...", "my-ai"). Optional for
+   * backward compatibility with pre-engine cache ids. */
+  engineScope?: string;
 }
 
 function fnv1aHex(value: string): string {
@@ -66,11 +69,12 @@ function fnv1aHex(value: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Stable cache key: same provider+account+doc+lang+mode. The source bytes
- * are NOT part of the id — the stored sourceHash is compared at lookup time
- * so edited files surface as stale instead of missing. */
+/** Stable cache key: same provider+account+doc+lang+mode+engine scope. The
+ * source bytes are NOT part of the id — the stored sourceHash is compared at
+ * lookup time so edited files surface as stale instead of missing. */
 export function translationCacheKey(input: TranslationCacheKey): string {
-  return `tr:${input.provider}:${fnv1aHex(`${input.accountId}\n${input.docId}\n${input.lang}\n${input.mode}`)}`;
+  const scope = input.engineScope ? `\n${input.engineScope}` : '';
+  return `tr:${input.provider}:${fnv1aHex(`${input.accountId}\n${input.docId}\n${input.lang}\n${input.mode}${scope}`)}`;
 }
 
 export interface TranslationCacheEntry {

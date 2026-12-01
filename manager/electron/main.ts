@@ -2,7 +2,7 @@
 // No model calls or hook execution. Explicit file writes use the scan allowlist,
 // change hash, format validation, and local backup in files.ts.
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join, dirname, win32, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -23,6 +23,8 @@ import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, type AdvisorSo
 import { buildTranslationPrompt, buildExplainPrompt, translationCacheKey, lookupTranslationCache, pruneTranslationCache, TRANSLATION_MAX_INPUT_CHARS, TRANSLATION_MAX_OUTPUT_CHARS, type TranslationCacheEntry, type TranslationLang, type TranslationMode } from './translation.js';
 import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
+import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
+import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -370,6 +372,26 @@ ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
 const translationModes = new Set<TranslationMode>(['translate', 'explain']);
 const translationLangs = new Set<TranslationLang>(['ko']);
 function translationCachePath() { return join(app.getPath('userData'), 'translation-cache.json'); }
+function engineSettingsPath() { return join(app.getPath('userData'), 'translation-engine.json'); }
+function readEngineSettings(): EngineSettings {
+  try {
+    return parseEngineSettings(JSON.parse(readFileSync(engineSettingsPath(), 'utf8')) as unknown);
+  } catch { return parseEngineSettings(null); }
+}
+function writeEngineSettings(next: EngineSettings): EngineSettings {
+  writeFileSync(engineSettingsPath(), JSON.stringify(next, null, 2), 'utf8');
+  return next;
+}
+// Reconcile the stored installed-model version with what is actually on disk.
+function currentEngineSettings(): EngineSettings {
+  const settings = readEngineSettings();
+  const state = readLocalState();
+  return { ...settings, localModelVersion: state?.version ?? null };
+}
+function engineScope(): string {
+  const s = currentEngineSettings();
+  return engineCacheScope(s.engine, s.localModelVersion);
+}
 function readTranslationCache(): Record<string, TranslationCacheEntry> {
   try {
     const value = JSON.parse(readFileSync(translationCachePath(), 'utf8')) as unknown;
@@ -387,12 +409,29 @@ function safeTranslationKey(input: unknown): { provider: AdvisorProvider; accoun
   if (!translationLangs.has(value.lang as TranslationLang) || !translationModes.has(value.mode as TranslationMode)) throw new Error('translation-input-invalid');
   return { provider: value.provider as AdvisorProvider, accountId: value.accountId, docId: value.docId.slice(0, 300), path: value.path, lang: value.lang as TranslationLang, mode: value.mode as TranslationMode };
 }
+ipcMain.handle('manager:translation-engine-get', async () => {
+  return { settings: currentEngineSettings(), local: localStatus() };
+});
+ipcMain.handle('manager:translation-engine-set', async (_e, engine: unknown) => {
+  const next = coerceEngine(engine) as TranslationEngine;
+  const settings = writeEngineSettings({ engine: next, localModelVersion: readLocalState()?.version ?? null });
+  return { settings, local: localStatus() };
+});
+ipcMain.handle('manager:local-mt-install', async () => {
+  return { settings: currentEngineSettings(), local: await installLocalModel() };
+});
+ipcMain.handle('manager:local-mt-remove', async () => {
+  return { settings: currentEngineSettings(), local: removeLocalModel() };
+});
+ipcMain.handle('manager:local-mt-test', async () => {
+  return { local: localStatus(), test: await runLocalSelfTest() };
+});
 ipcMain.handle('manager:translation-get', async (_e, input: unknown) => {
   const key = safeTranslationKey(input);
   gateEdit(key.path);
   const read = readManaged(key.path);
   const cache = readTranslationCache();
-  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode, engineScope: engineScope() });
   const found = lookupTranslationCache(cache, id, read.hash);
   if (found.status === 'miss') return { status: 'miss' as const, sourceHash: read.hash };
   const entry = found.entry;
@@ -401,12 +440,33 @@ ipcMain.handle('manager:translation-get', async (_e, input: unknown) => {
 ipcMain.handle('manager:translation-run', async (_e, input: unknown) => {
   const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
   const key = safeTranslationKey(value);
-  if (value.targetId !== 'windows-native') throw new Error('advisor-manual-only-for-selected-environment');
+  const settings = currentEngineSettings();
+  if (settings.engine === 'disabled') throw new Error('translation-engine-disabled');
   if (typeof value.runId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value.runId)) throw new Error('advisor-run-id-invalid');
-  if (key.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
   gateEdit(key.path);
   const read = readManaged(key.path);
   if (read.text.length > TRANSLATION_MAX_INPUT_CHARS) throw new Error('translation-too-large');
+
+  // Local AI: free offline ONNX model. Only prose is translated; code/config
+  // and inline syntax are preserved. Simple translation only (no explain).
+  if (settings.engine === 'local') {
+    if (key.mode !== 'translate') throw new Error('translation-local-explain-unsupported');
+    if (!localStatus().versionMatches) throw new Error('translation-local-not-installed');
+    const out = await translateDocumentLocal(read.text);
+    if (out.text.length > TRANSLATION_MAX_OUTPUT_CHARS) throw new Error('translation-incomplete');
+    const cache = readTranslationCache();
+    const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode, engineScope: engineScope() });
+    const pruned: Record<string, TranslationCacheEntry> = pruneTranslationCache({ ...cache, [id]: {
+      key: id, provider: key.provider, accountId: key.accountId, docId: key.docId,
+      sourceHash: read.hash, lang: key.lang, mode: key.mode, text: out.text, createdAt: new Date().toISOString(),
+    } });
+    writeFileSync(translationCachePath(), JSON.stringify(pruned, null, 2), 'utf8');
+    return { status: 'fresh' as const, engine: 'local' as const, text: out.text, createdAt: new Date().toISOString(), sourceHash: read.hash, masked: false };
+  }
+
+  // My AI: existing Claude direct-run path (existing subscription / usage).
+  if (value.targetId !== 'windows-native') throw new Error('advisor-manual-only-for-selected-environment');
+  if (key.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
   const prompt = key.mode === 'explain'
     ? buildExplainPrompt({ fileLabel: key.path, kindLabel: typeof value.kindLabel === 'string' ? value.kindLabel.slice(0, 40) : 'file', mode: key.mode, currentContent: read.text })
     : buildTranslationPrompt({ fileLabel: key.path, kindLabel: typeof value.kindLabel === 'string' ? value.kindLabel.slice(0, 40) : 'file', mode: key.mode, currentContent: read.text });
@@ -417,14 +477,14 @@ ipcMain.handle('manager:translation-run', async (_e, input: unknown) => {
   const draft = parseAdvisorDraftResult(result.stdout);
   if (draft.text.length > TRANSLATION_MAX_OUTPUT_CHARS) throw new Error('translation-incomplete');
   const cache = readTranslationCache();
-  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode, engineScope: engineScope() });
   const pruned: Record<string, TranslationCacheEntry> = pruneTranslationCache({ ...cache, [id]: {
     key: id, provider: key.provider, accountId: key.accountId, docId: key.docId,
     sourceHash: read.hash, lang: key.lang, mode: key.mode, text: draft.text,
     createdAt: new Date().toISOString(), ...(draft.usage ? { usage: draft.usage } : {}),
   } });
   writeFileSync(translationCachePath(), JSON.stringify(pruned, null, 2), 'utf8');
-  return { status: 'fresh' as const, text: draft.text, createdAt: new Date().toISOString(), sourceHash: read.hash, masked: scrubAdvisorText(read.text) !== read.text, ...(draft.usage ? { usage: draft.usage } : {}) };
+  return { status: 'fresh' as const, engine: 'my-ai' as const, text: draft.text, createdAt: new Date().toISOString(), sourceHash: read.hash, masked: scrubAdvisorText(read.text) !== read.text, ...(draft.usage ? { usage: draft.usage } : {}) };
 });
 ipcMain.handle('manager:translation-import', async (_e, input: unknown) => {
   const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
@@ -437,7 +497,7 @@ ipcMain.handle('manager:translation-import', async (_e, input: unknown) => {
   const text = String(value.raw).trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim().slice(0, 65536);
   if (!text) throw new Error('translation-import-invalid');
   const cache = readTranslationCache();
-  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode });
+  const id = translationCacheKey({ provider: key.provider, accountId: key.accountId, docId: key.docId, lang: key.lang, mode: key.mode, engineScope: engineScope() });
   const pruned = pruneTranslationCache({ ...cache, [id]: {
     key: id, provider: key.provider, accountId: key.accountId, docId: key.docId,
     sourceHash: read.hash, lang: key.lang, mode: key.mode, text, createdAt: new Date().toISOString(),
@@ -621,6 +681,58 @@ if (process.argv.includes('--scan-test')) {
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ translationTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
+} else if (process.argv.includes('--local-mt-install-test')) {
+  // Full install path: download + integrity + self-test into the active userData.
+  app.whenReady().then(async () => {
+    try {
+      const status = await installLocalModel();
+      console.log(JSON.stringify({ localMtInstallTest: status.versionMatches, status }));
+      process.exit(status.versionMatches ? 0 : 1);
+    } catch (e) {
+      console.error(JSON.stringify({ localMtInstallTest: false, error: String(e).slice(0, 400) }));
+      process.exit(1);
+    }
+  });
+} else if (process.argv.includes('--local-mt-dispose-test')) {
+  // Prove the idle dispose actually releases ONNX resources: after dispose the
+  // encoder file must no longer be locked by our process (rename succeeds).
+  app.whenReady().then(async () => {
+    try {
+      const out = await translateDocumentLocal('Hello world.');
+      disposeLocalModel();
+      const enc = join(localStatus().dir, 'onnx', 'encoder_model_quantized.onnx');
+      let released = false;
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        try { renameSync(enc, `${enc}.probe`); renameSync(`${enc}.probe`, enc); released = true; break; }
+        catch { /* still locked */ }
+      }
+      const pass = released && /[\uAC00-\uD7A3]/.test(out.text);
+      console.log(JSON.stringify({ localMtDisposeTest: pass, released, text: out.text }));
+      process.exit(pass ? 0 : 1);
+    } catch (e) {
+      console.error(JSON.stringify({ localMtDisposeTest: false, error: String(e).slice(0, 400) }));
+      process.exit(1);
+    }
+  });
+} else if (process.argv.includes('--local-mt-test')) {
+  // Headless Local AI adapter check: requires the model already installed under
+  // the active userData (see docs). Verifies Korean output + code preservation.
+  app.whenReady().then(async () => {
+    try {
+      const status = localStatus();
+      const doc = '# Guide\n\nThis is English prose for translation.\n\n```sh\necho hi\n```\n';
+      const out = await translateDocumentLocal(doc);
+      const codePreserved = out.text.includes('echo hi') && out.text.includes('```sh');
+      const korean = /[\uAC00-\uD7A3]/.test(out.text);
+      const pass = status.versionMatches && codePreserved && korean;
+      console.log(JSON.stringify({ localMtTest: pass, status, codePreserved, korean, text: out.text }));
+      process.exit(pass ? 0 : 1);
+    } catch (e) {
+      console.error(JSON.stringify({ localMtTest: false, error: String(e).slice(0, 400) }));
+      process.exit(1);
+    }
+  });
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).
   app.whenReady().then(() => createWindow(true));
