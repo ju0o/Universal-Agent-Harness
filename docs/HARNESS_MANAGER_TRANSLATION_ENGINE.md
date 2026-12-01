@@ -93,10 +93,10 @@ Portable: `manager/release/Harness-Manager-0.9.3-portable.exe` (215,707,008 byte
 
 | 코드 | Portable | 크기 | SHA-256 |
 |---|---|---|---|
-| V0.9.3 최신 커밋 (dispose·재설치 안전·NOTICE·문서 포함) | `manager/release/Harness-Manager-0.9.3-portable.exe` | 215,715,786 bytes | `84E57259EE29D6CB32FD996F4795083BAA00AC84704326458F3F31E3F4553600` |
+| V0.9.3 코드 커밋 `6afccba684f29422c9f3405c2a6f08047b899ee6` | `manager/release/Harness-Manager-0.9.3-portable.exe` | 215,715,786 bytes | `84E57259EE29D6CB32FD996F4795083BAA00AC84704326458F3F31E3F4553600` |
 | (이전 빌드, 참고) | `manager/release/backup/Harness-Manager-0.9.3-portable.exe.2026-12-01T11-19-56-378Z.exe` | 215,707,008 bytes | `DF94C801FE41E52E1EC690CD23EFDFCAF6DEB82AFD71A9EA8B84552D9A27CE18` |
 
-커밋 SHA는 이번 코드 커밋 후 별도 provenance 커밋에서 기록한다. Portable은 저장소 `manager/` 최신 빌드에서 `npm run dist:win:portable`로 생성하며, `scripts/guard-release.mjs`가 같은 버전의 기존 실행 파일을 `release/backup/`으로 보존한 뒤 새로 만든다. 이전 0.9.1·0.9.2 Portable도 그대로 둔다.
+Portable 0.9.3(215,715,786 bytes)은 코드 커밋 `6afccba`의 빌드다. 이 커밋의 provenance 기록은 별도 후속 커밋으로 남긴다. Portable은 저장소 `manager/` 최신 빌드에서 `npm run dist:win:portable`로 생성하며, `scripts/guard-release.mjs`가 같은 버전의 기존 실행 파일을 `release/backup/`으로 보존한 뒤 새로 만든다. 이전 0.9.1·0.9.2 Portable도 그대로 둔다.
 
 ## 9. 개발 상태
 

@@ -24,7 +24,7 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 
 문서 상세 번역 탭에 엔진 선택(Local AI / My AI / Disabled)을 추가하고 사용자 데이터에 저장한다. Local AI는 검증된 ONNX INT8 모델(`teamwon/opus-mt-en-ko-onnx`, base Helsinki opus-mt-tc-big-en-ko, CC-BY-4.0)을 설치할 때 호환성 확인·용량 안내·다운로드·SHA-256 무결성 검사·실행 테스트 후에만 활성화하며, 제거와 90초 유휴 메모리 해제를 지원한다. sepvoc 모델이라 출력은 별도 target 토크나이저로 디코딩한다. 구조 보존: frontmatter·코드 펜스·인라인 코드·링크·URL 원문 유지. 캐시는 엔진·모델 버전 스코프를 포함한다. 모델은 Portable에 포함하지 않으며 미설치 상태에서도 프로그램은 정상 동작한다.
 
-검증: `npm test` 160/160, build 통과. `--translation-test` 12단계 통과(엔진 선택기·미설치 설치 CTA·Disabled 탭 숨김 포함). `--local-mt-test` pass — 설치된 모델로 한글 생성·코드 펜스 보존 확인(격리 userData). 측정(이 PC, CPU): 로드 약 1.3초, 문장당 약 90–150ms, 예시 번역 정확. 병합·공개 전환은 별도 승인.
+검증: `npm test` 164/164, build 통과. `--translation-test` 12단계 통과(엔진 선택기·미설치 설치 CTA·Disabled 탭 숨김 포함). `--local-mt-install-test` pass(실제 다운로드·무결성·설치·자기검증), `--local-mt-dispose-test` pass(유휴 해제 시 ONNX 파일 잠금 해제), `--local-mt-test` pass(한글 생성·코드 펜스 보존). 재설치 안전은 `install-swap` 단위 테스트로 확인. 측정(이 PC, CPU): 로드 약 1.3초, 문장당 약 90–150ms. 코드 커밋 `6afccba`, Portable `Harness-Manager-0.9.3-portable.exe`(215,715,786 bytes, SHA-256 `84E57259EE29D6CB32FD996F4795083BAA00AC84704326458F3F31E3F4553600`). 병합·공개 전환은 별도 승인. 실제 사용 피드백 전까지 신규 기능 개발 종료.
 
 ## V0.9.2 — 한국어 열람 (2026-12-01)
 
