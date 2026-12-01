@@ -58,4 +58,4 @@ Tasks 탭 `수동 등록`: 외부 터미널에서 이미 시작한 Agent를 기�
 
 ## 6. 코드·Portable 대응
 
-Portable `manager/release/Harness-Manager-0.11.0-portable.exe` (215,738,556 bytes, SHA-256 `B7C9FC0A35067226D38911EE75A6369B8C600CDE84E035849FF9EEB363793A33`), `--smoke-gui` 종료 코드 0. 코드 커밋 SHA는 이 커밋 후 provenance 커밋에서 기록한다. V0.10.1·0.10.0·0.9.3 Portable은 보존한다.
+Portable `manager/release/Harness-Manager-0.11.0-portable.exe` (215,738,556 bytes, SHA-256 `B7C9FC0A35067226D38911EE75A6369B8C600CDE84E035849FF9EEB363793A33`), `--smoke-gui` 종료 코드 0. 코드 커밋 `ce290ed1ad5839273698bc9bbe39b2da0cb71713`. V0.10.1·0.10.0·0.9.3 Portable은 보존한다.
