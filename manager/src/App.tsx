@@ -1118,7 +1118,7 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote }: { sca
   };
 
   const createDraft = async (proposal: RuntimeProposal) => {
-    if (!window.manager || !proposal.newPath?.trim()) { setStatus('새 파일 경로를 입력하세요.'); return; }
+    if (!window.manager || proposal.status !== 'approved' || !proposal.newPath?.trim()) { if (proposal.status !== 'approved') setStatus('새 초안도 승인 후에 만들 수 있습니다.'); else setStatus('새 파일 경로를 입력하세요.'); return; }
     setBusy(true);
     try {
       await window.manager.create(proposal.newPath.trim(), proposal.draftText ?? '');
@@ -1172,7 +1172,7 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote }: { sca
           <input id={`improvement-path-${proposal.id}`} className="input" data-testid={`improvement-path-${proposal.id}`} value={proposal.newPath ?? ''} onChange={(event) => setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, newPath: event.target.value } : p))} placeholder="예: C:\...\skills\new-skill\SKILL.md" />
           <label className="field-label" htmlFor={`improvement-draft-${proposal.id}`}>초안 내용 (직접 작성)</label>
           <textarea id={`improvement-draft-${proposal.id}`} className="input advisor-result-input" data-testid={`improvement-draft-${proposal.id}`} value={proposal.draftText ?? ''} onChange={(event) => setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, draftText: event.target.value } : p))} />
-          <div className="row"><button className="btn primary" data-testid={`improvement-create-${proposal.id}`} disabled={busy || proposal.status === 'applied'} onClick={() => createDraft(proposal)}>승인 없이 만들지 않음 — 경로 확인 후 초안 만들기</button></div>
+          <div className="row"><button className="btn primary" data-testid={`improvement-create-${proposal.id}`} disabled={busy || proposal.status === 'applied' || proposal.status !== 'approved'} onClick={() => createDraft(proposal)}>승인된 초안 만들기</button></div>
         </>}
         {proposal.kind !== 'new-draft' && <div className="row">
           <button className="btn" data-testid={`improvement-approve-${proposal.id}`} disabled={busy || proposal.status === 'applied'} onClick={() => setDecision(proposal, 'approved')}>승인</button>
