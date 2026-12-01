@@ -30,6 +30,36 @@ flowchart LR
 
 SSH V0.4, Shared Environment #32, Orchestration #33은 기존 코드와 증거를 보존하는 선택 확장이다. 기본 local scanner/Inspector/Advisor 흐름은 원격 연결이나 Worker, 데몬, relay에 의존하지 않는다.
 
+## Workspace / Tasks 통합 아키텍처 (계획, #40–#44)
+
+기존 Electron main/preload/React 경계를 유지한다. Registry/ws/Janitor의 실제 계약을 먼저 읽고 최소 adapter만 추가한다. 기존 제품과 CLI를 다시 구현하거나 전체 이전을 재실행하지 않는다.
+
+```mermaid
+flowchart TD
+  UI[Harness Manager UI] --> H[기존 Harness 기능]
+  UI --> W[Workspace]
+  UI --> T[Tasks]
+  UI --> M[Maintenance]
+  D[Devices / 기존 SSH] --> W
+  D --> T
+  W --> A[Workspace adapter]
+  T --> A
+  M --> A
+  A --> R[(기존 Registry 및 journal)]
+  A --> G[대상 OS의 Git 및 ws CLI]
+  A --> N[Native CLI / tmux]
+  M --> J[기존 Janitor]
+  O[선택 Orchestration] -. Task 연결 .-> T
+```
+
+- Registry가 프로젝트 등록·기준 경로·보호·Archive·이력의 공통 정본이다. GUI 전용 프로젝트 복제 DB를 만들지 않는다. 변경은 기존 ws 계약 또는 검증된 단일 writer를 재사용하며 동시 변경/백업을 검증한다.
+- 실시간 검사 결과는 관측 시각/host/runtime/명령 성공 여부와 함께 별도로 취급한다. 빈 origin, dirty, unpushed, dangling, active session은 서로 독립 상태다. Git 오류는 clean이 아니다.
+- ID/관계 모델은 실제 Registry 스키마 확인 후 확정한다: host → project → checkout/common-dir → worktree, Task → provider/account/session/workspace → 명시적 소유 자원. Windows Native/WSL Native/remote path 및 Git 실행 경계 분리.
+- Task 수동 등록과 Orchestration 연동은 별도 진입점으로 동일 Task 계약을 사용한다. PID만으로 자원 소유를 확정하지 않는다. 프로세스 시작 시각과 세션/경로 등 근거를 검증한다. 앱 종료 시 외부 세션을 종료하지 않는다.
+- Maintenance는 기존 Janitor 후보/실행 계약 및 journal을 재사용한다. 정리는 명시적 사용자 선택과 최신 검사 후 진행하고 보호/고유 자료/다른 작업/WSL 전체를 건드리지 않는다. 자동 Hook 설치나 상시 실행은 기본값이 아니다.
+- W1 읽기 전용 실제 Registry 확인을 시작으로 W2 Git, W3 Task, W4 Maintenance를 구현한다. W5는 호스트별 기존 SSH 경로에서 독립 검증하며 원격 장애가 로컬 작업을 차단하지 않는다. 미설치 Registry/CLI는 안내하며 기본 Harness는 정상 동작한다.
+- 개인 Registry·실제 경로·인증/세션 원문은 제품에 번들하거나 GitHub에 올리지 않는다. 익명화 fixture와 실제 로컬 검증 기록을 분리한다.
+
 ## 이전 Orchestration 아키텍처 기록
 
 다음 내용은 별도 협업 도구의 기존 구현/검증 근거로 남긴다. 현재 Harness Manager의 로컬 설정 관리 구조나 V1.0 완료 조건으로 해석하지 않는다.

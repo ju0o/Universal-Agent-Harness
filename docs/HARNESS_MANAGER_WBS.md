@@ -2,6 +2,24 @@
 
 Master Epic #27. 제품 정의: [HARNESS_MANAGER_PRD.md](HARNESS_MANAGER_PRD.md).
 
+## Workspace 통합 — 승인된 후속 범위 (2026-12-01)
+
+V0.9.3 번역 엔진 후보(코드 `6afccba`, provenance `effaa38`)와 실행 파일을 보존한다. 이번 통합은 기존 기능 개발 종료 방침에 대한 사용자 승인 범위 확장이며, 신규 버전의 실제 구현/검증이나 V1.0 출시를 의미하지 않는다.
+
+| 단계 | Issue | 목표 |
+|---|---|---|
+| V0.10 W1 | #40 | 기존 Registry/ws CLI 인수, 프로젝트 조회·검색·등록·기준 경로 확인/변경, Native CLI/tmux 열기 |
+| V0.10 W2 | #41 | Git 실시간 상태, Clone/Common dir/Worktree 관계, 보호·Archive·기록과 실측 분리 |
+| V0.11 W3 | #42 | 수동/자동 Task 등록, Agent/Host/Session/Workspace 소유권 연결 |
+| V0.11 W4 | #43 | 기존 Janitor·종료 규칙 재사용, 정리 후보·사용자 실행·이력 |
+| V0.12 W5 (선택 확장) | #44 | 기존 Devices/SSH 기반 호스트별 Workspace 관리; Mac/ASUS 정리와 독립 진행 |
+
+위 버전 배치는 계획이며 로컬 핵심 W1–W4를 우선한다. W5, Shared Environment #32 및 Orchestration #33는 선택 확장이다. 제품은 개별 호스트에서 독립 작동하고 원격 호스트 장애는 로컬 진행을 차단하지 않는다. V1.0 출시와 병합·공개 전환은 별도 판단이다.
+
+### 실행 기준
+
+W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1은 기존 실제 자산 확인·GUI/CLI 데이터 일치 및 실제 Registry 읽기 전용 검증부터 시작한다. 구현 단위별 격리 fixture, 변경 파일, 확인 범위, 남은 제약, Portable 대응을 기록한다. 로컬 파일/도구 직접 검증은 아직 수행하지 않았으므로 모든 W 항목은 계획/대기 상태이다. GitHub Projects 카드 연결은 기존 보드 확인 후 중복 없이 수행한다. V0.9.3 이전 기록과 검증은 역사 증거로 유지하며 이전 신규 기능 동결은 이번 사용자 승인 범위에서만 해제한다.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.
@@ -15,7 +33,10 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V0.9 Release Candidate | RC-01 / #39 | 새 기능 확장 없이 AI 초안 작성·자료 일관성·공급자 제한 기록·UI 통합·사용 문서를 다듬어 V1.0 출시 후보를 만듦. V0.9.1에서 AI 초안 envelope 파싱 결함을 수정하고 검증 방법을 기록했다. 병합·공개 전환은 별도 승인. | P0 |
 | V0.9.2 한국어 열람 | RC-01 / #39 | 문서 상세에 원본·한국어 번역·쉬운 설명 탭을 추가한다. 하네스 파일은 번역 결과로 바뀌지 않는다. 마스킹 원본 보존, 호출 전 원본 확인, 개별 Memory 선택, 복사-이후-변경 가져오기 거부를 실제 경로에 연결한다. 병합·공개 전환은 별도 승인. | P0 |
 | V0.9.3 선택형 번역 엔진 | RC-01 / #39 | Local AI(무료 오프라인 ONNX)·My AI(기존 인증)·Disabled 3택. 설정 저장, 캐시에 엔진·모델 버전 스코프, Local 모델 설치(호환성·용량 안내·다운로드·SHA-256 무결성·실행 테스트·제거·유휴 메모리 해제), 코드·경로·설정 보존. 모델은 Portable에 미포함. 병합·공개 전환은 별도 승인. | P0 |
-| V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
+| V0.10 Workspace | W1 #40 / W2 #41 | Registry/ws 인수 및 실제 프로젝트 조회·검색·열기, Git·Clone·Worktree 상태 구분 | P0 |
+| V0.11 Tasks & Maintenance | W3 #42 / W4 #43 | 수동 Task 및 Session·Workspace 소유권 등록과 기존 Janitor 정리 연결 | P1 |
+| V0.12 Devices Workspace (선택) | W5 #44 | Mac/ASUS 호스트별 Registry 및 Native 환경 연결, MainPC와 독립 | 선택 |
+| V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 기존 Harness 핵심 흐름과 로컬 W1–W4 실제 사용 검증. 다중 호스트·공유·Orchestration은 출시 필수 아님. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 
 현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md), [V0.7.0 개선 기록](HARNESS_MANAGER_V0.7.0.md), [V0.8.0 경험 루프 기록](HARNESS_MANAGER_V0.8.0.md), [V0.9.0 출시 후보 기록](HARNESS_MANAGER_V0.9.0.md), [V0.9.1 최종 안정화 기록](HARNESS_MANAGER_V0.9.1.md), [한국어 열람 기록](HARNESS_MANAGER_TRANSLATION_KO.md), [선택형 번역 엔진 기록](HARNESS_MANAGER_TRANSLATION_ENGINE.md), [비용·AI 사용 정책](HARNESS_MANAGER_AI_COST_POLICY.md). Issue #36/#37/#38/#39는 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.

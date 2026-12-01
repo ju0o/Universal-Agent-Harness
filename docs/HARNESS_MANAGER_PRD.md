@@ -16,6 +16,33 @@ Harness Manager는 사용자가 현재 AI가 무엇을 읽고 따르며 자동 �
 
 **선택 확장:** 기존 SSH 원격 관리(V0.4), Shared Environment(#32), Orchestration(#33)는 보존하고 필요할 때 선택하는 별도 확장이다. 이 기능은 V1.0의 단일 컴퓨터 핵심 사용 흐름을 막지 않는다.
 
+## Workspace 통합 — 승인된 후속 범위 (2026-12-01)
+
+V0.9.3 번역 엔진 후보(코드 `6afccba`, provenance `effaa38`)와 실행 파일을 보존한다. 이번 통합은 기존 기능 개발 종료 방침에 대한 사용자 승인 범위 확장이며, 신규 버전의 실제 구현/검증이나 V1.0 출시를 의미하지 않는다.
+
+| 단계 | Issue | 목표 |
+|---|---|---|
+| V0.10 W1 | #40 | 기존 Registry/ws CLI 인수, 프로젝트 조회·검색·등록·기준 경로 확인/변경, Native CLI/tmux 열기 |
+| V0.10 W2 | #41 | Git 실시간 상태, Clone/Common dir/Worktree 관계, 보호·Archive·기록과 실측 분리 |
+| V0.11 W3 | #42 | 수동/자동 Task 등록, Agent/Host/Session/Workspace 소유권 연결 |
+| V0.11 W4 | #43 | 기존 Janitor·종료 규칙 재사용, 정리 후보·사용자 실행·이력 |
+| V0.12 W5 (선택 확장) | #44 | 기존 Devices/SSH 기반 호스트별 Workspace 관리; Mac/ASUS 정리와 독립 진행 |
+
+위 버전 배치는 계획이며 로컬 핵심 W1–W4를 우선한다. W5, Shared Environment #32 및 Orchestration #33는 선택 확장이다. 제품은 개별 호스트에서 독립 작동하고 원격 호스트 장애는 로컬 진행을 차단하지 않는다. V1.0 출시와 병합·공개 전환은 별도 판단이다.
+
+### 통합된 정보 구조
+
+Harness: 기존 Provider·Account 및 8개 기능/Inspector/Advisor/Improvement/Experience/번역을 유지한다.
+Workspace: 프로젝트·Clone·Worktree·기준 경로·보호 상태·Git 확인 결과.
+Tasks: 담당 Agent, 호스트, 프로젝트, checkout/worktree, Native Session, 작업 상태와 소유 자원.
+Devices: 기존 실행 환경/SSH 호스트 선택 재사용, MainPC/Mac/ASUS는 개인 환경 예시이지 고정 제품 설정이 아니다.
+Maintenance: 종료 작업의 정리 후보, Archive, 보존·정리 이력.
+Orchestration: 기존 독립 자산에 선택 연결. Workspace와 Tasks는 이것 없이 사용할 수 있다.
+
+기존 Harness Projects는 해당 Workspace 등록 프로젝트의 설정 상세로 연결하고 중복 프로젝트 저장소를 만들지 않는다. 기본 CLI/GUI는 동일 Registry를 사용한다. 기존 `projects.json`, `journal.jsonl`, ws CLI, Janitor, migration/handoff 문서, AGENTS 및 project-delivery 규칙의 실제 계약을 로컬 Agent가 먼저 확인한다. 개인 절대경로나 실제 Registry 내용은 제품에 내장하지 않는다. 기준 경로 메타데이터 변경과 실제 프로젝트 이동은 분리한다. Native CLI/tmux 열기는 사용자가 명시적으로 실행하며 자체 터미널을 추가하지 않는다. 오케스트레이션 없는 수동 Agent도 등록할 수 있다. AI 없이 기본 조회·검사·정리 후보 계산이 가능해야 하며 앱 종료가 기존 작업 종료로 이어져서는 안 된다.
+
+완료 기준: 로컬 W1–W4는 기존 Registry 연동, 실제 조회·열기, Git/세션 상태 구분, 수동 Task 연결, 소유권 기반 정리의 격리 검증과 읽기 전용 실사용 확인을 갖춘다. 보호 프로젝트·진행 중 작업·미병합 및 고유 자료를 보존한다. 실제 사용자 피드백과 지원 범위에 따라 V1.0 출시를 별도로 판단한다.
+
 ## V0.5 — Harness Inspector
 
 기존 8개 기능(Context / Memory / Skills / Hooks / Roles / Rules / Tools / Settings)과 대시보드를 유지한다. 선택한 단일 호스트·공급자·계정·프로젝트의 정적으로 발견한 자산을 분석해 다음을 설명한다.
@@ -44,6 +71,8 @@ Advisor의 제안을 신규 Context/Skill/Rule/Role 초안, 기존 항목 개선
 사용자가 선택한 경험, 실패 기록, 피드백 및 지원되는 Memory만 바탕으로 개선 후보를 만든다. 수동 실행이 기본이다. 선택적 Harness Review Skill은 기존 AI CLI 세션에서 호출하도록 제공할 수 있지만, 자동 Hook 등록, 상시 모델 호출, 무한 루프, 검증 전 경험의 전역 승격은 하지 않는다.
 
 ## V1.0 완료 기준
+
+기존 Harness 완료 기준을 유지하고 위 Workspace 통합 로컬 핵심 W1–W4의 검증을 포함한다. W5는 별도 선택 확장이다.
 
 단일 컴퓨터·단일 계정 사용자가 설정을 발견하고 범위를 이해하며 정적 점검 결과의 근거를 검토한 뒤 선택적 Native Advisor 제안을 승인·수정하고, 백업 가능한 변경을 적용·재열람·복구할 수 있다. 모든 공급자의 Advisor 지원은 각자 실행 안전성이 검증된 범위만 포함한다. SSH, Shared Environment, Orchestration은 이 완료 기준의 의존성이 아니다.
 
