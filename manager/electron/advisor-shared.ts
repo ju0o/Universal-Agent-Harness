@@ -10,11 +10,11 @@ const MAX_SOURCE_CHARS = 12_000;
 const MAX_TOTAL_CHARS = 48_000;
 const KIND_BY_CHECK: Record<AdvisorCheck, Set<string> | null> = {
   full: null,
-  conflicts: new Set(['context', 'rules', 'settings', 'hooks-config', 'mcp-config', 'tools', 'agents', 'skills', 'plugins']),
+  conflicts: new Set(['context', 'rules', 'settings', 'hooks-config', 'mcp-config', 'tools', 'agents', 'skills', 'plugins', 'memory']),
   memory: new Set(['memory']),
-  optimize: new Set(['context', 'rules', 'skills', 'agents', 'settings', 'hooks-config', 'mcp-config', 'tools', 'plugins']),
-  context: new Set(['context']), skills: new Set(['skills']), hooks: new Set(['hooks-config']), roles: new Set(['agents']),
-  rules: new Set(['rules']), tools: new Set(['tools', 'mcp-config']), settings: new Set(['settings']),
+  optimize: new Set(['context', 'rules', 'skills', 'agents', 'settings', 'hooks-config', 'mcp-config', 'tools', 'plugins', 'memory']),
+  context: new Set(['context', 'memory']), skills: new Set(['skills', 'memory']), hooks: new Set(['hooks-config', 'memory']), roles: new Set(['agents', 'memory']),
+  rules: new Set(['rules', 'memory']), tools: new Set(['tools', 'mcp-config', 'memory']), settings: new Set(['settings', 'memory']),
 };
 
 export function scrubAdvisorText(text: string): string {

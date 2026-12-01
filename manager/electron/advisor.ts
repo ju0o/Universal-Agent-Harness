@@ -96,3 +96,37 @@ export function parseAdvisorReport(raw: string, input: {
 export function emptyAdvisorReport(provider: AdvisorProvider, check: AdvisorCheck, sourceIds: string[], now = new Date().toISOString()): AdvisorReport {
   return { schemaVersion: 1, id: createHash('sha256').update(`${provider}:${check}:${now}`).digest('hex').slice(0, 20), provider, check, createdAt: now, summary: '', findings: [], questions: [], sourceIds: [...sourceIds], mode: 'manual-import' };
 }
+
+export interface AdvisorDraftResult {
+  text: string;
+  usage?: { inputTokens?: number; outputTokens?: number; actual: boolean };
+}
+
+/**
+ * Extracts a file draft from a direct CLI JSON envelope. Mirrors the real
+ * `claude -p --output-format json` shape ({type:'result', is_error:false,
+ * result:'...', usage}). Anything else — provider errors, malformed bodies,
+ * empty or suspiciously cap-sized output — is rejected, never drafted.
+ */
+export function parseAdvisorDraftResult(stdout: string): AdvisorDraftResult {
+  let envelope: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(stdout);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('advisor-draft-envelope-invalid');
+    envelope = parsed as Record<string, unknown>;
+  } catch (e) {
+    if (e instanceof Error && e.message === 'advisor-draft-envelope-invalid') throw e;
+    throw new Error('advisor-draft-envelope-invalid');
+  }
+  if (envelope.type !== 'result' || envelope.is_error !== false) throw new Error('advisor-draft-envelope-invalid');
+  const inner = envelope.result;
+  if (typeof inner !== 'string') throw new Error('advisor-draft-envelope-invalid');
+  if (inner.length >= 65536) throw new Error('advisor-draft-incomplete');
+  const text = inner.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim();
+  if (!text) throw new Error('advisor-draft-empty');
+  const usage = envelope.usage && typeof envelope.usage === 'object' ? envelope.usage as Record<string, unknown> : null;
+  const num = (key: string) => typeof usage?.[key] === 'number' && (usage[key] as number) >= 0 ? usage[key] as number : undefined;
+  const inputTokens = num('input_tokens');
+  const outputTokens = num('output_tokens');
+  return { text, ...(inputTokens !== undefined || outputTokens !== undefined ? { usage: { ...(inputTokens === undefined ? {} : { inputTokens }), ...(outputTokens === undefined ? {} : { outputTokens }), actual: true as const } } : {}) };
+}

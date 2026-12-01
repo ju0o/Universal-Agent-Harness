@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText } from './advisor-shared.js';
-import { parseAdvisorReport } from './advisor.js';
+import { parseAdvisorReport, parseAdvisorDraftResult } from './advisor.js';
 import { claudeAdvisorArgs, claudeDoctorRemotePolicyClear, cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 
 const result = (overrides: Record<string, unknown> = {}) => ({
@@ -79,6 +79,38 @@ describe('Claude Advisor restricted command plan', () => {
     assert.equal(prompt.includes('sk_live_AdvisorMarker1234567890'), false);
     assert.equal(prompt.includes('rm -rf /tmp/x') && prompt.includes('inert'), true);
     assert.ok(prompt.length <= 12000);
+  });
+
+  it('parses real CLI draft envelopes and rejects non-draft output', () => {
+    // Shape mirrors `claude -p --output-format json` (verified V0.6 direct run).
+    const ok = JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: '```markdown\n# Revised\n\nNew intro.\n```', usage: { input_tokens: 120, output_tokens: 33 } });
+    const parsed = parseAdvisorDraftResult(ok);
+    assert.equal(parsed.text, '# Revised\n\nNew intro.');
+    assert.deepEqual(parsed.usage, { inputTokens: 120, outputTokens: 33, actual: true });
+    const noUsage = JSON.stringify({ type: 'result', is_error: false, result: 'keep as is' });
+    assert.equal(parseAdvisorDraftResult(noUsage).usage, undefined);
+    for (const bad of [
+      JSON.stringify({ type: 'result', is_error: true, result: 'error text' }),
+      JSON.stringify({ type: 'result', is_error: false, result: { structured: true } }),
+      JSON.stringify({ type: 'result', is_error: false, result: '   ```   ' }),
+      JSON.stringify({ type: 'result', is_error: false, result: '' }),
+      'not json at all',
+      JSON.stringify({ type: 'other', is_error: false, result: 'text' }),
+      JSON.stringify({ type: 'result', is_error: false, result: 'x'.repeat(65536) }),
+    ]) assert.throws(() => parseAdvisorDraftResult(bad));
+  });
+
+  it('keeps unselected memory out of non-memory payloads', () => {
+    const sources = [
+      { id: 'src-1', title: 'Context', kind: 'context', scope: 'user', content: 'context text' },
+      { id: 'src-2', title: 'Memory', kind: 'memory', scope: 'user', content: 'memory text' },
+    ];
+    const without = buildAdvisorPayload({ provider: 'claude', check: 'conflicts', sources });
+    assert.deepEqual(without.sourceIds, ['src-1']);
+    const withMemory = buildAdvisorPayload({ provider: 'claude', check: 'conflicts', sources, includeMemory: true });
+    assert.deepEqual(withMemory.sourceIds, ['src-1', 'src-2']);
+    const memoryCheck = buildAdvisorPayload({ provider: 'claude', check: 'memory', sources });
+    assert.deepEqual(memoryCheck.sourceIds, ['src-2']);
   });
   it('refuses to start any CLI once the run was cancelled in preflight', async () => {
     const runId = `testcancel${Date.now().toString(36)}`;
