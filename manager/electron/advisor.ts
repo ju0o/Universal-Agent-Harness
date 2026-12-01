@@ -23,7 +23,7 @@ export interface AdvisorReport {
   summary: string;
   findings: AdvisorFinding[];
   questions: string[];
-  usage?: { inputTokens?: number; outputTokens?: number; actual: boolean };
+  usage?: { inputTokens?: number; outputTokens?: number; cacheCreationInputTokens?: number; cacheReadInputTokens?: number; actual: boolean };
   sourceIds: string[];
   mode: 'direct' | 'manual-import';
 }
@@ -75,15 +75,20 @@ export function parseAdvisorReport(raw: string, input: {
     };
   }) : [];
   const usage = input.mode === 'direct' && providerEnvelope && envelope.usage && typeof envelope.usage === 'object' ? envelope.usage as Record<string, unknown> : null;
-  const inputTokens = typeof usage?.input_tokens === 'number' && usage.input_tokens >= 0 ? usage.input_tokens : undefined;
-  const outputTokens = typeof usage?.output_tokens === 'number' && usage.output_tokens >= 0 ? usage.output_tokens : undefined;
+  const num = (key: string) => typeof usage?.[key] === 'number' && (usage[key] as number) >= 0 ? usage[key] as number : undefined;
+  const inputTokens = num('input_tokens');
+  const outputTokens = num('output_tokens');
+  // Cache accounting is kept apart from response tokens so billed/estimated
+  // totals are never mixed with prompt-caching figures in the UI.
+  const cacheCreationInputTokens = num('cache_creation_input_tokens');
+  const cacheReadInputTokens = num('cache_read_input_tokens');
   return {
     schemaVersion: 1,
     id: createHash('sha256').update(`${input.provider}:${input.check}:${input.now ?? Date.now()}:${raw.slice(0, 200)}`).digest('hex').slice(0, 20),
     provider: input.provider, check: input.check, createdAt: input.now ?? new Date().toISOString(),
     summary: typeof inner.summary === 'string' ? scrub(inner.summary).slice(0, 2000) : '', findings,
     questions: arrayOfStrings(inner.questions),
-    ...(inputTokens !== undefined || outputTokens !== undefined ? { usage: { ...(inputTokens === undefined ? {} : { inputTokens }), ...(outputTokens === undefined ? {} : { outputTokens }), actual: true } } : {}),
+    ...(inputTokens !== undefined || outputTokens !== undefined || cacheCreationInputTokens !== undefined || cacheReadInputTokens !== undefined ? { usage: { ...(inputTokens === undefined ? {} : { inputTokens }), ...(outputTokens === undefined ? {} : { outputTokens }), ...(cacheCreationInputTokens === undefined ? {} : { cacheCreationInputTokens }), ...(cacheReadInputTokens === undefined ? {} : { cacheReadInputTokens }), actual: true } } : {}),
     sourceIds: input.sourceIds.filter((id) => validIds.has(id)), mode: input.mode,
   };
 }

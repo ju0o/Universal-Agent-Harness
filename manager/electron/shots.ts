@@ -941,7 +941,8 @@ export async function remoteHostTest(alias: string, outDir: string): Promise<UiT
     const opencode = await waitRuntime('macOS Native', '.config\\opencode');
     if (!opencode.includes('\\\\hm-remote\\')) throw new Error('remote OpenCode path missing');
     step('remote-opencode-settings-ui', true, 'OpenCode Native scan rendered host-scoped paths');
-  } catch (e) { step('error', false, String(e).slice(0, 300)); await shot(win, outDir, 'remote-error').catch(() => {}); }
+    } catch (e) {
+    step('error', false, String(e).slice(0, 300)); await shot(win, outDir, 'remote-error').catch(() => {}); }
   finally {
     try { await win.webContents.executeJavaScript(`window.manager.removeSshHost(${JSON.stringify(hostId)})`); step('isolated-host-metadata-cleanup', true, 'test SSH registration removed from isolated Manager userData'); } catch (e) { step('isolated-host-metadata-cleanup', false, String(e).slice(0, 200)); }
     if (!win.isDestroyed()) win.close();
@@ -997,4 +998,78 @@ export async function inspectorTest(outDir: string): Promise<UiTestReport> {
     rmSync(root, { recursive: true, force: true });
   }
   return { uitest: 'static-inspector', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
+export async function improvementTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-hm-improve-'));
+  const configHome = join(root, 'claude-config');
+  const projectDir = join(root, 'project');
+  mkdirSync(configHome, { recursive: true });
+  mkdirSync(projectDir, { recursive: true });
+  const duplicate = 'Always preserve the existing user configuration before making any change.';
+  writeFileSync(join(configHome, 'CLAUDE.md'), `${duplicate}\n\nUser global guidance for the improvement fixture.`, 'utf8');
+  writeFileSync(join(projectDir, 'CLAUDE.md'), `Project guidance for the improvement fixture.\n\n${duplicate}`, 'utf8');
+  const oldConfig = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = configHome;
+  const oldUserData = process.env.ELECTRON_USER_DATA_DIR;
+  process.env.ELECTRON_USER_DATA_DIR = join(root, 'userdata');
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  try {
+    await waitFor(win, 'tab-improve');
+    const reloaded = new Promise<void>((resolve) => win.webContents.once('did-finish-load', () => resolve()));
+    await win.webContents.executeJavaScript(`localStorage.setItem('harness-manager.projects.windows-native', ${JSON.stringify(JSON.stringify([projectDir]))}); location.reload()`);
+    await reloaded;
+    await waitFor(win, 'tab-improve');
+    await click(win, 'tab-improve');
+    await click(win, 'btn-improvement-analyze');
+    await waitFor(win, 'improvement-card', 30000);
+    const cards = await win.webContents.executeJavaScript(`[...document.querySelectorAll('[data-testid="improvement-card"]')].map(x=>x.innerText)`);
+    if (!cards.some((line: string) => line.includes('중복 통합'))) throw new Error('Improvement did not derive a merge proposal from the synthetic duplicate');
+    if (!cards.some((line: string) => line.includes('근거'))) throw new Error('Improvement cards do not show evidence');
+    step('improvement-derived', true, 'synthetic duplicate produced a merge proposal; detail gated on user open');
+    const toggleId = await win.webContents.executeJavaScript(`document.documentElement.outerHTML.split('improvement-toggle-')[1].split('"')[0]`);
+    if (!toggleId) throw new Error('no improvement toggle found');
+    const applyId = `improvement-apply-${toggleId}`;
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="improvement-toggle-${toggleId}"]').click()`);
+    await waitFor(win, applyId, 15000);
+    const applyDisabledBefore = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="${applyId}"]').disabled`);
+    if (applyDisabledBefore !== true) throw new Error('Apply must stay disabled before approval');
+    const afterId = `improvement-after-${toggleId}`;
+    const afterText = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="${afterId}"]').value`);
+    if (afterText.includes('Always preserve the existing user configuration') || afterText.trim().length === 0) throw new Error('Generated merge draft does not remove only the duplicate paragraph');
+    const approveId = `improvement-approve-${toggleId}`;
+    await click(win, approveId);
+    const applyBtnId = `improvement-apply-${toggleId}`;
+    await click(win, applyBtnId);
+    await waitFor(win, 'improvement-status', 20000);
+    const statusText = await text(win, 'improvement-status');
+    if (!statusText.includes('적용했습니다')) throw new Error(`Apply did not succeed: ${statusText.slice(0, 160)}`);
+    const projectText = readFileSync(join(projectDir, 'CLAUDE.md'), 'utf8');
+    const userText = readFileSync(join(configHome, 'CLAUDE.md'), 'utf8');
+    const projectHasDup = projectText.includes(duplicate);
+    const userHasDup = userText.includes(duplicate);
+    if (projectHasDup === userHasDup) throw new Error('Merge must remove the duplicate from exactly one file');
+    if (projectHasDup && !projectText.includes('Project guidance')) throw new Error('Untargeted file content lost during merge apply');
+    if (userHasDup && !userText.includes('User global guidance')) throw new Error('Untargeted file content lost during merge apply');
+    step('improvement-apply-restore', true, 'approved merge applied with backup; one copy kept');
+    const restoreId = `improvement-restore-${toggleId}`;
+    await click(win, restoreId);
+    await new Promise((r) => setTimeout(r, 1500));
+    const restoredProject = readFileSync(join(projectDir, 'CLAUDE.md'), 'utf8');
+    const restoredUser = readFileSync(join(configHome, 'CLAUDE.md'), 'utf8');
+    if (!restoredProject.includes(duplicate) || !restoredUser.includes(duplicate)) throw new Error('Restore did not bring back the original content');
+    step('improvement-restore', true, 'backup restore returned the original content');
+    await shot(win, outDir, 'v070-improvement-flow');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'v070-improvement-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    if (oldConfig === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = oldConfig;
+    if (oldUserData === undefined) delete process.env.ELECTRON_USER_DATA_DIR; else process.env.ELECTRON_USER_DATA_DIR = oldUserData;
+    rmSync(root, { recursive: true, force: true });
+  }
+  return { uitest: 'harness-improvement', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }

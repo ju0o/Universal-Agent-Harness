@@ -8,11 +8,12 @@ import {
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
   buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport,
+  buildImprovementProposals, type ImprovementProposal, type ImprovementStatus,
 } from './api.js';
 
 type Screen =
   | { name: 'select' }
-  | { name: 'claude'; tab: 'home' | 'projects' | 'roles' | 'diag' | 'advisor' }
+  | { name: 'claude'; tab: 'home' | 'projects' | 'roles' | 'diag' | 'advisor' | 'improve' }
   | { name: 'funcs'; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'funclist'; func: FuncId; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'detail'; file: ScannedFile; back: Screen }
@@ -626,7 +627,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태'], ['advisor', 'Advisor']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -706,6 +707,7 @@ export default function App() {
         </div>
       )}
       {scan && tab === 'advisor' && <AdvisorPanel scan={scan} provider={provider} targetId={targetId} codexHome={codexHome} targetKind={currentTarget?.kind ?? 'windows'} />}
+      {scan && tab === 'improve' && <ImprovementPanel scan={scan} provider={provider} targetId={targetId} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} />}
     </div>
   );
 }
@@ -980,13 +982,214 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind }: { sca
     </>}
     {status && <div className="note" role="status" data-testid="advisor-status">{status}</div>}
     {report && <article className="advisor-report" data-testid="advisor-report">
-      <div className="row"><strong>점검 보고서</strong><span>{report.mode === 'direct' ? '직접 CLI' : '수동 가져오기'}{report.usage?.actual ? ` · 실제 사용 ${report.usage.inputTokens ?? '?'} in / ${report.usage.outputTokens ?? '?'} out` : ''}</span></div>
+      <div className="row"><strong>점검 보고서</strong><span>{report.mode === 'direct' ? '직접 CLI' : '수동 가져오기'}{report.usage?.actual ? ` · 실제 사용 ${report.usage.inputTokens ?? '?'} in / ${report.usage.outputTokens ?? '?'} out` : ''}{(report.usage?.cacheCreationInputTokens !== undefined || report.usage?.cacheReadInputTokens !== undefined) ? ` · 캐시 생성 ${report.usage?.cacheCreationInputTokens ?? 0} · 캐시 읽기 ${report.usage?.cacheReadInputTokens ?? 0} (응답 토큰과 별도)` : ''}</span></div>
       <p>{report.summary || '요약 없음'}</p>
       {!report.findings.length && <div className="note">근거가 확인된 문제가 보고되지 않았습니다.</div>}
       {report.findings.map((finding) => <div className="card" key={finding.id}><strong>{finding.title}</strong><p>{finding.problem}</p><div className="sub">영향: {finding.impact} · 확신도: {finding.confidence} · 기존 설정 유지: {finding.preserveExisting ? '가능' : '추가 검토 필요'}</div><ul>{finding.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>{finding.recommendations.map((suggestion, i) => <div className="note" key={i}>제안: {suggestion}</div>)}</div>)}
       {report.questions.length > 0 && <div className="note">추가 확인: {report.questions.join(' · ')}</div>}
     </article>}
     <details className="advisor-history"><summary>이전 점검 기록 ({history.length})</summary>{history.length === 0 && <div className="sub">저장된 점검 기록이 없습니다.</div>}{history.map((item) => <button className="row advisor-history-row" key={item.id} onClick={() => setReport(item)}><span>{item.provider} · {ADVISOR_CHECKS.find(([id]) => id === item.check)?.[1] ?? item.check}</span><span>{new Date(item.createdAt).toLocaleString()} · {item.findings.length}개</span></button>)}</details>
+  </section>;
+}
+
+const IMPROVEMENT_KIND_LABEL: Record<string, string> = {
+  'merge-duplicate': '중복 통합', 'fix-reference': '참조 수정', 'new-draft': '새 초안',
+  'keep-and-verify': '유지 확인', 'review-only': '직접 검토',
+};
+const IMPROVEMENT_STATUS_LABEL: Record<ImprovementStatus, string> = {
+  draft: '초안', approved: '승인됨', applied: '적용됨', held: '보류', rejected: '반려',
+};
+
+type RuntimeProposal = ImprovementProposal & { draftText?: string; newPath?: string; loadedHash?: string; approvedAfter?: string; lastBackup?: string; appliedAt?: string; updatedAt?: string };
+
+function ImprovementPanel({ scan, provider, targetId, codexHome, remote }: { scan: ClaudeScan; provider: AdvisorProvider; targetId: string; codexHome: string; remote: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [proposals, setProposals] = useState<RuntimeProposal[]>([]);
+  const [history, setHistory] = useState<RuntimeProposal[]>([]);
+  const [openId, setOpenId] = useState('');
+  const [analyzed, setAnalyzed] = useState(false);
+
+  useEffect(() => { window.manager?.improvementHistory().then((rows) => setHistory(rows as RuntimeProposal[])).catch(() => setHistory([])); }, []);
+  useEffect(() => { setProposals([]); setAnalyzed(false); setStatus(''); setError(''); }, [scan, provider, targetId, codexHome]);
+
+  const save = async (proposal: RuntimeProposal) => {
+    if (!window.manager) return;
+    const updated = { ...proposal, updatedAt: new Date().toISOString() };
+    const rows = await window.manager.improvementSave(updated);
+    setHistory(rows as RuntimeProposal[]);
+    setProposals((prev) => prev.map((p) => p.id === proposal.id ? updated : p));
+  };
+
+  const analyze = async () => {
+    if (!window.manager) { setError('Manager 연결을 사용할 수 없습니다.'); return; }
+    setBusy(true); setError(''); setStatus('발견 항목을 정적으로 분석하고 개선안을 만듭니다. 파일은 바꾸지 않습니다.'); setProposals([]);
+    try {
+      const discoveredAll = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
+      const discovered = discoveredAll.slice(0, 160);
+      let totalBytes = 0;
+      const files: InspectorFile[] = [];
+      for (let i = 0; i < discovered.length; i += 6) {
+        const batch = await Promise.all(discovered.slice(i, i + 6).map(async (item) => {
+          const kind = INSPECTOR_KIND[item.kind];
+          if (!kind) return null;
+          const scope = item.scope === 'project' ? 'project' : item.scope === 'install' ? 'install' : scan.provider === 'codex' && item.scope === 'user' ? 'account' : item.scope === 'user' ? 'user' : 'unknown';
+          const row: InspectorFile = {
+            id: `${scope}:${item.path}`, provider: scan.provider, scope,
+            ...(scope === 'project' ? { projectId: scan.projects.find((project) => project.files.some((candidate) => candidate.path === item.path))?.input } : {}),
+            ...(scan.provider === 'codex' ? { accountId: codexHome || scan.configHome } : {}),
+            path: item.path, kind, exists: item.status.exists, readable: item.status.exists && item.status.readable !== false,
+            ...(item.references ? { references: item.references.map((reference) => ({ targetPath: reference.targetPath, source: reference.source, optional: reference.optional, external: reference.external, targetExists: reference.targetExists })) } : {}),
+            ...(item.status.modifiedAt ? { modifiedAt: item.status.modifiedAt } : {}),
+            application: 'unknown',
+          };
+          return { row, item };
+        }));
+        for (const entry of batch) {
+          if (!entry) continue;
+          const { row, item } = entry;
+          const isInstruction = ['context', 'rules', 'skills', 'roles'].includes(row.kind);
+          const size = item.status.size ?? 0;
+          if (isInstruction && row.readable && size <= 256 * 1024 && totalBytes + size <= 2 * 1024 * 1024) {
+            totalBytes += size;
+            try {
+              const result = await window.manager!.read(item.path);
+              if (result.size <= 256 * 1024 && totalBytes + Math.max(0, result.size - size) <= 2 * 1024 * 1024) { row.content = result.text; totalBytes += Math.max(0, result.size - size); }
+              else totalBytes -= size;
+            } catch { totalBytes -= size; row.readable = false; }
+          }
+          files.push(row);
+        }
+      }
+      const precedence: InspectorPrecedenceRule[] = scan.provider === 'opencode' ? [
+        { provider: 'opencode', higherScope: 'managed', lowerScope: 'install', source: 'https://opencode.ai/docs/config/SPEC', appliesTo: ['settings'] },
+        { provider: 'opencode', higherScope: 'install', lowerScope: 'project', source: 'https://opencode.ai/docs/config/SPEC', appliesTo: ['settings'] },
+        { provider: 'opencode', higherScope: 'project', lowerScope: 'user', source: 'https://opencode.ai/docs/config/SPEC', appliesTo: ['settings'] },
+      ] : scan.provider === 'codex' ? [
+        { provider: 'codex', higherScope: 'project', lowerScope: 'account', source: 'https://developers.openai.com/plugins/build/plugins', appliesTo: ['settings'] },
+      ] : [
+        { provider: 'claude', higherScope: 'managed', lowerScope: 'user', source: 'https://code.claude.com/docs/en/settings', appliesTo: ['settings'] },
+        { provider: 'claude', higherScope: 'project', lowerScope: 'user', source: 'https://code.claude.com/docs/en/settings', appliesTo: ['settings'] },
+      ];
+      const report = inspectHarness({ provider: scan.provider, files, precedence, plugins: scan.plugins.map((plugin) => ({ name: plugin.name, source: plugin.source, scope: plugin.scope === 'project' ? 'project' as const : plugin.scope === 'managed' ? 'managed' as const : plugin.scope === 'install' ? 'install' as const : scan.provider === 'codex' ? 'account' as const : 'user' as const, enabled: /disabled/i.test(plugin.source) ? 'disabled' as const : /enabled/i.test(plugin.source) ? 'enabled' as const : 'unknown' as const, application: 'unknown' as const })) });
+      const built = buildImprovementProposals({ provider: scan.provider, findings: report.findings, files });
+      setProposals(built.map((p) => ({ ...p, draftText: p.afterText ?? '' })));
+      setAnalyzed(true);
+      setStatus(built.length ? `${built.length}개 개선안을 만들었습니다. 각 안을 확인하고 승인한 것만 적용됩니다.` : '개선으로 연결할 정적 발견이 없습니다. 전체 환경이 문제없다고 확정한 결과는 아닙니다.');
+    } catch (e) { setError(`분석 실패: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const setDecision = async (proposal: RuntimeProposal, statusNext: ImprovementStatus) => {
+    if (!window.manager) return;
+    if (proposal.status === 'applied' && (statusNext === 'approved' || statusNext === 'draft')) {
+      setStatus('이미 적용된 안입니다. 되돌리려면 복구를 사용하세요.');
+      return;
+    }
+    await save({ ...proposal, status: statusNext });
+    setStatus(statusNext === 'approved' ? '승인했습니다. 적용은 이 화면의 적용 버튼으로만 이뤄집니다.' : statusNext === 'held' ? '보류했습니다.' : '반려했습니다. 파일은 바뀌지 않았습니다.');
+  };
+
+  const apply = async (proposal: RuntimeProposal) => {
+    if (!window.manager || proposal.status !== 'approved') return;
+    if (!proposal.targetPaths.length) { setStatus('파일 변경이 없는 안입니다. 유지·보류·반려로 기록하세요.'); return; }
+    const target = proposal.targetPaths[0];
+    const wanted = (proposal.draftText ?? '').trimEnd() + '\n';
+    setBusy(true); setStatus('최신 내용을 다시 읽어 승인 내용과 비교합니다.');
+    try {
+      const fresh = await window.manager.read(target);
+      const base = (proposal.beforeText ?? '').trimEnd() + '\n';
+      if (fresh.text.trimEnd() + '\n' !== base && fresh.hash !== proposal.loadedHash) {
+        setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, beforeText: fresh.text, status: 'approved' as ImprovementStatus } : p));
+        setStatus('승인 이후 대상 파일이 바뀌었습니다. 최신 내용과 다시 비교한 뒤 승인 내용을 고쳐 주세요. 덮어쓰지 않았습니다.');
+        return;
+      }
+      if ((proposal.draftText ?? '') === (proposal.beforeText ?? '') && proposal.kind !== 'keep-and-verify') {
+        setStatus('바뀐 내용이 없습니다. 수정하거나 보류·반려로 기록하세요.');
+        return;
+      }
+      const result = await window.manager.write(target, wanted, fresh.hash);
+      const done: RuntimeProposal = { ...proposal, status: 'applied', beforeText: fresh.text, draftText: wanted, approvedAfter: wanted, lastBackup: result.backup, appliedAt: new Date().toISOString() };
+      await save(done);
+      setStatus(`적용했습니다. 백업: ${result.backup}`);
+    } catch (e) { setStatus(`적용하지 않았습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const createDraft = async (proposal: RuntimeProposal) => {
+    if (!window.manager || !proposal.newPath?.trim()) { setStatus('새 파일 경로를 입력하세요.'); return; }
+    setBusy(true);
+    try {
+      await window.manager.create(proposal.newPath.trim(), proposal.draftText ?? '');
+      const done: RuntimeProposal = { ...proposal, status: 'applied', targetPaths: [proposal.newPath.trim()], appliedAt: new Date().toISOString() };
+      await save(done);
+      setStatus(`초안을 만들었습니다: ${proposal.newPath.trim()}`);
+    } catch (e) { setStatus(`만들지 않았습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const restoreBackup = async (proposal: RuntimeProposal) => {
+    if (!window.manager || !proposal.lastBackup || !proposal.targetPaths.length) return;
+    setBusy(true);
+    try {
+      const list = await window.manager.backups(proposal.targetPaths[0]);
+      if (!list.includes(proposal.lastBackup)) { setStatus('해당 백업이 없습니다. 백업 목록을 확인하세요.'); return; }
+      await window.manager.restore(proposal.targetPaths[0], proposal.lastBackup);
+      await save({ ...proposal, status: 'held' });
+      setStatus('복구했습니다. 이 안은 보류로 기록했습니다.');
+    } catch (e) { setStatus(`복구하지 않았습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  return <section className="improvement-pane" data-testid="improvement-pane">
+    <div className="row"><strong>Harness Improvement</strong><span>{provider === 'codex' && codexHome ? '선택한 Codex 계정' : provider === 'claude' ? 'Claude Code' : 'OpenCode'}</span></div>
+    <div className="sub">Inspector 발견을 개선안으로 연결합니다. AI가 무조건 바꾸거나 새로 만들지 않으며, 유지가 적절하면 유지 의견을 제시합니다. 승인한 변경만 실제 파일에 적용됩니다.</div>
+    {remote ? <div className="note">SSH 환경의 개선 적용은 아직 지원하지 않습니다.</div> : <button className="btn" data-testid="btn-improvement-analyze" disabled={busy} onClick={analyze}>{busy ? '분석 중…' : '발견 항목 분석 + 개선안 생성'}</button>}
+    {error && <div className="note" role="status">{error}</div>}
+    {status && <div className="note" role="status" data-testid="improvement-status">{status}</div>}
+    {analyzed && proposals.length === 0 && <div className="note">개선으로 연결할 정적 발견이 없습니다.</div>}
+    {proposals.map((proposal) => <article className="card" key={proposal.id} data-testid="improvement-card">
+      <div className="row"><strong>{proposal.title}</strong><span>{IMPROVEMENT_KIND_LABEL[proposal.kind]} · {IMPROVEMENT_STATUS_LABEL[proposal.status]}</span></div>
+      <div className="sub">{proposal.problem}</div>
+      <div className="sub">공급자: {proposal.provider}{proposal.accountId ? ` · 계정: ${proposal.accountId}` : ''} · 범위: {INSPECTOR_SCOPE_LABEL[proposal.scope] ?? proposal.scope}</div>
+      {proposal.targetPaths.map((path) => <div className="path" key={path} title={path}>{path}</div>)}
+      <div className="sub">근거</div>
+      {proposal.evidence.map((line) => <div className="path" key={line} title={line}>{line}</div>)}
+      <div className="sub">추천 이유: {proposal.reason}</div>
+      <div className="sub">예상 효과: {proposal.expectedEffect}</div>
+      <div className="sub">추가 확인: {proposal.needsCheck.join(' · ')}</div>
+      <button className="back" data-testid={`improvement-toggle-${proposal.id}`} onClick={() => setOpenId(openId === proposal.id ? '' : proposal.id)}>{openId === proposal.id ? '상세 닫기' : '상세 보기'}</button>
+      {openId === proposal.id && <>
+        {proposal.editable && proposal.beforeText !== undefined && <>
+          <label className="field-label">변경 전 (현재 내용)</label>
+          <pre className="advisor-data-preview-text" data-testid={`improvement-before-${proposal.id}`}>{proposal.beforeText}</pre>
+          <label className="field-label" htmlFor={`improvement-after-${proposal.id}`}>변경 후 (수정 가능)</label>
+          <textarea id={`improvement-after-${proposal.id}`} className="input advisor-result-input" data-testid={`improvement-after-${proposal.id}`} value={proposal.draftText ?? ''} onChange={(event) => setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, draftText: event.target.value } : p))} />
+        </>}
+        {proposal.kind === 'new-draft' && <>
+          <label className="field-label" htmlFor={`improvement-path-${proposal.id}`}>새 파일 경로 (공식 파일 이름 규칙을 따르세요)</label>
+          <input id={`improvement-path-${proposal.id}`} className="input" data-testid={`improvement-path-${proposal.id}`} value={proposal.newPath ?? ''} onChange={(event) => setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, newPath: event.target.value } : p))} placeholder="예: C:\...\skills\new-skill\SKILL.md" />
+          <label className="field-label" htmlFor={`improvement-draft-${proposal.id}`}>초안 내용 (직접 작성)</label>
+          <textarea id={`improvement-draft-${proposal.id}`} className="input advisor-result-input" data-testid={`improvement-draft-${proposal.id}`} value={proposal.draftText ?? ''} onChange={(event) => setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, draftText: event.target.value } : p))} />
+          <div className="row"><button className="btn primary" data-testid={`improvement-create-${proposal.id}`} disabled={busy || proposal.status === 'applied'} onClick={() => createDraft(proposal)}>승인 없이 만들지 않음 — 경로 확인 후 초안 만들기</button></div>
+        </>}
+        {proposal.kind !== 'new-draft' && <div className="row">
+          <button className="btn" data-testid={`improvement-approve-${proposal.id}`} disabled={busy || proposal.status === 'applied'} onClick={() => setDecision(proposal, 'approved')}>승인</button>
+          <button className="back" data-testid={`improvement-hold-${proposal.id}`} disabled={busy} onClick={() => setDecision(proposal, 'held')}>보류</button>
+          <button className="back" data-testid={`improvement-reject-${proposal.id}`} disabled={busy} onClick={() => setDecision(proposal, 'rejected')}>반려</button>
+          {proposal.targetPaths.length > 0 && proposal.editable && <button className="btn primary" data-testid={`improvement-apply-${proposal.id}`} disabled={busy || proposal.status !== 'approved'} onClick={() => apply(proposal)}>승인된 내용 적용</button>}
+          {proposal.lastBackup && <button className="back" data-testid={`improvement-restore-${proposal.id}`} disabled={busy} onClick={() => restoreBackup(proposal)}>백업으로 복구</button>}
+        </div>}
+        {proposal.kind === 'new-draft' && <div className="row">
+          <button className="btn" data-testid={`improvement-approve-${proposal.id}`} disabled={busy || proposal.status === 'applied'} onClick={() => setDecision(proposal, 'approved')}>승인</button>
+          <button className="back" data-testid={`improvement-hold-${proposal.id}`} disabled={busy} onClick={() => setDecision(proposal, 'held')}>보류</button>
+          <button className="back" data-testid={`improvement-reject-${proposal.id}`} disabled={busy} onClick={() => setDecision(proposal, 'rejected')}>반려</button>
+        </div>}
+        {proposal.status === 'applied' && proposal.appliedAt && <div className="sub">적용: {new Date(proposal.appliedAt).toLocaleString()}{proposal.lastBackup ? ` · 백업 있음` : ''}</div>}
+      </>}
+    </article>)}
+    <details className="improvement-history"><summary>이전 개선안 기록 ({history.length})</summary>{history.length === 0 && <div className="sub">저장된 개선안이 없습니다.</div>}{history.map((item) => <button className="row" key={item.id} onClick={() => { setProposals((prev) => prev.some((p) => p.id === item.id) ? prev : [...prev, item as RuntimeProposal]); setOpenId(item.id); }}><span>{item.title}</span><span>{IMPROVEMENT_STATUS_LABEL[item.status] ?? item.status}</span></button>)}</details>
   </section>;
 }
 

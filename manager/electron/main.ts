@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, uiTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -21,6 +21,7 @@ import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from '.
 import { parseAdvisorReport, type AdvisorCheck, type AdvisorProvider, type AdvisorReport } from './advisor.js';
 import { buildAdvisorPayload, type AdvisorSource } from './advisor-shared.js';
 import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
+import type { ImprovementProposal } from './improvement.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -307,6 +308,38 @@ function safeImportSourceIds(value: Record<string, unknown>) {
   return [...new Set(value.sourceIds as string[])];
 }
 ipcMain.handle('manager:advisor-history', () => advisorHistory());
+const improvementKinds = new Set(['merge-duplicate', 'fix-reference', 'new-draft', 'keep-and-verify', 'review-only']);
+const improvementStatuses = new Set(['draft', 'approved', 'applied', 'held', 'rejected']);
+function improvementHistoryPath() { return join(app.getPath('userData'), 'improvement-history.json'); }
+function improvementHistory(): ImprovementProposal[] {
+  try {
+    const value = JSON.parse(readFileSync(improvementHistoryPath(), 'utf8'));
+    return Array.isArray(value) ? value.slice(0, 100) as ImprovementProposal[] : [];
+  } catch { return []; }
+}
+function safeImprovementProposal(input: unknown): ImprovementProposal {
+  if (!input || typeof input !== 'object') throw new Error('improvement-invalid');
+  const row = input as Record<string, unknown>;
+  if (typeof row.id !== 'string' || row.id.length > 120 || !improvementKinds.has(row.kind as string) || !improvementStatuses.has(row.status as string)) throw new Error('improvement-invalid');
+  if (typeof row.title !== 'string' || typeof row.problem !== 'string' || typeof row.reason !== 'string' || typeof row.expectedEffect !== 'string') throw new Error('improvement-invalid');
+  if (!Array.isArray(row.evidence) || !Array.isArray(row.targetPaths) || !Array.isArray(row.needsCheck)) throw new Error('improvement-invalid');
+  for (const list of [row.evidence, row.targetPaths, row.needsCheck]) {
+    if ((list as unknown[]).length > 30 || (list as unknown[]).some((item) => typeof item !== 'string' || item.length > 1200)) throw new Error('improvement-invalid');
+  }
+  for (const text of [row.beforeText, row.afterText]) {
+    if (text !== undefined && (typeof text !== 'string' || text.length > 256_000)) throw new Error('improvement-too-large');
+  }
+  if (typeof row.provider !== 'string' || typeof row.scope !== 'string' || typeof row.findingCode !== 'string' || typeof row.findingId !== 'string') throw new Error('improvement-invalid');
+  if (typeof row.editable !== 'boolean' || typeof row.preserveExisting !== 'boolean') throw new Error('improvement-invalid');
+  return input as ImprovementProposal;
+}
+ipcMain.handle('manager:improvement-history', () => improvementHistory());
+ipcMain.handle('manager:improvement-save', (_e, input: unknown) => {
+  const proposal = safeImprovementProposal(input);
+  const rows = [proposal, ...improvementHistory().filter((existing) => existing.id !== proposal.id)].slice(0, 100);
+  writeFileSync(improvementHistoryPath(), JSON.stringify(rows, null, 2), 'utf8');
+  return rows;
+});
 ipcMain.handle('manager:advisor-cancel', (_e, runId: string) => cancelAdvisorRun(String(runId).slice(0, 100)));
 ipcMain.handle('manager:advisor-import', (_e, input: unknown) => {
   const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
@@ -466,6 +499,12 @@ if (process.argv.includes('--scan-test')) {
   inspectorTest(process.argv[i + 1] ?? join(here, '..', 'inspector-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ inspectorTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--improvement-test')) {
+  const i = process.argv.indexOf('--improvement-test');
+  improvementTest(process.argv[i + 1] ?? join(here, '..', 'improvement-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ improvementTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--idle-hold')) {
   // Hidden window that stays alive for resource measurement (no foreground steal).

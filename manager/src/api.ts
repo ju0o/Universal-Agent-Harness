@@ -18,6 +18,7 @@ export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCode
 export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
 export { buildAdvisorPayload, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload } from '../electron/advisor-shared.js';
 export type { AdvisorFinding, AdvisorReport } from '../electron/advisor.js';
+export { buildImprovementProposals, commonParagraph, type ImprovementKind, type ImprovementProposal, type ImprovementStatus } from '../electron/improvement.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
 export interface ScannedFile {
   key: string;
@@ -143,6 +144,8 @@ declare global {
     advisorImport: (input: { raw: string; provider: import('../electron/advisor.js').AdvisorProvider; check: import('../electron/advisor.js').AdvisorCheck; sourceIds: string[] }) => Promise<import('../electron/advisor.js').AdvisorReport>;
     advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;
     advisorCopy: (text: string) => Promise<void>;
+    improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
+    improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     };
   }
 }

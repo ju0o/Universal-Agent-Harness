@@ -68,6 +68,10 @@ describe('Claude Advisor restricted command plan', () => {
     assert.equal(claudeDoctorRemotePolicyClear('Managed settings (remote): not fetched — requires an Enterprise or Team subscription'), true);
     assert.equal(claudeDoctorRemotePolicyClear('Managed settings (remote): loaded'), false);
   });
+  it('keeps cache accounting apart from response tokens', () => {
+    const direct = parseAdvisorReport(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify(result()), usage: { input_tokens: 12, output_tokens: 4, cache_creation_input_tokens: 100, cache_read_input_tokens: 200 } }), { provider: 'claude', check: 'context', sourceIds: ['src-1'], mode: 'direct' });
+    assert.deepEqual(direct.usage, { inputTokens: 12, outputTokens: 4, cacheCreationInputTokens: 100, cacheReadInputTokens: 200, actual: true });
+  });
   it('refuses to start any CLI once the run was cancelled in preflight', async () => {
     const runId = `testcancel${Date.now().toString(36)}`;
     cancelAdvisorRun(runId);
