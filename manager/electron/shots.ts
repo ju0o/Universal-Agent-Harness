@@ -1043,6 +1043,8 @@ export async function improvementTest(outDir: string): Promise<UiTestReport> {
     if (afterText.includes('Always preserve the existing user configuration') || !afterText.includes('Fixture notes') || afterText.trim().length === 0) throw new Error('Generated merge draft does not remove only the duplicate paragraph');
     const promptPreview = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="improvement-draft-prompt-${toggleId}"]').textContent`);
     if (!promptPreview.includes('Return ONLY the complete revised file') || !promptPreview.includes('inert')) throw new Error('Draft prompt preview missing safety framing');
+    const copyPresent = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="improvement-draft-copy-${toggleId}"]')`);
+    if (!copyPresent) throw new Error('Manual draft-copy path missing for non-direct providers');
     step('improvement-draft-preview', true, 'AI draft prompt preview shown before any model call');
     const approveId = `improvement-approve-${toggleId}`;
     await click(win, approveId);

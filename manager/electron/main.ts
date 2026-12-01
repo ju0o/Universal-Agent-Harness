@@ -373,6 +373,7 @@ ipcMain.handle('manager:advisor-draft', async (_e, input: unknown) => {
   if (typeof value.runId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value.runId)) throw new Error('advisor-run-id-invalid');
   if (safe.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
   if (typeof value.path !== 'string' || value.path.length > 1024) throw new Error('advisor-draft-path-invalid');
+  gateEdit(String(value.path));
   const read = readManaged(String(value.path));
   if (read.size > 65536) throw new Error('advisor-draft-too-large');
   const recommendations = Array.isArray(value.recommendations) ? value.recommendations.filter((r): r is string => typeof r === 'string').slice(0, 5) : [];

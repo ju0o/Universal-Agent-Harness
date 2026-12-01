@@ -56,7 +56,7 @@ Advisor finding을 편집 가능한 초안으로만 연결하던 수준에서, �
 
 ## 8. 결과물
 
-- V0.9.0 Portable: `manager/release/Harness-Manager-0.9.0-portable.exe`, Windows x64, 94,400,263 bytes, SHA-256 `192D75437C5D354BC806D161818F0036A5AD8BD4E8660DEC74AFD62D0678FEF4`, 패키지 `--smoke-gui` 종료 코드 0.
+- V0.9.0 Portable: `manager/release/Harness-Manager-0.9.0-portable.exe`, Windows x64, 94,400,975 bytes, SHA-256 `11442962910877059846760477E42D617BB08D01E47FBD0E1DACE9CE7076EDE5`, 패키지 `--smoke-gui` 종료 코드 0. 리뷰 지적(draft 읽기 범위 검사) 반영 후 최종 코드로 재빌드했다.
 - 사용 방법 문서: `docs/USER_GUIDE.md`.
 - 실제 화면 캡처: `manager/artifacts/v0.9.0/v090-improvement-flow.png`(격리 fixture, hidden renderer 캡처이며 실제 데스크톱 입력은 아님).
 - 기존 0.8.0 Portable과 `release/backup/` 사본은 보존한다.
