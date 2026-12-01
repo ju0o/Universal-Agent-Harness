@@ -16,6 +16,8 @@ export {
 } from './ui-utils.js';
 export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting } from '../electron/codex-management.js';
 export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
+export { buildAdvisorPayload, scrubAdvisorText, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload } from '../electron/advisor-shared.js';
+export type { AdvisorFinding, AdvisorReport } from '../electron/advisor.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
 export interface ScannedFile {
   key: string;
@@ -136,6 +138,11 @@ declare global {
       delete: (path: string, expectedHash: string) => Promise<{ backup: string }>;
       backups: (path: string) => Promise<string[]>;
       restore: (path: string, backup: string, expectedHash?: string) => Promise<{ hash: string }>;
+    advisorRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; sources: import('../electron/advisor-shared.js').AdvisorSource[]; includeMemory?: boolean }) => Promise<import('../electron/advisor.js').AdvisorReport>;
+    advisorCancel: (runId: string) => Promise<boolean>;
+    advisorImport: (input: { raw: string; provider: import('../electron/advisor.js').AdvisorProvider; check: import('../electron/advisor.js').AdvisorCheck; sourceIds: string[] }) => Promise<import('../electron/advisor.js').AdvisorReport>;
+    advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;
+    advisorCopy: (text: string) => Promise<void>;
     };
   }
 }

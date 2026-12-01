@@ -1,0 +1,76 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildAdvisorPayload, scrubAdvisorText } from './advisor-shared.js';
+import { parseAdvisorReport } from './advisor.js';
+import { claudeAdvisorArgs, claudeDoctorRemotePolicyClear, cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
+
+const result = (overrides: Record<string, unknown> = {}) => ({
+  schemaVersion: 1,
+  provider: 'claude',
+  check: 'context',
+  summary: '검토 완료',
+  findings: [],
+  questions: [],
+  ...overrides,
+});
+
+describe('Harness Advisor material and result validation', () => {
+  it('redacts private keys, Basic/Bearer tokens, secret URLs, and API values before building preview data', () => {
+    const scrubbed = scrubAdvisorText([
+      '-----BEGIN PRIVATE KEY-----\nPRIVATE-MARKER-12\n-----END PRIVATE KEY-----',
+      'Authorization: Basic QmFzaWNNYXJrZXI=',
+      'Bearer BearerMarker-1234567890',
+      'https://user:UrlMarker@example.test/path/PathMarker?token=QueryMarker',
+      'api_key=ApiMarker-1234567890',
+    ].join('\n'));
+    for (const marker of ['PRIVATE-MARKER-12', 'QmFzaWNNYXJrZXI=', 'BearerMarker-1234567890', 'UrlMarker', 'PathMarker', 'QueryMarker', 'ApiMarker-1234567890']) assert.equal(scrubbed.includes(marker), false, marker);
+  });
+
+  it('deduplicates identical content and estimates only the selected, redacted payload', () => {
+    const payload = buildAdvisorPayload({ provider: 'codex', check: 'context', sources: [
+      { id: 'src-1', title: 'Context 1', kind: 'context', scope: 'account', content: 'same content' },
+      { id: 'src-2', title: 'Context 2', kind: 'context', scope: 'project', content: 'same content' },
+      { id: 'src-3', title: 'Settings', kind: 'settings', scope: 'account', content: 'excluded' },
+    ] });
+    assert.equal(payload.sourceCount, 1);
+    assert.deepEqual(payload.sourceIds, ['src-1', 'src-2']);
+    assert.equal(payload.content.includes('excluded'), false);
+    assert.equal(payload.estimatedInputTokens, Math.ceil(payload.content.length / 4));
+  });
+
+  it('accepts a grounded common report with zero findings and ignores pasted usage claims', () => {
+    const report = parseAdvisorReport(JSON.stringify({ ...result(), usage: { input_tokens: 999, output_tokens: 2 } }), { provider: 'claude', check: 'context', sourceIds: ['src-1'], mode: 'manual-import' });
+    assert.equal(report.findings.length, 0);
+    assert.equal(report.usage, undefined);
+  });
+
+  it('rejects empty envelopes, provider errors, missing schema, and ungrounded findings', () => {
+    for (const raw of ['{}', '[]', JSON.stringify({ type: 'result', is_error: true, result: '{}' }), JSON.stringify({ findings: [], summary: '' }), JSON.stringify(result({ findings: [{ id: 'f1', title: 'x', problem: 'y', evidence: ['e'], sourceIds: ['missing'], impact: 'z', confidence: 'high', recommendations: [], preserveExisting: true }] }))]) {
+      assert.throws(() => parseAdvisorReport(raw, { provider: 'claude', check: 'context', sourceIds: ['src-1'], mode: 'manual-import' }));
+    }
+  });
+
+  it('validates the provider result envelope and preserves actual token usage only for direct CLI output', () => {
+    const direct = parseAdvisorReport(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify(result()), usage: { input_tokens: 12, output_tokens: 4 } }), { provider: 'claude', check: 'context', sourceIds: ['src-1'], mode: 'direct' });
+    assert.deepEqual(direct.usage, { inputTokens: 12, outputTokens: 4, actual: true });
+    assert.throws(() => parseAdvisorReport(JSON.stringify({ type: 'result', result: JSON.stringify(result()), usage: { input_tokens: 1 } }), { provider: 'claude', check: 'context', sourceIds: ['src-1'], mode: 'direct' }));
+  });
+});
+
+describe('Claude Advisor restricted command plan', () => {
+  it('disables ordinary customizations, MCP and every tool without persistent sessions', () => {
+    const args = claudeAdvisorArgs('full');
+    for (const value of ['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--tools', '--disallowedTools', '*', '--permission-prompts', '--no-session-persistence', '--output-format', 'json']) assert.ok(args.includes(value), value);
+    assert.ok(!args.includes('--max-turns'), 'unsupported flag must not be passed');
+    assert.ok(!args.includes('--bare'), 'bare would drop claude.ai auth');
+  });
+  it('recognizes the documented no-remote-policy doctor result', () => {
+    assert.equal(claudeDoctorRemotePolicyClear('Managed settings (remote): not fetched — requires an Enterprise or Team subscription'), true);
+    assert.equal(claudeDoctorRemotePolicyClear('Managed settings (remote): loaded'), false);
+  });
+  it('refuses to start any CLI once the run was cancelled in preflight', async () => {
+    const runId = `testcancel${Date.now().toString(36)}`;
+    cancelAdvisorRun(runId);
+    await assert.rejects(() => runClaudeAdvisor({ runId, targetId: 'windows-native', cliPath: 'C:\\fake\\claude.exe', prompt: 'probe', check: 'context' }), /advisor-run-cancelled/);
+  });
+});

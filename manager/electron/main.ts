@@ -2,7 +2,7 @@
 // No model calls or hook execution. Explicit file writes use the scan allowlist,
 // change hash, format validation, and local backup in files.ts.
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, win32, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -18,6 +18,9 @@ import { buildExecutionTargets, defaultWslHomePickerPath, discoverWslDistributio
 import type { RuntimeEnvironment } from './environment.js';
 import { addRemoteHost, discoverSshAliases, readRemoteHosts, sshConfigPath, writeRemoteHosts, remoteVirtualPath } from './remote-hosts.js';
 import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from './remote-scan.js';
+import { parseAdvisorReport, type AdvisorCheck, type AdvisorProvider, type AdvisorReport } from './advisor.js';
+import { buildAdvisorPayload, type AdvisorSource } from './advisor-shared.js';
+import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -266,6 +269,68 @@ ipcMain.handle('manager:layers', (_e, home: string | null, project: string | nul
   return scanSettingsLayers(h, project ?? undefined, configHome, managedPath);
 },
 );
+const advisorChecks = new Set<AdvisorCheck>(['full', 'conflicts', 'memory', 'optimize', 'context', 'skills', 'hooks', 'roles', 'rules', 'tools', 'settings']);
+const advisorProviders = new Set<AdvisorProvider>(['claude', 'codex', 'opencode']);
+function advisorHistoryPath() { return join(app.getPath('userData'), 'advisor-history.json'); }
+function advisorHistory(): AdvisorReport[] {
+  try {
+    const value = JSON.parse(readFileSync(advisorHistoryPath(), 'utf8'));
+    return Array.isArray(value) ? value.slice(0, 20) as AdvisorReport[] : [];
+  } catch { return []; }
+}
+function saveAdvisorReport(report: AdvisorReport) {
+  const rows = [report, ...advisorHistory().filter((existing) => existing.id !== report.id)].slice(0, 20);
+  writeFileSync(advisorHistoryPath(), JSON.stringify(rows, null, 2), 'utf8');
+  return rows;
+}
+function safeAdvisorInput(input: unknown): { provider: AdvisorProvider; check: AdvisorCheck } {
+  if (!input || typeof input !== 'object') throw new Error('advisor-input-invalid');
+  const value = input as Record<string, unknown>;
+  if (!advisorProviders.has(value.provider as AdvisorProvider) || !advisorChecks.has(value.check as AdvisorCheck)) throw new Error('advisor-input-invalid');
+  return { provider: value.provider as AdvisorProvider, check: value.check as AdvisorCheck };
+}
+function safeAdvisorSourceIds(value: Record<string, unknown>) {
+  if (!Array.isArray(value.sourceIds) || value.sourceIds.length > 120 || value.sourceIds.some((id) => typeof id !== 'string' || id.length > 80)) throw new Error('advisor-source-list-invalid');
+  return [...new Set(value.sourceIds as string[])];
+}
+function safeAdvisorSources(value: unknown): AdvisorSource[] {
+  if (!Array.isArray(value) || value.length > 120) throw new Error('advisor-source-list-invalid');
+  return value.map((item) => {
+    if (!item || typeof item !== 'object') throw new Error('advisor-source-invalid');
+    const row = item as Record<string, unknown>;
+    if (typeof row.id !== 'string' || !/^src-\d{1,3}$/.test(row.id) || typeof row.title !== 'string' || typeof row.kind !== 'string' || typeof row.scope !== 'string' || typeof row.content !== 'string' || row.content.length > 256_000) throw new Error('advisor-source-invalid');
+    return { id: row.id, title: row.title.slice(0, 120), kind: row.kind.slice(0, 40), scope: row.scope.slice(0, 60), content: row.content };
+  });
+}
+function safeImportSourceIds(value: Record<string, unknown>) {
+  if (!Array.isArray(value.sourceIds) || value.sourceIds.length > 120 || value.sourceIds.some((id) => typeof id !== 'string' || id.length > 80)) throw new Error('advisor-source-list-invalid');
+  return [...new Set(value.sourceIds as string[])];
+}
+ipcMain.handle('manager:advisor-history', () => advisorHistory());
+ipcMain.handle('manager:advisor-cancel', (_e, runId: string) => cancelAdvisorRun(String(runId).slice(0, 100)));
+ipcMain.handle('manager:advisor-import', (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const safe = safeAdvisorInput(value);
+  if (typeof value.raw !== 'string' || value.raw.length > 512_000) throw new Error('advisor-import-too-large');
+  const report = parseAdvisorReport(value.raw, { ...safe, sourceIds: safeImportSourceIds(value), mode: 'manual-import' });
+  saveAdvisorReport(report);
+  return report;
+});
+ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const safe = safeAdvisorInput(value);
+  if (value.targetId !== 'windows-native') throw new Error('advisor-manual-only-for-selected-environment');
+  if (typeof value.runId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(value.runId)) throw new Error('advisor-run-id-invalid');
+  const sources = safeAdvisorSources(value.sources);
+  const payload = buildAdvisorPayload({ provider: safe.provider, check: safe.check, sources, includeMemory: value.includeMemory === true });
+  if (payload.content.length > 64_000 || payload.sourceIds.length === 0) throw new Error('advisor-payload-empty-or-too-large');
+  if (safe.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
+  const cli = scanClaude(homedir()).cli;
+  const result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt: payload.content, check: safe.check });
+  const report = parseAdvisorReport(result.stdout, { ...safe, sourceIds: payload.sourceIds, mode: 'direct' });
+  saveAdvisorReport(report);
+  return report;
+});
 ipcMain.handle('manager:read', (_e, path: string) => { gateEdit(path); const remote = remoteRawPath(String(path)); return remote ? remoteFileOperation(remote.alias, 'read', String(path), {}, sshConfigPath()) : isWslShare(String(path)) ? runIoWorker({ operation: 'read', path: String(path) }) : readManaged(String(path)); });
 ipcMain.handle('manager:write', (_e, path: string, text: string, expectedHash: string) => {
   gateEdit(path);

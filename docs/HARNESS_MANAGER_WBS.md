@@ -15,7 +15,7 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 
-현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md). Issue #36/#37은 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md), [V0.6.0 실제 점검 기록](HARNESS_MANAGER_V0.6.0.md). Issue #36/#37은 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
 
 ### V0.5 분석 하위 작업
 

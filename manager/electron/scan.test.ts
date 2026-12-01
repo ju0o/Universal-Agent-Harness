@@ -122,10 +122,11 @@ describe('fixture: malformed and odd paths', () => {
 });
 
 describe('real environment (read-only, no writes, no model calls)', () => {
-  it('finds installed claude with version on this machine', () => {
+  it('finds the Claude executable path without launching the provider CLI', () => {
     const r = scanClaude(homedir());
     assert.equal(r.cli.found, true);
-    assert.ok(r.cli.version && r.cli.version.length > 0, 'version expected');
+    assert.ok(r.cli.path && r.cli.path.length > 0, 'executable path expected');
+    assert.equal(r.cli.version, null, 'passive discovery must not invoke --version');
   });
   it('nonexistent home reports all missing without throwing', () => {
     const r = scanClaude(join(tmpdir(), 'hm-nope-xyz-123'));

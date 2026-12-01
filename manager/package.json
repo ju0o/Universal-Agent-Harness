@@ -1,6 +1,6 @@
 {
   "name": "harness-manager",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Native-first local desktop app to explore and manage official Claude Code, Codex, and OpenCode environments.",
   "type": "module",
@@ -13,7 +13,7 @@
     "build": "npm run build-core && npm run build-ui",
     "smoke": "npm run build-core && electron . --scan-test",
     "start": "electron .",
-    "dist:win:portable": "npm run build && electron-builder --win portable --x64"
+    "dist:win:portable": "node scripts/guard-release.mjs && npm run build && electron-builder --win portable --x64"
   },
   "dependencies": {
     "react": "^19.1.0",

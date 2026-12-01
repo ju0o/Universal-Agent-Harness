@@ -36,6 +36,8 @@ export interface ScannedFile {
   agent?: { name?: string; description?: string; tools?: string; model?: string };
   /** Parsed skill frontmatter extras. */
   skill?: { name?: string; description?: string; method?: string; model?: string; tools?: string };
+  /** Static provider-documented references; remote targets are never fetched. */
+  references?: Array<{ targetPath: string; source: string; optional?: boolean; external?: boolean; targetExists?: boolean }>;
 }
 
 export interface ProjectScan {
@@ -76,6 +78,7 @@ export interface McpServer {
 export interface PluginInfo {
   name: string;
   source: string;
+  scope?: 'managed' | 'install' | 'user' | 'account' | 'project' | 'unknown';
 }
 
 export interface ClaudeScan {
@@ -106,7 +109,7 @@ export interface ScanOptions {
   queryMcp?: boolean;
 }
 
-function probeCli(): ClaudeScan['cli'] {
+function probeCli(includeVersion = false): ClaudeScan['cli'] {
   try {
     const cmd = process.platform === 'win32' ? 'where.exe' : 'which';
     const found = spawnSync(cmd, ['claude'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
@@ -116,6 +119,7 @@ function probeCli(): ClaudeScan['cli'] {
     const fallback = process.platform === 'win32' ? win32.join(currentEnvironment().home, '.local', 'bin', 'claude.exe') : null;
     const first = discovered ?? (fallback && existsSync(fallback) ? fallback : null);
     if (!first) return { found: false, path: null, version: null, error: found.error ? String(found.error).slice(0, 160) : undefined };
+    if (!includeVersion) return { found: true, path: first, version: null, error: '실행 파일 경로만 확인했습니다. 버전 확인은 사용자가 명시적으로 요청할 때만 실행합니다.' };
     const ver = spawnSync(first, ['--version'], { encoding: 'utf8', timeout: 15000, windowsHide: true });
     const version = ver.status === 0 ? (ver.stdout ?? '').trim().slice(0, 80) : null;
     return { found: true, path: first, version, ...(ver.status === 0 ? {} : { error: 'version probe failed' }) };
@@ -585,7 +589,7 @@ export function scanClaude(homeDir: string, projectDirs: string[] = [], configHo
     home,
     configHome: claudeDir,
     runtime: options.runtime ?? currentEnvironment(home),
-    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probeCli()),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probeCli(options.queryCli === true)),
     files,
     projects,
     memory,

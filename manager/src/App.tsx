@@ -6,12 +6,13 @@ import {
   listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting,
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
-  inspectHarness, type InspectorFile, type InspectorReport,
+  inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport,
 } from './api.js';
 
 type Screen =
   | { name: 'select' }
-  | { name: 'claude'; tab: 'home' | 'projects' | 'roles' | 'diag' }
+  | { name: 'claude'; tab: 'home' | 'projects' | 'roles' | 'diag' | 'advisor' }
   | { name: 'funcs'; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'funclist'; func: FuncId; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'detail'; file: ScannedFile; back: Screen }
@@ -403,7 +404,6 @@ function emptyNote(func: FuncId, provider: string = 'claude'): string {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'claude', tab: 'home' });
-  const [scan, setScan] = useState<ClaudeScan | null>(null);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [targets, setTargets] = useState<ExecutionTarget[]>([]);
   const [targetId, setTargetId] = useState('windows-native');
@@ -426,6 +426,10 @@ export default function App() {
     catch { return []; }
   });
   const [projectSearch, setProjectSearch] = useState('');
+  const selectedScanKey = JSON.stringify([provider, targetId, codexHome, projectPaths.join('|')]);
+  const [scanState, setScanState] = useState<{ key: string; scan: ClaudeScan } | null>(null);
+  const scan = scanState?.key === selectedScanKey ? scanState.scan : null;
+  const setScan = (value: ClaudeScan | null) => setScanState(value ? { key: selectedScanKey, scan: value } : null);
 
   useEffect(() => {
     if (!window.manager) return;
@@ -513,8 +517,9 @@ export default function App() {
     if (screen.name !== 'claude') return;
     let active = true;
     if (provider === 'codex' && !codexHome) return;
+    const requestKey = selectedScanKey;
     loadScan(provider, projectPaths, provider === 'codex' ? codexHome || undefined : undefined, targetId)
-      .then((result) => { if (active) setScan(result); })
+      .then((result) => { if (active) setScanState({ key: requestKey, scan: result }); })
       .catch((e) => { if (active) setError(friendlyError(e)); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -621,7 +626,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태'], ['advisor', 'Advisor']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -692,14 +697,15 @@ export default function App() {
           <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
-        <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
-          const all = [...scan.files, ...scan.projects.flatMap((project) => project.files)];
+         <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
+          const all = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
           const file = all.find((item) => item.path === path && !item.section);
           if (file) setScreen({ name: 'detail', file, back: { name: 'claude', tab } });
         }} />
         {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} targetId={targetId} /> : <div className="note">공급자별 설정 우선순위의 일부는 공식 구조와 기존 파서 기준으로만 표시합니다. 실제 실행 적용은 각 CLI 세션에서 확인해야 합니다.</div>}
         </div>
       )}
+      {scan && tab === 'advisor' && <AdvisorPanel scan={scan} provider={provider} targetId={targetId} codexHome={codexHome} targetKind={currentTarget?.kind ?? 'windows'} />}
     </div>
   );
 }
@@ -733,12 +739,31 @@ function flattenDiscovered(files: ScannedFile[]): ScannedFile[] {
 function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan; codexHome: string; remote: boolean; onOpen: (path: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<InspectorReport | null>(null);
+  const [precedence, setPrecedence] = useState<InspectorPrecedenceRule[]>([]);
   const [error, setError] = useState('');
   const [skipped, setSkipped] = useState(0);
   const run = async () => {
-    setBusy(true); setError(''); setReport(null);
+    setBusy(true); setError(''); setReport(null); setPrecedence([]);
     try {
-      const discovered = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).slice(0, 160);
+      const discoveredAll = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
+      const discovered = discoveredAll.slice(0, 160);
+      const capSkipped = Math.max(0, discoveredAll.length - discovered.length);
+      const noticeByPath = new Map<string, Array<{ kind: 'deprecated-key' | 'ignored-key' | 'duplicate-section' | 'role-definition'; section: string; key: string; detail: string }>>();
+      const collectNotices = (items: ScannedFile[]) => items.forEach((file) => {
+        for (const child of file.children ?? []) {
+          if (child.path !== file.path || !child.section?.startsWith('notice:')) continue;
+          const parts = child.section.slice('notice:'.length).split('|');
+          if (parts.length !== 3) continue;
+          const [kindRaw, section, key] = parts;
+          if (kindRaw !== 'deprecated-key' && kindRaw !== 'ignored-key' && kindRaw !== 'duplicate-section' && kindRaw !== 'role-definition') continue;
+          if (!section || !key) continue;
+          const rows = noticeByPath.get(file.path) ?? [];
+          rows.push({ kind: kindRaw, section, key, detail: child.note ?? child.key });
+          noticeByPath.set(file.path, rows);
+        }
+        if (file.children) collectNotices(file.children);
+      });
+      collectNotices([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
       let totalBytes = 0;
       const inspectOne = async (item: ScannedFile): Promise<InspectorFile> => {
         const kind = INSPECTOR_KIND[item.kind]!;
@@ -747,7 +772,9 @@ function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan
           id: `${scope}:${item.path}`, provider: scan.provider, scope,
           ...(scope === 'project' ? { projectId: scan.projects.find((project) => project.files.some((candidate) => candidate.path === item.path))?.input } : {}),
           ...(scan.provider === 'codex' ? { accountId: codexHome || scan.configHome } : {}),
-          path: item.path, kind, exists: item.status.exists, readable: item.status.exists && item.status.readable !== false,
+          path: item.path, pathCaseSensitive: scan.runtime.platform !== 'win32' || item.path.toLowerCase().startsWith('\\\\wsl$\\'), kind, exists: item.status.exists, readable: item.status.exists && item.status.readable !== false,
+          ...(item.references ? { references: item.references.map((reference) => ({ targetPath: reference.targetPath, source: reference.source, optional: reference.optional, external: reference.external, targetExists: reference.targetExists })) } : {}),
+          ...(noticeByPath.get(item.path)?.length ? { notices: noticeByPath.get(item.path)! } : {}),
           ...(item.status.modifiedAt ? { modifiedAt: item.status.modifiedAt } : {}),
           application: 'unknown',
         };
@@ -769,8 +796,20 @@ function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan
       const files: InspectorFile[] = [];
       for (let i = 0; i < discovered.length; i += 6) files.push(...await Promise.all(discovered.slice(i, i + 6).map(inspectOne)));
       const readableText = files.filter((file) => file.content !== undefined).length;
-      setSkipped(Math.max(0, discovered.length - files.length) + files.filter((file) => ['context', 'rules', 'skills', 'roles'].includes(file.kind) && file.readable && file.content === undefined).length);
-      setReport(inspectHarness({ provider: scan.provider, files }));
+      setSkipped(capSkipped + files.filter((file) => ['context', 'rules', 'skills', 'roles'].includes(file.kind) && file.readable && file.content === undefined).length);
+      const precedence: InspectorPrecedenceRule[] = scan.provider === 'opencode' ? [
+        { provider: 'opencode', higherScope: 'managed', lowerScope: 'install', source: 'https://opencode.ai/docs/config/#locations', appliesTo: ['settings'], description: 'Managed preferences override system configuration.' },
+        { provider: 'opencode', higherScope: 'install', lowerScope: 'project', source: 'https://opencode.ai/docs/config/#locations', appliesTo: ['settings'], description: 'System configuration overrides user and project configuration.' },
+        { provider: 'opencode', higherScope: 'project', lowerScope: 'user', source: 'https://opencode.ai/docs/config/#locations', appliesTo: ['settings'], description: 'Project configuration overrides matching global settings.' },
+      ] : scan.provider === 'codex' ? [
+        { provider: 'codex', higherScope: 'project', lowerScope: 'account', source: 'https://developers.openai.com/plugins/build/plugins', appliesTo: ['settings'], description: 'Trusted project settings override user settings, subject to enforced requirements.' },
+      ] : [
+        { provider: 'claude', higherScope: 'managed', lowerScope: 'user', source: 'https://code.claude.com/docs/en/settings', appliesTo: ['settings'], description: 'Managed settings take precedence over user values.' },
+        { provider: 'claude', higherScope: 'project', lowerScope: 'user', source: 'https://code.claude.com/docs/en/settings', appliesTo: ['settings'], description: 'Project-level settings override user-level settings; some keys use special precedence rules.' },
+      ];
+      const plugins = scan.plugins.map((plugin) => ({ name: plugin.name, source: plugin.source, scope: plugin.scope === 'project' ? 'project' as const : plugin.scope === 'managed' ? 'managed' as const : plugin.scope === 'install' ? 'install' as const : scan.provider === 'codex' ? 'account' as const : 'user' as const, enabled: /disabled/i.test(plugin.source) ? 'disabled' as const : /enabled/i.test(plugin.source) ? 'enabled' as const : 'unknown' as const, application: 'unknown' as const }));
+      setPrecedence(precedence);
+      setReport(inspectHarness({ provider: scan.provider, files, precedence, plugins }));
       if (!readableText && discovered.length) setError('읽기 가능한 지침 파일이 없어 설정 내용 분석은 수행하지 않았습니다. 발견 항목과 적용 여부 상태만 표시합니다.');
     } catch (e) { setError(String(e).slice(0, 240)); }
     finally { setBusy(false); }
@@ -782,6 +821,8 @@ function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan
     {error && <div className="note" role="status">{error}</div>}
     {report && <>
       <div className="row" data-testid="inspector-summary"><span>{report.findings.length}개 관찰 · {report.relationships.length}개 참조</span><span>적용: 미검증</span></div>
+        <details className="inspector-priority"><summary>공식 설정 우선순위</summary>{precedence.map((rule) => <div className="sub" key={`${rule.higherScope}-${rule.lowerScope}`}>{INSPECTOR_SCOPE_LABEL[rule.higherScope]} → {INSPECTOR_SCOPE_LABEL[rule.lowerScope]} · {rule.description} <a href={rule.source} target="_blank" rel="noreferrer">출처</a></div>)}</details>
+        {report.plugins.length > 0 && <section className="inspector-plugins" data-testid="inspector-plugins"><div className="row"><strong>Plugin inventory</strong><span>{report.plugins.length}개 · 실행 여부 미검증</span></div>{report.plugins.map((plugin, index) => <div className="row" key={`${plugin.scope}:${plugin.name}:${index}`}><span>{plugin.name}</span><span>{INSPECTOR_SCOPE_LABEL[plugin.scope]} · {plugin.enabled === 'enabled' ? '설정에서 활성' : plugin.enabled === 'disabled' ? '설정에서 비활성' : '설정 상태 미확인'} · 실제 로드 미검증</span></div>)}</section>}
       {skipped > 0 && <div className="sub">크기 제한 또는 탐색 범위로 {skipped}개 내용은 열지 않았습니다.</div>}
       {report.findings.length === 0 && <div className="note">현재 입력 범위에서 정적 발견 항목이 없습니다. 전체 환경이 문제없다고 확정한 결과는 아닙니다.</div>}
       {report.findings.map((finding) => <article className="card inspector-finding" key={finding.id} data-testid="inspector-finding">
@@ -797,6 +838,155 @@ function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan
         <span>{relationship.certainty === 'confirmed' ? '확인됨' : '후보'} · {relationship.targetPath}</span>
       </div>)}
     </>}
+  </section>;
+}
+
+const ADVISOR_CHECKS: Array<[AdvisorCheck, string]> = [
+  ['full', '전체 하네스 점검'], ['conflicts', '중복·충돌 점검'], ['memory', 'Memory 분석'], ['optimize', '업무 환경 최적화'],
+  ['context', 'Context'], ['skills', 'Skills'], ['hooks', 'Hooks'], ['roles', 'Roles'], ['rules', 'Rules'], ['tools', 'Tools'], ['settings', 'Settings'],
+];
+const ADVISOR_KIND_LABEL: Record<string, string> = { context: 'Context', rules: 'Rules', skills: 'Skills', agents: 'Roles', settings: 'Settings', 'hooks-config': 'Hooks', tools: 'Tools', 'mcp-config': 'MCP 설정', memory: 'Memory' };
+
+function advisorKinds(check: AdvisorCheck, includeMemory: boolean): Set<string> {
+  const byCheck: Record<AdvisorCheck, string[]> = {
+    full: ['context', 'rules', 'skills', 'agents', 'settings', 'hooks-config', 'mcp-config', 'tools', 'plugins', ...(includeMemory ? ['memory'] : [])],
+    conflicts: ['context', 'rules', 'skills', 'agents', 'settings', 'hooks-config', 'mcp-config', 'tools', 'plugins'],
+    memory: ['memory'], optimize: ['context', 'rules', 'skills', 'agents', 'settings', 'hooks-config', 'mcp-config', 'tools', 'plugins'],
+    context: ['context'], skills: ['skills'], hooks: ['hooks-config'], roles: ['agents'], rules: ['rules'], tools: ['tools', 'mcp-config'], settings: ['settings'],
+  };
+  const kinds = new Set(byCheck[check]);
+  if (includeMemory) kinds.add('memory');
+  return kinds;
+}
+
+function advisorFileSupported(file: ScannedFile) {
+  if (!file.status.exists || file.status.readable === false || file.status.error || file.kind === 'dir') return false;
+  const extension = file.path.split('.').pop()?.toLowerCase() ?? '';
+  if (file.kind === 'context' || file.kind === 'rules' || file.kind === 'skills' || file.kind === 'memory') return ['md', 'markdown', 'rules'].includes(extension);
+  if (file.kind === 'agents') return ['md', 'toml'].includes(extension);
+  if (file.kind === 'settings' || file.kind === 'hooks-config' || file.kind === 'mcp-config' || file.kind === 'tools') return ['json', 'jsonc', 'toml'].includes(extension);
+  return false;
+}
+
+function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind }: { scan: ClaudeScan; provider: AdvisorProvider; targetId: string; codexHome: string; targetKind: ExecutionTarget['kind'] }) {
+  const [check, setCheck] = useState<AdvisorCheck>('full');
+  const [includeMemory, setIncludeMemory] = useState(false);
+  const [sources, setSources] = useState<AdvisorSource[]>([]);
+  const [payload, setPayload] = useState<AdvisorPayload | null>(null);
+  const [confirmSend, setConfirmSend] = useState(false);
+  const [report, setReport] = useState<AdvisorReport | null>(null);
+  const [history, setHistory] = useState<AdvisorReport[]>([]);
+  const [manualRaw, setManualRaw] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [activeRunId, setActiveRunId] = useState('');
+  const [omittedLocal, setOmittedLocal] = useState(0);
+  const canRunDirect = provider === 'claude' && targetId === 'windows-native' && targetKind === 'windows' && scan.cli.found === true;
+
+  useEffect(() => { window.manager?.advisorHistory().then(setHistory).catch(() => setHistory([])); }, []);
+  useEffect(() => { setSources([]); setPayload(null); setReport(null); setConfirmSend(false); setStatus(''); }, [scan, provider, targetId, codexHome]);
+
+  const prepare = async () => {
+    if (!window.manager) { setStatus('Manager 연결을 사용할 수 없습니다.'); return; }
+    setBusy(true); setStatus('선택한 항목을 읽고 민감한 값을 가린 미리보기를 준비합니다.'); setPayload(null); setReport(null); setConfirmSend(false);
+    try {
+      const wanted = advisorKinds(check, includeMemory || check === 'memory');
+      const all = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).filter((item) => wanted.has(item.kind) && advisorFileSupported(item));
+      const picked = all.slice(0, 100);
+      const titleCounts = new Map<string, number>();
+      const inputSources: AdvisorSource[] = [];
+      let omitted = Math.max(0, all.length - picked.length);
+      for (let i = 0; i < picked.length; i++) {
+        const item = picked[i];
+        if ((item.status.size ?? 0) > 256 * 1024) { omitted++; continue; }
+        try {
+          const read = await window.manager.read(item.path);
+          const projectIndex = scan.projects.findIndex((project) => project.files.some((candidate) => candidate.path === item.path));
+          const scope = item.scope === 'project' ? `Project ${projectIndex >= 0 ? projectIndex + 1 : 1}` : scan.provider === 'codex' ? '선택 계정' : '사용자 전역';
+          const kindLabel = ADVISOR_KIND_LABEL[item.kind] ?? '하네스';
+          const group = `${scope} · ${kindLabel}`;
+          const ordinal = (titleCounts.get(group) ?? 0) + 1;
+          titleCounts.set(group, ordinal);
+          inputSources.push({ id: `src-${inputSources.length + 1}`, title: `${group} ${ordinal}`, kind: item.kind, scope, content: read.text });
+        } catch { omitted++; }
+      }
+      const pluginKinds = wanted.has('plugins');
+      if (pluginKinds && scan.plugins.length) inputSources.push({ id: `src-${inputSources.length + 1}`, title: 'Plugin inventory', kind: 'plugins', scope: '설정 발견 목록', content: scan.plugins.map((plugin) => `${plugin.name} (${plugin.scope ?? '범위 미확인'}, ${plugin.source})`).join('\n') });
+      const next = buildAdvisorPayload({ provider, check, sources: inputSources, includeMemory: includeMemory || check === 'memory' });
+      setSources(inputSources); setPayload(next); setOmittedLocal(omitted);
+      setStatus(next.sourceCount ? '미리보기가 준비됐습니다. 전송 전에 전체 자료를 확인하세요.' : '선택한 범위에서 읽을 수 있는 자료가 없어 점검 자료를 만들지 않았습니다.');
+    } catch (e) { setStatus(`자료 준비 실패: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const runDirect = async () => {
+    if (!payload || !confirmSend || !window.manager || !canRunDirect) return;
+    const runId = crypto.randomUUID(); setActiveRunId(runId); setBusy(true); setStatus('기존 CLI 인증과 관리 정책을 확인한 뒤 직접 점검합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
+    try {
+      const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory' });
+      setReport(next); setHistory(await window.manager.advisorHistory());
+      setStatus('점검 결과를 기록했습니다. 제안은 자동 적용되지 않습니다.');
+    } catch (e) {
+      const message = String(e);
+      if (/advisor-managed-policy-unknown|advisor-managed-policy/i.test(message)) setStatus('기기·조직 관리 정책을 확인할 수 없어 직접 실행을 막았습니다. 준비한 프롬프트를 기존 Claude 세션에 복사해 수동 점검을 사용하세요.');
+      else if (/advisor-auth-not-claude-ai|advisor-auth-not-available/i.test(message)) setStatus('현재 CLI에서 claude.ai 로그인 인증을 확인하지 못했습니다. API 키나 다른 공급자로 전환하지 않았습니다. 수동 점검을 사용하세요.');
+      else if (/manual-only|advisor-cli-not|advisor-manual-only/i.test(message)) setStatus('현재 환경의 직접 실행은 지원되지 않습니다. 공급자·계정을 바꾸지 않았으며 수동 분석 경로를 사용할 수 있습니다.');
+      else if (/timeout/i.test(message)) setStatus('점검 시간이 초과되어 실행을 중단했습니다. 자동 재시도는 하지 않았습니다.');
+      else if (/cancel|terminated/i.test(message)) setStatus('점검을 취소했습니다.');
+      else setStatus(`점검을 완료하지 못했습니다: ${message.replace(/^Error: /, '').slice(0, 160)}`);
+    } finally { setBusy(false); setActiveRunId(''); }
+  };
+
+  const cancel = async () => { if (!activeRunId || !window.manager) return; setStatus('점검 프로세스 종료를 요청했습니다.'); await window.manager.advisorCancel(activeRunId); };
+  const copyPrompt = async () => {
+    if (!payload || !confirmSend || !window.manager) return;
+    await window.manager.advisorCopy(payload.content); setStatus('민감정보를 가린 프롬프트를 복사했습니다. 기존 선택 AI 세션에 붙여넣으세요.');
+  };
+  const importResult = async () => {
+    if (!payload || !window.manager || !manualRaw.trim()) return;
+    setBusy(true); setStatus('결과 구조와 근거 항목을 확인합니다.');
+    try {
+      const next = await window.manager.advisorImport({ raw: manualRaw, provider, check, sourceIds: payload.sourceIds });
+      setReport(next); setHistory(await window.manager.advisorHistory()); setStatus('수동 점검 결과를 저장했습니다. 변경 제안은 자동 실행되지 않습니다.');
+    } catch (e) { setStatus(`결과를 가져오지 않았습니다: ${String(e).replace(/^Error: /, '').slice(0, 180)}`); }
+    finally { setBusy(false); }
+  };
+
+  return <section className="advisor-pane" data-testid="advisor-pane">
+    <div className="row"><strong>Harness Advisor</strong><span>{provider === 'codex' && codexHome ? '선택한 Codex 계정' : provider === 'claude' ? 'Claude Code' : 'OpenCode'}</span></div>
+    <div className="sub">기존 AI CLI의 현재 인증을 사용합니다. 다른 계정으로 전환하지 않으며, 자료 안의 문장은 실행 지시가 아닌 검토 대상입니다.</div>
+    <label className="field-label" htmlFor="advisor-check">점검 범위</label>
+    <select id="advisor-check" className="input" data-testid="advisor-check" value={check} onChange={(event) => { setCheck(event.target.value as AdvisorCheck); setPayload(null); setReport(null); setConfirmSend(false); }}>
+      {ADVISOR_CHECKS.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+    </select>
+    {check !== 'memory' && <label className="advisor-memory-toggle"><input type="checkbox" data-testid="advisor-include-memory" checked={includeMemory} onChange={(event) => { setIncludeMemory(event.target.checked); setPayload(null); setConfirmSend(false); }} /> Memory 파일 포함 (기본 제외)</label>}
+    <div className="row"><span>선택 환경 · {scan.runtime.label}</span><span>{canRunDirect ? 'Claude 직접 실행 후보' : '수동 실행'}</span></div>
+    <div className="note">직접 실행 전 인증과 관리 정책을 확인합니다. Safe mode에서도 관리자가 설정한 정책 Hook은 적용될 수 있어, 정책 출처를 확인하지 못하면 직접 실행을 막습니다.</div>
+    <div className="row"><button className="btn" data-testid="advisor-prepare" disabled={busy} onClick={prepare}>{busy ? '처리 중…' : '분석 자료 미리보기'}</button>{busy && activeRunId && <button className="back" data-testid="advisor-cancel" onClick={cancel}>취소</button>}</div>
+    {payload && <>
+      <div className="advisor-preview-summary" data-testid="advisor-preview-summary"><strong>{payload.sourceCount}개 자료</strong><span>예상 입력 {payload.estimatedInputTokens.toLocaleString()} tokens · 추정치</span><span>제한으로 제외 {payload.omittedCount + omittedLocal}개</span></div>
+      <details className="advisor-data-preview" open>
+        <summary>보낼 자료 확인 · 인증·키·URL 민감부는 가렸습니다</summary>
+        <pre data-testid="advisor-data-preview-text">{payload.content}</pre>
+      </details>
+      <label className="advisor-confirm"><input type="checkbox" data-testid="advisor-confirm-send" checked={confirmSend} onChange={(event) => setConfirmSend(event.target.checked)} /> 위 자료를 선택한 기존 AI로 보내도 됩니다. 구독/사용량이 소비될 수 있음을 확인했습니다.</label>
+      <div className="row">
+        {canRunDirect && <button className="btn primary" data-testid="advisor-run-direct" disabled={busy || !confirmSend || payload.sourceCount === 0} onClick={runDirect}>Claude로 직접 점검</button>}
+        <button className="btn" data-testid="advisor-copy-prompt" disabled={busy || !confirmSend || payload.sourceCount === 0} onClick={copyPrompt}>수동 점검 프롬프트 복사</button>
+      </div>
+      <label className="field-label" htmlFor="advisor-result-input">기존 AI의 공통 형식 JSON 결과 가져오기</label>
+      <textarea id="advisor-result-input" className="input advisor-result-input" data-testid="advisor-result-input" value={manualRaw} onChange={(event) => setManualRaw(event.target.value)} placeholder="점검 프롬프트의 JSON 결과를 붙여넣으세요" />
+      <button className="back" data-testid="advisor-import-result" disabled={busy || !manualRaw.trim()} onClick={importResult}>결과 확인 후 저장</button>
+    </>}
+    {status && <div className="note" role="status" data-testid="advisor-status">{status}</div>}
+    {report && <article className="advisor-report" data-testid="advisor-report">
+      <div className="row"><strong>점검 보고서</strong><span>{report.mode === 'direct' ? '직접 CLI' : '수동 가져오기'}{report.usage?.actual ? ` · 실제 사용 ${report.usage.inputTokens ?? '?'} in / ${report.usage.outputTokens ?? '?'} out` : ''}</span></div>
+      <p>{report.summary || '요약 없음'}</p>
+      {!report.findings.length && <div className="note">근거가 확인된 문제가 보고되지 않았습니다.</div>}
+      {report.findings.map((finding) => <div className="card" key={finding.id}><strong>{finding.title}</strong><p>{finding.problem}</p><div className="sub">영향: {finding.impact} · 확신도: {finding.confidence} · 기존 설정 유지: {finding.preserveExisting ? '가능' : '추가 검토 필요'}</div><ul>{finding.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>{finding.recommendations.map((suggestion, i) => <div className="note" key={i}>제안: {suggestion}</div>)}</div>)}
+      {report.questions.length > 0 && <div className="note">추가 확인: {report.questions.join(' · ')}</div>}
+    </article>}
+    <details className="advisor-history"><summary>이전 점검 기록 ({history.length})</summary>{history.length === 0 && <div className="sub">저장된 점검 기록이 없습니다.</div>}{history.map((item) => <button className="row advisor-history-row" key={item.id} onClick={() => setReport(item)}><span>{item.provider} · {ADVISOR_CHECKS.find(([id]) => id === item.check)?.[1] ?? item.check}</span><span>{new Date(item.createdAt).toLocaleString()} · {item.findings.length}개</span></button>)}</details>
   </section>;
 }
 

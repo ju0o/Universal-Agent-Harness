@@ -1,6 +1,6 @@
 // CommonJS preload (sandboxed preloads cannot use ESM import).
 // Only exposes the manager bridge; no direct Node access in the renderer.
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, clipboard } = require('electron');
 
 contextBridge.exposeInMainWorld('manager', {
   scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null, targetId ?? null),
@@ -22,4 +22,9 @@ contextBridge.exposeInMainWorld('manager', {
   backups: (path: string) => ipcRenderer.invoke('manager:backups', path),
   restore: (path: string, backup: string, expectedHash?: string) => ipcRenderer.invoke('manager:restore', path, backup, expectedHash),
   layers: (home?: string, project?: string, targetId?: string) => ipcRenderer.invoke('manager:layers', home ?? null, project ?? null, targetId ?? null),
+  advisorRun: (input: unknown) => ipcRenderer.invoke('manager:advisor-run', input),
+  advisorCancel: (runId: string) => ipcRenderer.invoke('manager:advisor-cancel', runId),
+  advisorImport: (input: unknown) => ipcRenderer.invoke('manager:advisor-import', input),
+  advisorHistory: () => ipcRenderer.invoke('manager:advisor-history'),
+  advisorCopy: (text: string) => clipboard.writeText(String(text)),
 });

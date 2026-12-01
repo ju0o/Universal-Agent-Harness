@@ -2,7 +2,7 @@
 // Only actually-supported items are reported; unverified areas are honest
 // empty states. Never reads credentials; secrets are masked or dropped.
 import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, isAbsolute, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { currentEnvironment } from './environment.js';
 import { parseSkillMd, parseAgentFrontmatter, maskSecretsInText, stripJsonComments } from '../src/ui-utils.js';
@@ -12,20 +12,86 @@ import type { ScannedFile, FileStatus, ProjectScan, MemoryStore, McpServer, Plug
 
 export type ProviderScan = ClaudeScan;
 
-function probe(native: string, versionArgs: string[], extraPath?: string): { found: boolean; path: string | null; version: string | null } {
+function codexFallbackNames(text: string): string[] | undefined {
+  const match = text.match(/^\s*project_doc_fallback_filenames\s*=\s*\[([\s\S]*?)\]/m);
+  if (!match) return undefined;
+  return [...match[1].matchAll(/(?:"((?:\\.|[^"\\])*)"|'([^']*)')/g)]
+    .map((item) => (item[1] ?? item[2] ?? '').replace(/\\([\\"'])/g, '$1'))
+    .filter((name) => !!name && !/[\\/]/.test(name) && !['.', '..'].includes(name)).slice(0, 20);
+}
+
+function instructionReferences(raw: string, configDir: string, home: string, workspaces: string[], sourcePrefix: string) {
+  const instructions = getOpenCodeSetting(raw, ['instructions']);
+  if (!Array.isArray(instructions)) return [];
+  const references: NonNullable<ScannedFile['references']> = [];
+  const roots = workspaces.length ? workspaces.map((workspace) => {
+    const selected = resolve(workspace);
+    return { selected, root: gitInfo(selected).toplevel ?? selected };
+  }) : [{ selected: resolve(configDir), root: resolve(configDir) }];
+  const directoryChain = (selected: string, root: string) => {
+    const entries: string[] = [];
+    let current = selected;
+    for (;;) {
+      entries.push(current);
+      if (current.toLowerCase() === root.toLowerCase()) break;
+      const parent = dirname(current);
+      if (parent === current) break;
+      current = parent;
+    }
+    return entries;
+  };
+  const chains = roots.map(({ selected, root }) => directoryChain(selected, root));
+  const insideKnownRoot = (candidate: string) => [home, ...roots.map((item) => item.root), ...roots.map((item) => item.selected)].some((base) => {
+    const rel = relative(resolve(base), resolve(candidate));
+    return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  });
+  instructions.slice(0, 100).forEach((entry, index) => {
+    if (references.length >= 200) return;
+    if (typeof entry !== 'string' || !entry.trim()) return;
+    const value = entry.trim();
+    const source = `${sourcePrefix}.instructions[${index}]`;
+    if (/^https?:\/\//i.test(value)) {
+      try { references.push({ targetPath: new URL(value).origin, source: `${source} (external URL; path and query hidden)`, external: true }); }
+      catch { references.push({ targetPath: '(invalid external URL; not opened)', source, external: true }); }
+      return;
+    }
+    if (/[?*[{]/.test(value)) {
+      // Glob expansion is deliberately not performed: a configured pattern is
+      // shown as conditional until a bounded project-local matcher exists.
+      const targetPath = value.startsWith('~/') ? join(home, value.slice(2)) : isAbsolute(value) ? value : join(workspaces[0] ?? configDir, value);
+      references.push({ targetPath: /^\\\\|^\/\//.test(targetPath) ? '(UNC network path; not checked)' : targetPath, source, optional: true });
+      return;
+    }
+    if (value.startsWith('~/')) {
+      const targetPath = resolve(home, value.slice(2));
+      references.push({ targetPath, source, targetExists: existsSync(targetPath) });
+      return;
+    }
+    if (isAbsolute(value) || /^[A-Za-z]:[\\/]/.test(value)) {
+      const targetPath = resolve(value);
+      if (/^\\\\|^\/\//.test(value)) references.push({ targetPath: '(UNC network path; not checked)', source, optional: true });
+      else references.push({ targetPath, source, ...(insideKnownRoot(targetPath) ? { targetExists: existsSync(targetPath) } : { optional: true }) });
+      return;
+    }
+    const candidates: string[] = [];
+    for (const chain of chains) for (const dir of chain) candidates.push(resolve(dir, value));
+    const found = candidates.find((candidate) => existsSync(candidate));
+    const targetPath = found ?? candidates[0] ?? resolve(configDir, value);
+    references.push({ targetPath, source, targetExists: !!found });
+  });
+  return references;
+}
+
+function probe(native: string, versionArgs: string[], extraPath?: string, includeVersion = false): { found: boolean; path: string | null; version: string | null; error?: string } {
   try {
     const cmd = process.platform === 'win32' ? 'where.exe' : 'which';
     const found = spawnSync(cmd, [native], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-    let first = (found.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).find((p) => process.platform === 'win32' ? /\.exe$/i.test(p) : true) ?? null;
+    // Passive inventory reports command shims too; it never launches them.
+    let first = (found.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0] ?? null;
     if (!first && extraPath && existsSync(extraPath)) first = extraPath;
     const run = (c: string, a: string[]) => spawnSync(c, a, { encoding: 'utf8', timeout: 15000, windowsHide: true });
-    if (!first && process.platform === 'win32') {
-      const shim = (found.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0] ?? null;
-      const ver = run('cmd.exe', ['/d', '/s', '/c', `${native} ${versionArgs.join(' ')}`]);
-      if (ver.status === 0) return { found: true, path: shim, version: ver.stdout.trim().split(/\r?\n/)[0].slice(0, 80) };
-      return { found: false, path: shim, version: null };
-    }
     if (found.status !== 0 || !first) return { found: false, path: null, version: null };
+    if (!includeVersion) return { found: true, path: first, version: null, error: '실행 파일 경로만 확인했습니다. 버전 확인은 명시적 Advisor 사전 점검에서만 실행합니다.' };
     let ver = run(first, versionArgs);
     if (ver.status !== 0 && process.platform === 'win32') ver = run('cmd.exe', ['/d', '/s', '/c', `${native} ${versionArgs.join(' ')}`]);
     return { found: true, path: first, version: ver.status === 0 ? (ver.stdout ?? '').trim().split(/\r?\n/)[0].slice(0, 80) : null };
@@ -82,6 +148,52 @@ export function tomlOutline(text: string): { sections: string[]; keys: string[] 
     if (kv && !inSection) keys.push(kv[1]);
   }
   return { sections: sections.slice(0, 50), keys: keys.slice(0, 50) };
+}
+
+export interface CodexConfigNotice {
+  kind: 'deprecated-key' | 'ignored-key' | 'duplicate-section' | 'role-definition';
+  section: string;
+  key: string;
+  detail: string;
+}
+
+/**
+ * Static Codex config notices without keeping values.
+ * Flags only keys Codex itself warns about (deprecated [features].multi_agent,
+ * ignored [windows].sandbox_private_desktop) and repeated [agents.<name>]
+ * sections inside one file. Cross-layer merges Codex performs at runtime are
+ * reported by the Inspector only as candidates.
+ */
+export function codexConfigNotices(text: string): CodexConfigNotice[] {
+  const notices: CodexConfigNotice[] = [];
+  const seenSections = new Map<string, number>();
+  let inSection = '';
+  let hasFeaturesMultiAgent = false;
+  let hasWindowsSandboxPrivateDesktop = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const sec = line.match(/^\[([^\]]+)\]/);
+    if (sec) {
+      inSection = sec[1].trim();
+      seenSections.set(inSection, (seenSections.get(inSection) ?? 0) + 1);
+      continue;
+    }
+    const kv = line.match(/^([A-Za-z_][\w.-]*)\s*=/);
+    if (!kv) continue;
+    const key = kv[1];
+    if (inSection.toLowerCase() === 'features' && key === 'multi_agent') hasFeaturesMultiAgent = true;
+    if (inSection.toLowerCase() === 'windows' && key === 'sandbox_private_desktop') hasWindowsSandboxPrivateDesktop = true;
+  }
+  if (hasFeaturesMultiAgent) notices.push({ kind: 'deprecated-key', section: 'features', key: 'multi_agent', detail: 'Codex 실행 로그가 [features].multi_agent를 deprecated로 보고합니다. V1 대체 동작을 계속 제어할 수 있어 삭제하지 않습니다.' });
+  if (hasWindowsSandboxPrivateDesktop) notices.push({ kind: 'ignored-key', section: 'windows', key: 'sandbox_private_desktop', detail: 'Codex 실행 로그가 windows.sandbox_private_desktop을 무시한다고 보고합니다. 원인을 단정하지 않고 설정을 수정하지 않습니다.' });
+  for (const [section, count] of seenSections) {
+    const agent = section.match(/^agents\.(.+)$/i);
+    if (!agent) continue;
+    if (count > 1) notices.push({ kind: 'duplicate-section', section, key: agent[1], detail: `동일 파일 안에 [${section}] 섹션이 ${count}회 나타납니다. Codex가 동일 계층 중복 정의로 보고하는지와 대조하세요.` });
+    else notices.push({ kind: 'role-definition', section, key: agent[1], detail: `역할 정의 [${section}]이 설정 구조에 있습니다. 동일 이름의 agents 파일 및 Codex 로그의 중복 정의 경고와 대조하세요.` });
+  }
+  return notices.slice(0, 20);
 }
 
 export { stripJsonComments } from '../src/ui-utils.js';
@@ -187,10 +299,13 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
   const cfgPath = join(cx, 'config.toml');
   const cfgSt = statFile(cfgPath);
   add('codex-config', cfgPath, 'user', 'settings', cfgSt, '공식 설정 (TOML). 값 표시는 마스킹, 편집은 원본으로.');
+  let userConfigText = '';
   if (cfgSt.exists && cfgSt.readable) {
     try {
-      const { sections, keys } = tomlOutline(readFileSync(cfgPath, 'utf8'));
-      files[files.length - 1].children = [...sections.map((s) => ({ key: `toml:[${s}]`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '섹션. 값은 원본에서 확인 (비밀값 마스킹).', section: s })), ...keys.slice(0, 30).map((k) => ({ key: `toml:${k}`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '최상위 키. 값은 원본에서 확인.', section: k }))];
+      userConfigText = readFileSync(cfgPath, 'utf8');
+      const { sections, keys } = tomlOutline(userConfigText);
+      const notices = codexConfigNotices(userConfigText);
+      files[files.length - 1].children = [...sections.map((s) => ({ key: `toml:[${s}]`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '섹션. 값은 원본에서 확인 (비밀값 마스킹).', section: s })), ...keys.slice(0, 30).map((k) => ({ key: `toml:${k}`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '최상위 키. 값은 원본에서 확인.', section: k })), ...notices.map((notice) => ({ key: `toml:notice:${notice.section}.${notice.key}`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: notice.detail, section: `notice:${notice.kind}|${notice.section}|${notice.key}` }))];
     } catch { /* keep parent only */ }
   }
   const hooksPath = join(cx, 'hooks.json');
@@ -227,22 +342,41 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
     let cur = root;
     for (const seg of rel) { cur = join(cur, seg); chain.push({ dir: cur, seg: [...chain[chain.length - 1].seg, seg] }); }
     const pf: ScannedFile[] = [];
+      const rootConfigPath = join(root, '.codex', 'config.toml');
+      const rootConfigStatus = statFile(rootConfigPath);
+      const rootConfigText = rootConfigStatus.exists && rootConfigStatus.readable ? readFileSync(rootConfigPath, 'utf8') : '';
+      const fallbackNames = codexFallbackNames(rootConfigText) ?? codexFallbackNames(userConfigText) ?? [];
+      const candidateNames = [...new Set(['AGENTS.override.md', 'AGENTS.md', ...fallbackNames])];
+      const selectedInstructions: ScannedFile[] = [];
     for (const { dir: d } of chain) {
-      for (const cand of ['AGENTS.override.md', 'AGENTS.md']) {
+        for (const cand of candidateNames) {
         const st = statFile(join(d, cand));
         if (st.exists) {
-          pf.push({ key: `codex-instructions:${d === root ? 'root' : d.slice(root.length + 1)}:${cand}`, path: join(d, cand), scope: 'project', kind: 'context', status: st, note: '공식 지침 체인 (루트→현재 순서로 연결, 뒤가 우선).' });
+            const instruction = { key: `codex-instructions:${d === root ? 'root' : d.slice(root.length + 1)}:${cand}`, path: join(d, cand), scope: 'project' as const, kind: 'context' as const, status: st, note: '공식 프로젝트 지침 체인 (루트→현재 디렉터리 순서).' };
+            pf.push(instruction);
+            selectedInstructions.push(instruction);
           break;
         }
       }
       const codexDir = join(d, '.codex');
       const configPath = join(codexDir, 'config.toml');
       pf.push({ key: `codex-project-config:${d}`, path: configPath, scope: 'project', kind: 'settings', status: statFile(configPath), note: '신뢰된 프로젝트에서 적용되는 Codex TOML 설정.' });
+      if (d === root) {
+        pf[pf.length - 1].references = selectedInstructions.map((instruction) => ({ targetPath: instruction.path, source: 'Codex project instruction discovery: root to selected directory', targetExists: true }));
+        if (fallbackNames.length) {
+          const refs = chain.flatMap(({ dir: chainDir }) => fallbackNames.map((name) => ({
+            targetPath: join(chainDir, name), source: 'project_doc_fallback_filenames', targetExists: existsSync(join(chainDir, name)), optional: true,
+          })));
+          pf[pf.length - 1].references!.push(...refs);
+        }
+      }
       const projectConfigStatus = pf[pf.length - 1].status;
       if (projectConfigStatus.exists === true && projectConfigStatus.readable !== false) {
         try {
-          const outline = tomlOutline(readFileSync(configPath, 'utf8'));
-          pf[pf.length - 1].children = [...outline.sections.map((section) => ({ key: `toml:[${section}]`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 섹션.', section })), ...outline.keys.slice(0, 30).map((key) => ({ key: `toml:${key}`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 최상위 설정.', section: key }))];
+          const projectText = readFileSync(configPath, 'utf8');
+          const outline = tomlOutline(projectText);
+          const notices = codexConfigNotices(projectText);
+          pf[pf.length - 1].children = [...outline.sections.map((section) => ({ key: `toml:[${section}]`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 섹션.', section })), ...outline.keys.slice(0, 30).map((key) => ({ key: `toml:${key}`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '프로젝트 TOML 최상위 설정.', section: key })), ...notices.map((notice) => ({ key: `toml:notice:${notice.section}.${notice.key}`, path: configPath, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: notice.detail, section: `notice:${notice.kind}|${notice.section}|${notice.key}` }))];
         } catch { /* raw project TOML remains visible */ }
       }
       const hooksPath = join(codexDir, 'hooks.json');
@@ -259,6 +393,13 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
     return { input, exists: true, ...g, files: pf };
   });
 
+  // Codex combines the account-level instructions with the project chain.
+  // Keep that relationship explicit while leaving runtime application unknown.
+  const globalOverride = files.find((file) => file.key === 'codex-agents-override' && file.status.exists);
+  const globalRegular = files.find((file) => file.key === 'codex-agents-md' && file.status.exists);
+  const selectedGlobalInstruction = globalOverride ?? globalRegular;
+  if (selectedGlobalInstruction) selectedGlobalInstruction.references = projects.flatMap((project) => project.files.filter((file) => file.kind === 'context' && file.status.exists).map((file) => ({ targetPath: file.path, source: 'Codex account instruction followed by project root-to-current instruction chain', targetExists: true })));
+
   // Passive discovery must never invoke `codex mcp list`: that command may
   // probe configured transports. Configured servers are discovered from local
   // config files below; connection state is deliberately left unknown.
@@ -271,11 +412,19 @@ export function scanCodex(homeDir: string, projectDirs: string[] = [], configHom
       endpoint: maskSecretsInText(server.endpoint ?? '(서버 주소 비공개)'),
       status: 'unknown', source: 'config-file',
     }));
-    plugins = listCodexPlugins(configText).map((plugin) => ({ name: plugin.pluginId, source: plugin.enabled === false ? 'config-disabled' : plugin.enabled === true ? 'config-enabled' : 'config-default' }));
+    plugins = listCodexPlugins(configText).map((plugin) => ({ name: plugin.pluginId, source: plugin.enabled === false ? 'config-disabled' : plugin.enabled === true ? 'config-enabled' : 'config-default', scope: 'user' as const }));
+  }
+  for (const project of projects) {
+    const cfg = project.files.find((file) => file.kind === 'settings' && file.path.replace(/\\/g, '/').endsWith('.codex/config.toml'));
+    if (!cfg?.status.exists || cfg.status.readable === false) continue;
+    try {
+      const content = readFileSync(cfg.path, 'utf8');
+      plugins.push(...listCodexPlugins(content).map((plugin) => ({ name: plugin.pluginId, source: plugin.enabled === false ? 'config-disabled' : plugin.enabled === true ? 'config-enabled' : 'config-default', scope: 'project' as const })));
+    } catch { /* inaccessible project config remains listed without plugin values */ }
   }
   return {
     provider: 'codex', at: new Date().toISOString(), home, configHome: cx, runtime: options.runtime ?? currentEnvironment(home),
-    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('codex', ['--version'])),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('codex', ['--version'], undefined, options.queryCli === true)),
     files, projects, memory: [], mcp, mcpNote: 'MCP 연결 확인은 실행하지 않았습니다. 설정 파일에서 발견한 항목만 표시합니다.', plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
@@ -311,7 +460,10 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
   const files: ScannedFile[] = [];
   const add = (key: string, path: string, scope: 'user', kind: ScannedFile['kind'], status: FileStatus, note?: string) =>
     files.push({ key, path, scope, kind, status, ...(note ? { note } : {}) });
-  add('opencode-agents-md', join(oc, 'AGENTS.md'), 'user', 'context', statFile(join(oc, 'AGENTS.md')), '공식 전역 지침.');
+  const globalAgentsPath = join(oc, 'AGENTS.md');
+  const globalAgentsExists = existsSync(globalAgentsPath);
+  const globalInstructionPath = globalAgentsExists ? globalAgentsPath : join(home, '.claude', 'CLAUDE.md');
+  add('opencode-agents-md', globalInstructionPath, 'user', 'context', statFile(globalInstructionPath), globalAgentsExists ? 'OpenCode 전역 AGENTS.md.' : 'OpenCode 공식 CLAUDE.md 대체 지침 위치.');
   const cfgNames = ['opencode.jsonc', 'opencode.json'];
   let cfgPath = '';
   for (const n of cfgNames) if (existsSync(join(oc, n))) { cfgPath = join(oc, n); break; }
@@ -322,6 +474,7 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
     add('opencode-config', cfgPath, 'user', 'settings', parsed ? { exists: true, size: raw.length, readable: true, parse: 'json-ok' } : { exists: true, size: raw.length, readable: true, parse: 'json-error' }, '공식 전역 설정 (JSONC 가능).');
     if (parsed) {
       files[files.length - 1].children = Object.keys(parsed).slice(0, 50).map((k) => ({ key: `jsonc:${k}`, path: cfgPath, scope: 'user' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '설정 섹션 값은 상세에서 확인 (원본 편집, 주석 보존).', section: k }));
+      files[files.length - 1].references = instructionReferences(raw, dirname(cfgPath), home, projectDirs.map((project) => resolve(project)), 'OpenCode global config');
     }
   } else {
     add('opencode-config', join(oc, 'opencode.json'), 'user', 'settings', { exists: false }, '없으면 빈 상태.');
@@ -333,12 +486,26 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
   add('opencode-agents', join(oc, 'agents'), 'user', 'agents', agents ? { exists: true, size: agents.length, readable: true } : { exists: false }, agents ? `${agents.length}개 Markdown Agent` : '없으면 빈 상태.');
   if (agents) files[files.length - 1].children = markdownAgentChildren(join(oc, 'agents'), 'user');
 
+  const plugins: PluginInfo[] = [];
   const projects = projectDirs.map((input) => {
     const dir = resolve(input);
     if (!existsSync(dir)) return { input, exists: false, isGitWorktree: false, toplevel: null, worktrees: [], files: [] };
     const g = gitInfo(dir);
+    const root = g.toplevel ?? dir;
     const pf: ScannedFile[] = [];
-    pf.push({ key: 'project-agents-md', path: join(dir, 'AGENTS.md'), scope: 'project', kind: 'context', status: statFile(join(dir, 'AGENTS.md')), note: '공식 프로젝트 지침.' });
+    const chain: string[] = [root];
+    const pathBelowRoot = relative(root, dir);
+    if (pathBelowRoot && !pathBelowRoot.startsWith('..')) {
+      let current = root;
+      for (const segment of pathBelowRoot.split(/[\\/]/).filter(Boolean)) { current = join(current, segment); chain.push(current); }
+    }
+    for (const instructionDir of chain) {
+      const agents = join(instructionDir, 'AGENTS.md');
+      const claude = join(instructionDir, 'CLAUDE.md');
+      const instructionPath = existsSync(agents) ? agents : claude;
+      const status = statFile(instructionPath);
+      if (status.exists) pf.push({ key: `project-instructions:${relative(root, instructionDir) || 'root'}:${instructionPath.endsWith('AGENTS.md') ? 'AGENTS' : 'CLAUDE'}`, path: instructionPath, scope: 'project', kind: 'context', status, note: instructionPath.endsWith('AGENTS.md') ? 'OpenCode 프로젝트 지침; 상위→현재 디렉터리로 결합.' : '같은 디렉터리에 AGENTS.md가 없을 때 쓰는 CLAUDE.md 대체 지침.' });
+    }
     for (const cfg of [join(dir, 'opencode.json'), join(dir, 'opencode.jsonc'), join(dir, '.opencode', 'opencode.json'), join(dir, '.opencode', 'opencode.jsonc')]) {
       if (!existsSync(cfg)) continue;
       let parsed: Record<string, unknown> | null = null;
@@ -346,6 +513,8 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
       pf.push({ key: `project-config:${cfg.slice(dir.length + 1)}`, path: cfg, scope: 'project', kind: 'settings', status: parsed ? { exists: true, size: 0, readable: true, parse: 'json-ok' } : { exists: true, size: 0, readable: true, parse: 'json-error' }, note: '공식 프로젝트 설정.' });
       if (parsed) {
         pf[pf.length - 1].children = Object.keys(parsed).slice(0, 50).map((k) => ({ key: `jsonc:${k}`, path: cfg, scope: 'project' as const, kind: 'settings' as const, status: { exists: true, size: 0, readable: true } as FileStatus, note: '설정 섹션 값은 상세에서 확인.', section: k }));
+        pf[pf.length - 1].references = instructionReferences(readFileSync(cfg, 'utf8'), dirname(cfg), home, [dir], `OpenCode project config ${cfg.slice(dir.length + 1)}`);
+        plugins.push(...listOpenCodePlugins(readFileSync(cfg, 'utf8')).map((plugin) => ({ name: plugin.id, source: plugin.disabled ? 'config-disabled' : 'config-enabled', scope: 'project' as const })));
       }
     }
     const projectAgents = listDir(join(dir, '.opencode', 'agents'));
@@ -362,7 +531,6 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
   // `opencode mcp list` may initialize configured remote/local transports;
   // scans stay filesystem-only and never call it.
   const mcp: McpServer[] = [];
-  const plugins: PluginInfo[] = [];
   if (cfgPath) {
     try {
       const raw = readFileSync(cfgPath, 'utf8');
@@ -374,16 +542,16 @@ export function scanOpencode(homeDir: string, projectDirs: string[] = [], config
           mcp.push({ name, scope: '사용자 전역', transport, endpoint: maskSecretsInText(typeof config.url === 'string' ? config.url : '(명령은 고급 설정에 보관)'), status: 'unknown', source: 'config-file' });
         }
       }
-      plugins.push(...listOpenCodePlugins(raw).slice(0, 100).map((plugin) => ({ name: plugin.id, source: plugin.disabled ? 'config-disabled' : 'config-enabled' })));
+      plugins.push(...listOpenCodePlugins(raw).slice(0, 100).map((plugin) => ({ name: plugin.id, source: plugin.disabled ? 'config-disabled' : 'config-enabled', scope: 'user' as const })));
     } catch { /* malformed config stays available through the raw editor */ }
   }
   for (const d of [join(oc, 'plugins')]) {
     const entries = listDir(d);
-    if (entries) for (const e of entries.slice(0, 100)) if (!plugins.some((p) => p.name === e)) plugins.push({ name: e, source: 'local' });
+    if (entries) for (const e of entries.slice(0, 100)) if (!plugins.some((p) => p.name === e)) plugins.push({ name: e, source: 'local', scope: 'user' });
   }
   return {
     provider: 'opencode', at: new Date().toISOString(), home, configHome: oc, runtime: options.runtime ?? currentEnvironment(home),
-    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('opencode', ['--version'])),
+    cli: options.cli ?? (options.queryCli === false ? { found: null, path: null, version: null, error: 'CLI 확인은 실행하지 않았습니다.' } : probe('opencode', ['--version'], undefined, options.queryCli === true)),
     files, projects, memory: [], mcp, mcpNote: 'MCP 연결 확인은 실행하지 않았습니다. 설정 파일에서 발견한 항목만 표시합니다.', plugins,
     applied: 'unknown', appliedNote: '파일 존재와 실제 AI 적용은 구분한다. 적용 범위·충돌 판단은 HM-03(#30) 범위.',
   };
