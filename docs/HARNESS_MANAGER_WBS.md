@@ -2,6 +2,31 @@
 
 Master Epic #27. 제품 정의: [HARNESS_MANAGER_PRD.md](HARNESS_MANAGER_PRD.md).
 
+## Master Roadmap — Local-first (2026-12-01)
+
+V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.
+
+| 단계 | WBS / Issue | 목표 및 완료 기준 | 순서 |
+|---|---|---|---|
+| V0.5 Harness Inspector | HM-07 / #36 | 실제 발견된 Context·Memory·Skills·Hooks·Roles·Rules·Tools·Settings의 참조 관계, 전역/계정/프로젝트 범위 및 공급자별 우선순위 표시. 중복·명시적 충돌·끊긴 참조·오래된 설정·관련성 낮은 Hook/Plugin 후보를 근거·영향 범위·확신 수준·해결 방법과 함께 제시. 발견/예상 적용/세션 검증을 분리. 정적 검사에서는 파일을 수정하거나 CLI/Hook/MCP/Plugin을 실행하지 않음. | P0 |
+| V0.6 Native AI Advisor | HM-08 / #37 | 실제 CLI 버전과 공식 문서 기준으로 비대화형 실행 및 부작용 제어 가능성을 검토. 한 공급자의 명시적 점검 요청에서 자료 범위 미리보기, 기존 인증 재사용, 결과 파싱, 취소·timeout·프로세스 정리까지 최소 검증. 안전 제어를 입증하지 못한 공급자는 보류. 사용량 소비와 제한을 표시. | P1, V0.5 분석 모델 뒤 |
+| V0.7 Harness Improvement | HM-09 / 신규 Issue 연결 예정 | Inspector/Advisor 결과를 Context·Skill·Rule·Role 등 변경 제안으로 바꾸고 diff·범위를 검토. 승인한 변경만 기존 백업·충돌 방지·복구 로직으로 저장. 자동 수정은 하지 않음. | P1 |
+| V0.8 Experience Loop | HM-10 / 신규 Issue 연결 예정 | 사용자가 선택한 Memory·작업 실패·피드백으로 수동 개선 후보를 생성하고 검증 전역 승격을 막음. 선택적 Harness Review Skill은 별도 승인·검토 대상으로 다룸. | P2 |
+| V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 단일 컴퓨터·단일 계정 사용자가 발견→이해→점검→제안 검토→승인 편집→재열람·복구를 완수할 수 있음. 다중 호스트·공유·Orchestration 없이도 핵심 완료 기준을 충족. | 출시 기준 |
+| Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
+
+현재 구현 상태, 실행 안전 실험과 남은 범위: [V0.5.0 구현 기록](HARNESS_MANAGER_V0.5.0.md). Issue #36/#37은 기존 PR #35 및 Epic #27과 함께 추적한다. #32/#33은 Open 상태를 보존하면서 선택 확장으로 재분류했다.
+
+### V0.5 분석 하위 작업
+
+| 하위 ID | 작업 | 통과 기준 |
+|---|---|---|
+| HM-07A | 정적 참조 그래프 | 스캔된 파일에서 문법을 이해하는 parser 기반 참조만 연결하고 실제 존재/부재를 검사. 텍스트 우연 일치를 명시적 참조로 만들지 않음 |
+| HM-07B | 적용 범위와 우선순위 | 공급자 공식 규칙 및 기존 설치 버전에 근거한 사용자/계정/프로젝트 계층을 표시. 지원 근거가 없으면 unknown/unsupported |
+| HM-07C | 충돌·중복 후보 | exact duplicate와 의미상 유사 후보를 구분. 자동 삭제, 자동 병합, 사용 안 함 단정 금지 |
+| HM-07D | Hook·Plugin 위험/관련성 후보 | 선언된 이벤트·조건·범위와 명시적 공급자 필드로 판단. 프로젝트/호스트 무관성은 근거가 있는 경우에만 후보로 표현 |
+| HM-07E | 설명 UI와 재확인 | 각 진단에 실제 파일 근거, 범위, 상태(발견/적용 예상/실제 검증), 영향, 확신, 사용자 해결 경로를 표시. 파일 변경 없는 검사 확인 |
+
 | 순위 | Issue | 목표 | 현재 구현/증거 | 남은 완료 기준 |
 |---|---|---|---|---|
 | M0 | #27 | 제품 정의·구 자산 보존·WBS | PRD/WBS와 Draft PR #35 존재 | 범위·상태 동기화; 미병합·미배포 |
@@ -9,8 +34,8 @@ Master Epic #27. 제품 정의: [HARNESS_MANAGER_PRD.md](HARNESS_MANAGER_PRD.md)
 | P0 · M2 | #29 HM-02 | 공식 파일 편집/생성/검증/복구 | 격리 GUI에서 열람→diff→저장→재열람→복구. 사용자/프로젝트 범위 생성·삭제·백업 복구와 동시 변경 거절을 검증. V0.4.0은 동일 원격 파일 allowlist, SHA-256 비교, 원격 백업 및 복구를 추가하고 Mac의 task-owned fixture에서 CRUD/restore를 검증. 원격 write는 atomically replace. 실제 사용자 설정은 변경하지 않음. |
 | P1 · M3 | #30 HM-03 | 실제 적용 범위와 충돌 분석 | Claude 설정 레이어 우선순위/충돌 진단 유지; Windows GUI의 WSL 설정 레이어 읽기는 worker에서 수행 | Claude Native 실제 적용 미확인. Codex/OpenCode 우선순위와 충돌은 확인되지 않은 상태로 남기며 공식 근거가 생긴 범위만 구현 |
 | P0 · HM-04 | #31 | Codex 다중 `CODEX_HOME` 발견·등록·전환·설정 관리, OpenCode 지원 및 OS 경로 검증 | Windows GUI의 다중 홈 탐색에 더해 실제 WSL `codex1/2/3` 래퍼에서 각각 선언한 Windows `CODEX_HOME`을 별칭으로 연결. 세 별칭 모두 각기 다른 설정 루트와 인증 파일 존재 확인. 인증 파일 내용과 모델 호출은 금지/미수행. 사용자 설정 탐색/편집/복구·Codex2/3 전환 흐름 통과 | OpenCode 전용 계정 탐지 여부와 macOS/Linux Native UI는 미검증. Windows/WSL wrapper 외 계정 등록/삭제는 Manager 메타데이터만 관리. WSL Native Codex 인증은 별도 |
-| P2 · M4 | #32 HM-05 | 선택적 공유 자산 및 Identity | 미착수 | 명시적 공유/해제와 프로젝트 격리; 기본 기능 지연 금지 |
-| P2 · M5 | #33 HM-06 | 독립 Orchestration 선택 연결 | 기존 실행 자산 보존, Manager 연결 미착수 | 요청된 경우에만 기존 자산 경로/상태 안내와 선택 실행; Manager와 독립 동작 |
+| Optional | #32 HM-05 | 선택적 공유 자산 및 Identity | 기존 공유 자산·설계 보존, 기본 local-first 흐름과 분리 | V1.0 필수 아님; 사용자가 명시적으로 선택하는 경우에만 공유 범위·해제·프로젝트 격리를 검증 |
+| Optional | #33 HM-06 | 독립 Orchestration 선택 연결 | 기존 실행 자산 보존, Manager 연결은 선택 확장 | V1.0 필수 아님; 기존 Orchestration 단독 동작을 유지하고 필요 시 연결 관계만 안전하게 표현 |
 
 2026-11-30 갱신: MainPC Windows GUI에서 Windows Native, WSL Native, 실제 셸 정의로 탐지한 WSL→Windows wrapper를 각각 표시한다. wrapper 모드에서는 Windows 사용자 설정 경로를 사용하며 WSL Native HOME과 섞지 않는다. `codex1/2/3` 별칭·실행 파일·세 CODEX_HOME 매핑을 현재 `.bash_aliases`에서 읽기 전용 확인했고, GUI 프로필 선택에서 각 설정 루트로 전환했다. Codex 인증 파일은 세 경로에서 존재 여부만 확인했으며 내용은 열지 않았다. Claude/OpenCode wrapper 설정 경로 역시 실제 GUI의 홈 화면에 표시했다. CLI, hook, MCP 서버는 실행하지 않았다.
 

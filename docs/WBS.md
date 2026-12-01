@@ -1,12 +1,12 @@
-# 실제 작업 분해와 상태
+# 이전 Orchestration WBS — 보존 기록
 
-> **2026-11-29 제품 피벗 — Harness Manager (신규 정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·관리하는 Native-first 로컬 도구로 전환한다. [신규 제품 정의](HARNESS_MANAGER_PRD.md) · [신규 WBS](HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 아래 내용은 이전 제품 방향 및 기존 구현 기록으로 보존한다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration에 보존한다. 첫 작업 #28. 이번 변경은 문서/계획 전환이며 코드 구현이나 병합·배포를 뜻하지 않는다.
-
-
-> **기존 구현/검증 단계의 문서.** 2026-11-28 이후 신규 제품 방향은 [제품 정의](PRODUCT_DEFINITION.md)와 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18)이 기준이다. 아래 기존 범위·기술 계약·검증 부채를 보존하며 #19에서 재사용 여부를 분류한다. 신규 설계의 완료 상태로 해석하지 않는다.
+> **2026-12-01 Master WBS는 [Harness Manager WBS](HARNESS_MANAGER_WBS.md)입니다.** 최신 Local-first 핵심 로드맵은 V0.5 Inspector, V0.6 Native AI Advisor, V0.7 Harness Improvement, V0.8 Experience Loop, V1.0 Local-first Harness Manager입니다. SSH, Shared Environment(#32), Orchestration(#33)은 선택 확장으로 분류되며 V1.0 필수 조건이 아닙니다. 이 문서 아래의 작업 분해는 이전 Orchestration 구현·검토 이력 보존용이며 현재 제품 로드맵으로 사용하지 않습니다.
 
 
-원격 쓰기용 테스트 보드가 지정되지 않아 이 표가 로컬 작업 정본이다. 기존 공통 보드에 이슈를 생성하지 않았다.
+> **역사 기록.** 아래 작업 분해와 검증 상태는 이전 Orchestration 프로그램의 기록이다. 현재 Harness Manager WBS/제품 방향이나 신규 완료 기준으로 해석하지 않는다.
+
+
+아래 표는 당시 원격 쓰기용 테스트 보드가 지정되지 않았던 이전 Orchestration 단계의 로컬 기록이다. 현재 Harness Manager의 Master WBS를 대체하지 않는다.
 
 | ID | 작업 / 완료 조건 | 선행 | 우선순위 | 현재 상태 |
 |---|---|---|---|---|

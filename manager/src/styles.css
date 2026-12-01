@@ -79,6 +79,12 @@ button { color: inherit; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .back { padding: 6px 10px; border: 1px solid #343740; border-radius: 8px; color: #d5d7dd; background: #22242a; cursor: pointer; font-size: 11px; }
 .note { margin-top: 9px; color: #b0b3bd; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.inspector-pane { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #30323a; }
+.inspector-finding { cursor: default; }
+.inspector-finding:hover { background: #1c1e24; border-color: #2d3038; }
+.inspector-evidence { margin-top: 4px; overflow-wrap: anywhere; }
+.inspector-relationship { min-width: 0; align-items: flex-start; font-size: 12px; }
+.inspector-relationship span:last-child { min-width: 0; overflow-wrap: anywhere; text-align: right; }
 .error { margin-top: 8px; color: #f08b8b; font-size: 11px; overflow-wrap: anywhere; }
 .advanced { color: #b4b7c1; font-size: 11px; }
 .advanced summary { width: fit-content; cursor: pointer; color: #aeb2c0; }

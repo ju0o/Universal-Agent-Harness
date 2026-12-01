@@ -38,13 +38,14 @@ function statFile(path: string, parseJson = false): FileStatus {
   let st;
   try { st = statSync(path); } catch { return { exists: false }; }
   if (!st.isFile()) return { exists: true, size: 0, readable: false, error: 'not-a-file' };
+  const modifiedAt = st.mtime.toISOString();
   let text: string;
-  try { text = readFileSync(path, 'utf8'); } catch { return { exists: true, size: st.size, readable: false, error: 'permission-denied' }; }
+  try { text = readFileSync(path, 'utf8'); } catch { return { exists: true, size: st.size, readable: false, modifiedAt, error: 'permission-denied' }; }
   if (parseJson) {
-    try { JSON.parse(text); return { exists: true, size: st.size, readable: true, parse: 'json-ok' }; }
-    catch { return { exists: true, size: st.size, readable: true, parse: 'json-error' }; }
+    try { JSON.parse(text); return { exists: true, size: st.size, readable: true, modifiedAt, parse: 'json-ok' }; }
+    catch { return { exists: true, size: st.size, readable: true, modifiedAt, parse: 'json-error' }; }
   }
-  return { exists: true, size: st.size, readable: true };
+  return { exists: true, size: st.size, readable: true, modifiedAt };
 }
 
 function listDir(path: string): string[] | null {

@@ -2,9 +2,10 @@
 // captures PNG screenshots, and (uitest) asserts the full edit/restore flow.
 // Hidden window (show:false) so the user's foreground is never touched.
 import { app, BrowserWindow } from 'electron';
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, mkdtempSync, rmSync, utimesSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 import { parseOpenCodeConfig } from './opencode-management.js';
 import { slugifyProjectDir } from '../src/ui-utils.js';
 
@@ -946,4 +947,54 @@ export async function remoteHostTest(alias: string, outDir: string): Promise<UiT
     if (!win.isDestroyed()) win.close();
   }
   return { uitest: 'remote-native-hosts', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
+/** Isolated GUI smoke for static Inspector. Uses synthetic files and never calls a provider CLI. */
+export async function inspectorTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-hm-inspector-'));
+  const configHome = join(root, 'claude-config');
+  const projectDir = join(root, 'project');
+  mkdirSync(join(configHome, 'rules'), { recursive: true });
+  mkdirSync(projectDir, { recursive: true });
+  const duplicate = 'Preserve existing files and inspect the exact change before applying any proposed update.';
+  writeFileSync(join(configHome, 'CLAUDE.md'), `${duplicate}\n\nSee @rules/team.md and @outside.md.`, 'utf8');
+  writeFileSync(join(configHome, 'rules', 'team.md'), 'Team guidance for the synthetic inspector fixture.', 'utf8');
+  const oldDate = new Date('2020-01-01T00:00:00.000Z');
+  utimesSync(join(configHome, 'rules', 'team.md'), oldDate, oldDate);
+  writeFileSync(join(projectDir, 'CLAUDE.md'), duplicate, 'utf8');
+  writeFileSync(join(configHome, 'settings.json'), JSON.stringify({ marker: 'fixture-private-marker', hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'fixture-command-must-not-run' }] }] } }, null, 2), 'utf8');
+  const oldConfig = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = configHome;
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  try {
+    await waitFor(win, 'tab-diag');
+    const reloaded = new Promise<void>((resolve) => win.webContents.once('did-finish-load', () => resolve()));
+    await win.webContents.executeJavaScript(`localStorage.setItem('harness-manager.projects.windows-native', ${JSON.stringify(JSON.stringify([projectDir]))}); location.reload()`);
+    await reloaded;
+    await waitFor(win, 'tab-diag');
+    await click(win, 'tab-diag');
+    await click(win, 'btn-static-inspector');
+    await waitFor(win, 'inspector-summary', 20000);
+    const reportText = await text(win, 'static-inspector');
+    const rows = await win.webContents.executeJavaScript(`({ findings:[...document.querySelectorAll('[data-testid="inspector-finding"]')].map(x=>x.innerText), relationships:[...document.querySelectorAll('.inspector-relationship')].map(x=>x.innerText), body:document.querySelector('[data-testid="static-inspector"]')?.innerText||'' })`);
+    if (!rows.findings.some((line: string) => line.includes('동일한 지침 문단'))) throw new Error('Inspector did not detect the synthetic duplicate instruction');
+    if (!rows.findings.some((line: string) => line.includes('오래되어 검토할 수 있는 항목'))) throw new Error('Inspector did not surface file age as a review candidate');
+    if (!rows.findings.some((line: string) => line.includes('사용자 전역') && line.includes('프로젝트'))) throw new Error('Inspector did not label affected scopes for the user');
+    if (!rows.relationships.some((line: string) => line.includes('참조 대상 발견')) || !rows.relationships.some((line: string) => line.includes('미확인'))) throw new Error('Inspector did not distinguish a discovered reference from an out-of-inventory candidate');
+    if (!reportText.includes('적용: 미검증') || !reportText.includes('모델·CLI·Hook·MCP 실행 없음')) throw new Error('Inspector UI did not keep application and execution status explicit');
+    if (rows.body.includes('fixture-private-marker') || rows.body.includes('fixture-command-must-not-run')) throw new Error('Inspector UI leaked fixture settings or command content');
+    step('static-inspector-gui', true, 'synthetic duplicate and explicit-reference relationships displayed; application marked unverified');
+    step('read-only-boundary', true, 'settings and Hook command remained metadata-only; no provider CLI or command was invoked');
+    await shot(win, outDir, 'v050-inspector-diagnostics');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'v050-inspector-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    if (oldConfig === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = oldConfig;
+    rmSync(root, { recursive: true, force: true });
+  }
+  return { uitest: 'static-inspector', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }

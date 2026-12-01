@@ -1,9 +1,17 @@
 # Universal Agent Harness — 제품 정의 (2026-11-28)
 
-> **2026-11-29 제품 피벗 — Harness Manager (신규 정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·관리하는 Native-first 로컬 도구로 전환한다. [신규 제품 정의](HARNESS_MANAGER_PRD.md) · [신규 WBS](HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 아래 내용은 이전 제품 방향 및 기존 구현 기록으로 보존한다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration에 보존한다. 첫 작업 #28. 이번 변경은 문서/계획 전환이며 코드 구현이나 병합·배포를 뜻하지 않는다.
+> **2026-12-01 현재 방향.** Harness Manager는 단일 컴퓨터·단일 계정에서도 완결된 가치를 제공하는 Local-first Native AI 업무 환경 검사·개선 제품이다. 정본은 [Harness Manager PRD](HARNESS_MANAGER_PRD.md)와 [Master Roadmap](HARNESS_MANAGER_WBS.md), 이슈 추적은 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27) 및 [PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)다. V0.5 Inspector부터 V1.0까지가 핵심 경로다. 기존 SSH, Shared Environment(#32), Orchestration(#33)은 삭제하지 않고 선택 확장으로 보존한다.
+
+## 현재 제품 정의 요약
+
+사용자는 자기 컴퓨터에서 Claude Code, Codex 또는 OpenCode가 실제로 발견할 수 있는 업무 지침·기억·Skill·Hook·Role·Rule·Tool·설정을 탐색한다. Manager는 정적으로 확인된 파일 관계와 공급자 공식 로딩 규칙을 설명하고, 파일 존재와 실행 세션에 실제 적용되었음을 구분한다. 이후 사용자가 선택한 경우에만 이미 설치되고 인증된 공식 CLI를 이용하는 Advisor를 실행하며, AI가 제안한 변경은 사용자의 검토·승인 전에는 적용하지 않는다.
+
+1인/1계정/1컴퓨터 환경을 먼저 지원한다. 다른 컴퓨터로 연결·공유하거나 작업자를 실행하는 것은 기본 설치, 기본 사용 흐름, V1.0 출시의 전제 조건이 아니다. 기존 Passive/Active 설계와 검증 문서는 당시 상태를 보존하는 역사 기록이며 현재 제품 범위의 정본은 아니다.
 
 
-**방향 확정 / 구현 미착수.** 사용자와 합의한 신규 제품 정의다. 기존 구현은 별도 검토 후보이며 신규 설계가 구현되었다는 뜻이 아니다. 계획 정본은 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18), 첫 작업은 [#19](https://github.com/ju0o/Universal-Agent-Harness/issues/19)다.
+## 2026-11-28 당시 Passive / Active 제품 방향 — 역사 기록
+
+**당시 방향 확정 / 구현 미착수.** 아래 내용은 2026-11-28 시점의 제품 논의와 근거를 보존한다. 현재 구현과 로드맵의 정본은 위 Harness Manager 문서다. 당시 계획의 정본은 [Epic #18](https://github.com/ju0o/Universal-Agent-Harness/issues/18), 첫 작업은 [#19](https://github.com/ju0o/Universal-Agent-Harness/issues/19)였다.
 
 ## 목적
 AI 모델을 대체하거나 새 CLI를 만드는 것이 아니다. 기존 Claude Code, Codex, OpenCode를 그대로 사용하면서 개별 에이전트의 업무 능력과 경험 연속성을 강화하고, 필요할 때만 여러 CLI 에이전트가 소통·협업하도록 한다.

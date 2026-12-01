@@ -47,7 +47,10 @@ describe('fixture: populated home', () => {
     const byKey = Object.fromEntries(r.files.map((f) => [f.key, f]));
     const settings = byKey['user-settings'].status;
     assert.equal(settings.exists, true);
-    if (settings.exists) assert.equal(settings.parse, 'json-ok');
+    if (settings.exists) {
+      assert.equal(settings.parse, 'json-ok');
+      assert.ok(settings.modifiedAt && Number.isFinite(Date.parse(settings.modifiedAt)));
+    }
     assert.equal(byKey['user-claude-md'].status.exists, true);
     const agents = byKey['agents-dir'].status;
     assert.equal(agents.exists, true);

@@ -2,6 +2,8 @@ export interface FileStatus {
   exists: boolean;
   size?: number;
   readable?: boolean;
+  /** Local file metadata only; absence does not imply a new file or missing content. */
+  modifiedAt?: string;
   parse?: string;
   error?: string;
 }
@@ -13,6 +15,7 @@ export {
   type ClaudeCommandHook, updateClaudeProjectMcp, type ClaudeMcpServerInput, updateOpenCodeMcp, type OpenCodeMcpServerInput, codexAgentToml,
 } from './ui-utils.js';
 export { listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting } from '../electron/codex-management.js';
+export { inspectHarness, type InspectorFile, type InspectorReport, type InspectorFinding } from '../electron/inspector.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
 export interface ScannedFile {
   key: string;

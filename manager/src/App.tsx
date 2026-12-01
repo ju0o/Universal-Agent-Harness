@@ -6,6 +6,7 @@ import {
   listCodexMcp, updateCodexMcp, listCodexHooks, updateCodexHook, listCodexPlugins, updateCodexPluginEnabled, readCodexSetting, setCodexSetting,
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
+  inspectHarness, type InspectorFile, type InspectorReport,
 } from './api.js';
 
 type Screen =
@@ -691,11 +692,112 @@ export default function App() {
           <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
-        {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} targetId={targetId} /> : <div className="note">적용 범위 분석은 Claude Code 설정을 기준으로 합니다. 이 공급자의 스코프 규칙은 확인 중이며, 파일 존재 여부로 판단하세요.</div>}
+        <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
+          const all = [...scan.files, ...scan.projects.flatMap((project) => project.files)];
+          const file = all.find((item) => item.path === path && !item.section);
+          if (file) setScreen({ name: 'detail', file, back: { name: 'claude', tab } });
+        }} />
+        {scan.provider === 'claude' ? <ScopeAnalysis scan={scan} projectPaths={projectPaths} targetId={targetId} /> : <div className="note">공급자별 설정 우선순위의 일부는 공식 구조와 기존 파서 기준으로만 표시합니다. 실제 실행 적용은 각 CLI 세션에서 확인해야 합니다.</div>}
         </div>
       )}
     </div>
   );
+}
+
+const INSPECTOR_KIND: Record<string, InspectorFile['kind'] | undefined> = {
+  context: 'context', rules: 'rules', settings: 'settings', memory: 'memory', skills: 'skills',
+  agents: 'roles', 'hooks-config': 'hooks', 'mcp-config': 'tools', tools: 'tools',
+};
+
+const INSPECTOR_SCOPE_LABEL: Record<InspectorFile['scope'], string> = {
+  managed: '조직 관리', install: '설치 기본값', user: '사용자 전역', account: '선택 계정', project: '프로젝트', unknown: '범위 미확인',
+};
+const INSPECTOR_SEVERITY_LABEL: Record<'info' | 'warning' | 'error', string> = {
+  info: '정보', warning: '확인 필요', error: '오류',
+};
+
+function flattenDiscovered(files: ScannedFile[]): ScannedFile[] {
+  const out: ScannedFile[] = [];
+  const seen = new Set<string>();
+  const visit = (items: ScannedFile[]) => items.forEach((file) => {
+    const kind = INSPECTOR_KIND[file.kind];
+    const key = `${file.scope}\n${file.path}`;
+    const rulesDirectory = file.kind === 'rules' && !/\.(?:md|markdown|rules)$/i.test(file.path);
+    if (kind && !file.section && file.kind !== 'dir' && !rulesDirectory && !seen.has(key)) { seen.add(key); out.push(file); }
+    if (file.children) visit(file.children);
+  });
+  visit(files);
+  return out;
+}
+
+function StaticInspector({ scan, codexHome, remote, onOpen }: { scan: ClaudeScan; codexHome: string; remote: boolean; onOpen: (path: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<InspectorReport | null>(null);
+  const [error, setError] = useState('');
+  const [skipped, setSkipped] = useState(0);
+  const run = async () => {
+    setBusy(true); setError(''); setReport(null);
+    try {
+      const discovered = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).slice(0, 160);
+      let totalBytes = 0;
+      const inspectOne = async (item: ScannedFile): Promise<InspectorFile> => {
+        const kind = INSPECTOR_KIND[item.kind]!;
+        const scope = item.scope === 'project' ? 'project' : item.scope === 'install' ? 'install' : scan.provider === 'codex' && item.scope === 'user' ? 'account' : item.scope === 'user' ? 'user' : 'unknown';
+        const row: InspectorFile = {
+          id: `${scope}:${item.path}`, provider: scan.provider, scope,
+          ...(scope === 'project' ? { projectId: scan.projects.find((project) => project.files.some((candidate) => candidate.path === item.path))?.input } : {}),
+          ...(scan.provider === 'codex' ? { accountId: codexHome || scan.configHome } : {}),
+          path: item.path, kind, exists: item.status.exists, readable: item.status.exists && item.status.readable !== false,
+          ...(item.status.modifiedAt ? { modifiedAt: item.status.modifiedAt } : {}),
+          application: 'unknown',
+        };
+        // Only instruction-like Markdown is opened for text analysis. Settings,
+        // MCP, Hooks, Memory databases and plugin code remain metadata-only.
+        const isInstruction = ['context', 'rules', 'skills', 'roles'].includes(kind);
+        const size = item.status.size ?? 0;
+        if (isInstruction && row.readable && size <= 256 * 1024 && totalBytes + size <= 2 * 1024 * 1024) {
+          totalBytes += size;
+          try {
+            const result = await window.manager.read(item.path);
+            if (result.size <= 256 * 1024 && totalBytes + Math.max(0, result.size - size) <= 2 * 1024 * 1024) { row.content = result.text; totalBytes += Math.max(0, result.size - size); }
+            else totalBytes -= size;
+          }
+          catch { totalBytes -= size; row.readable = false; }
+        }
+        return row;
+      };
+      const files: InspectorFile[] = [];
+      for (let i = 0; i < discovered.length; i += 6) files.push(...await Promise.all(discovered.slice(i, i + 6).map(inspectOne)));
+      const readableText = files.filter((file) => file.content !== undefined).length;
+      setSkipped(Math.max(0, discovered.length - files.length) + files.filter((file) => ['context', 'rules', 'skills', 'roles'].includes(file.kind) && file.readable && file.content === undefined).length);
+      setReport(inspectHarness({ provider: scan.provider, files }));
+      if (!readableText && discovered.length) setError('읽기 가능한 지침 파일이 없어 설정 내용 분석은 수행하지 않았습니다. 발견 항목과 적용 여부 상태만 표시합니다.');
+    } catch (e) { setError(String(e).slice(0, 240)); }
+    finally { setBusy(false); }
+  };
+  return <section className="inspector-pane" data-testid="static-inspector">
+    <div className="row"><strong>정적 Harness Inspector</strong><span>모델·CLI·Hook·MCP 실행 없음</span></div>
+    <div className="sub">선택한 {scan.provider} 환경에서 발견된 항목만 분석합니다. 설정 원문은 화면에 내보내지 않습니다. 파일 존재만으로 실제 적용을 판단하지 않습니다.</div>
+    {remote ? <div className="note">SSH 환경의 대량 분석은 아직 지원하지 않습니다. 원격 파일별 열람은 기존 설정 화면에서 할 수 있습니다.</div> : <button className="btn" data-testid="btn-static-inspector" disabled={busy} onClick={run}>{busy ? '정적 분석 중…' : '발견 항목 정적 점검'}</button>}
+    {error && <div className="note" role="status">{error}</div>}
+    {report && <>
+      <div className="row" data-testid="inspector-summary"><span>{report.findings.length}개 관찰 · {report.relationships.length}개 참조</span><span>적용: 미검증</span></div>
+      {skipped > 0 && <div className="sub">크기 제한 또는 탐색 범위로 {skipped}개 내용은 열지 않았습니다.</div>}
+      {report.findings.length === 0 && <div className="note">현재 입력 범위에서 정적 발견 항목이 없습니다. 전체 환경이 문제없다고 확정한 결과는 아닙니다.</div>}
+      {report.findings.map((finding) => <article className="card inspector-finding" key={finding.id} data-testid="inspector-finding">
+        <div className="row"><strong>{finding.title}</strong><span>{finding.certainty === 'confirmed' ? '확인됨' : '후보'} · {INSPECTOR_SEVERITY_LABEL[finding.severity]}</span></div>
+        <div className="sub">{finding.summary}</div>
+        {finding.evidence.map((evidence) => <div className="path inspector-evidence" key={evidence} title={evidence}>{evidence}</div>)}
+        <div className="note">영향 범위: {finding.affectedScopes.map((scope) => INSPECTOR_SCOPE_LABEL[scope]).join(', ') || '확인 불가'} · 실제 적용: {finding.actualApplication === 'unknown' ? '미검증' : finding.actualApplication === 'loaded' ? '세션에서 확인' : '적용되지 않음'}</div>
+        <div className="sub">권장 확인: {finding.resolution}</div>
+        {finding.affectedFileIds.map((id) => <button className="back" key={id} onClick={() => onOpen(id.slice(id.indexOf(':') + 1))}>항목 열기</button>)}
+      </article>)}
+      {report.relationships.map((relationship, index) => <div className="row inspector-relationship" key={`${relationship.fromFileId}:${index}`}>
+        <span>{relationship.status === 'resolved' ? '참조 대상 발견' : relationship.status === 'missing' ? '대상 누락 확인' : '이번 탐색에서 미확인'}</span>
+        <span>{relationship.certainty === 'confirmed' ? '확인됨' : '후보'} · {relationship.targetPath}</span>
+      </div>)}
+    </>}
+  </section>;
 }
 
 function ScopeAnalysis({ scan, projectPaths, targetId }: { scan: ClaudeScan | null; projectPaths: string[]; targetId: string }) {

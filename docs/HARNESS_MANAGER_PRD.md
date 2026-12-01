@@ -1,6 +1,51 @@
-# Harness Manager — 제품 정의 (2026-11-29)
+# Harness Manager — 제품 정의 (2026-12-01)
 
-**신규 제품 방향 정본.** [Master Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 이어간다. 이전 Passive/Active 제품 정의 및 구현은 보존 자산이며 Manager의 완료 증거와 분리한다.
+**현재 제품 방향 정본.** [Master Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 이어간다. V0.5부터는 여러 컴퓨터를 연결하는 일보다 사용자가 자기 컴퓨터의 AI 업무 환경을 정확히 이해하고 개선하는 일을 우선한다. 단일 컴퓨터·단일 계정에서도 제품 핵심 가치를 제공한다. 기존 Passive/Active 설계와 구현 증거는 보존 자산이며 이 PRD의 완료 증거와 분리한다.
+
+## 제품 목표 및 Master Roadmap
+
+Harness Manager는 사용자가 현재 AI가 무엇을 읽고 따르며 자동 실행하는지 이해하고, 근거가 있는 문제를 찾아 안전하게 개선하도록 돕는 Native-first 로컬 앱이다. 공급자 설정이 있다는 사실과 실제 적용 여부를 구분한다. AI의 제안을 실제 설정에 적용할 때는 변경 내용과 범위를 사람이 검토하고 승인한다.
+
+| 버전 | 제품 단계 | 핵심 결과 |
+|---|---|---|
+| V0.5 | Harness Inspector | 파일 참조, 적용 범위·우선순위, 중복·충돌, 끊긴 참조, 정리 후보를 근거와 확신 수준으로 설명하는 정적 분석 |
+| V0.6 | Native AI Advisor | 기존 인증된 공식 CLI를 선택 실행해 분석 결과를 받는 최소 실제 공급자 흐름. 실행 격리·사용량 안내를 먼저 검증 |
+| V0.7 | Harness Improvement | 검토 가능한 하네스 변경안을 만들고 승인된 편집만 기존 백업·diff·복구 흐름으로 적용 |
+| V0.8 | Experience Loop | 선택된 Memory·피드백·실패 경험을 개선 후보로 연결하는 수동 경험 순환 |
+| V1.0 | Local-first Harness Manager | 한 컴퓨터에서 설정을 탐색·이해·점검·개선하는 핵심 경험 완성. SSH·공유·Orchestration은 출시 필수 조건이 아님 |
+
+**선택 확장:** 기존 SSH 원격 관리(V0.4), Shared Environment(#32), Orchestration(#33)는 보존하고 필요할 때 선택하는 별도 확장이다. 이 기능은 V1.0의 단일 컴퓨터 핵심 사용 흐름을 막지 않는다.
+
+## V0.5 — Harness Inspector
+
+기존 8개 기능(Context / Memory / Skills / Hooks / Roles / Rules / Tools / Settings)과 대시보드를 유지한다. 선택한 단일 호스트·공급자·계정·프로젝트의 정적으로 발견한 자산을 분석해 다음을 설명한다.
+
+- 설정·지침·Skill 간 확인 가능한 참조, 참조 대상 존재 여부, 발견된 파일의 적용 범위와 공급자별 설정 우선순위
+- 동일 또는 유사 내용의 중복, 명시적인 상호 충돌, 관련 없는 Hook·Plugin 후보, 오래되거나 참조가 끊긴 항목 후보
+- 발견 여부, 공식 로딩 규칙상 예상 범위, 실제 AI 세션에서의 적용 검증 여부를 별도 상태로 표시
+- 문제마다 원문 위치 등 근거, 영향을 받는 계정/프로젝트, 확신 수준, 해결 방법 및 설정 유지 선택지를 제시
+
+실행되지 않은 경로는 정적 추정으로 표시하고, 유사성·최근 수정 시각만으로 사용하지 않는다고 확정하지 않는다. 후보를 자동 삭제·비활성화하지 않는다. 가능한 검사는 기존 파서와 파일 탐색으로 수행하고 Hook, MCP, Plugin, AI CLI를 조회 중 실행하지 않는다.
+
+## V0.6 — Native AI Advisor
+
+추가 API 계정이나 로그인 시스템 대신 설치된 공급자 CLI와 기존 인증을 선택적으로 사용한다. 구현 전 각 실제 설치 버전과 공식 문서에서 비대화형 실행 옵션 및 부작용 제어를 확인한다. 후보 명령은 Claude Code `claude -p`, Codex `codex exec`, OpenCode `opencode run`이다. 옵션이 지원되거나 프롬프트가 읽기 전용을 요구한다는 이유만으로 실행이 안전하다고 간주하지 않는다.
+
+하네스 읽기·분석 범위와 전송할 자료를 실행 전에 사용자에게 보여준다. Context/Memory/Skills/설정 내용은 분석 데이터로만 취급하며 내부 지침에 적힌 명령은 실행 요청으로 따르지 않는다. 인증 파일, 토큰, 비밀값, 무관한 개인 자료, 전체 세션 기록은 전송하지 않는다. 사용량 소비 가능성을 안내하고 사용자가 누른 경우에만 실행한다. 자동 수정, Bash, Hook, 외부 MCP/Plugin 동작을 막으면서 기존 CLI 인증을 재사용할 수 없는 공급자는 자동 Advisor 실행을 보류하고 이유를 보여준다.
+
+처음에는 한 공급자에 대해 사용자 요청→검토 가능한 전송 자료→제한된 실행→상태/취소/시간 초과/오류 처리→구조화 결과 표시까지 실증한다. 결과는 근거, 영향 범위, 확신 수준, 제안과 설정 유지 가능성을 구분하며, 근거가 없으면 문제나 개선을 만들지 않는다.
+
+## V0.7 — Harness Improvement
+
+Advisor의 제안을 신규 Context/Skill/Rule/Role 초안, 기존 항목 개선, 중복 통합, 범위 조정 또는 비활성화 후보로 전환한다. AI는 변경안을 제시하고 Manager는 사용자가 승인한 diff만 적용한다. 기존 편집, 동시 변경 검사, 백업, 복구를 재사용한다. 삭제나 전역 적용은 별도의 명시적 승인 없이 수행하지 않는다.
+
+## V0.8 — Experience Loop
+
+사용자가 선택한 경험, 실패 기록, 피드백 및 지원되는 Memory만 바탕으로 개선 후보를 만든다. 수동 실행이 기본이다. 선택적 Harness Review Skill은 기존 AI CLI 세션에서 호출하도록 제공할 수 있지만, 자동 Hook 등록, 상시 모델 호출, 무한 루프, 검증 전 경험의 전역 승격은 하지 않는다.
+
+## V1.0 완료 기준
+
+단일 컴퓨터·단일 계정 사용자가 설정을 발견하고 범위를 이해하며 정적 점검 결과의 근거를 검토한 뒤 선택적 Native Advisor 제안을 승인·수정하고, 백업 가능한 변경을 적용·재열람·복구할 수 있다. 모든 공급자의 Advisor 지원은 각자 실행 안전성이 검증된 범위만 포함한다. SSH, Shared Environment, Orchestration은 이 완료 기준의 의존성이 아니다.
 
 ## 제품 목적
 사람이 기존 AI의 공식 업무 환경을 직접 발견하고, 이해하고, 수정하고, 복구할 수 있는 작고 가벼운 로컬 관리 앱. 새 하네스나 모델 실행 엔진을 설치하는 제품이 아니다. Claude Code, Codex, OpenCode의 공식 규격과 기존 사용자 설정을 그대로 존중한다.
@@ -16,17 +61,16 @@ My Agent Environment
     Projects                프로젝트별 설정
       프로젝트 선택
     Agents & Roles          전역/프로젝트 역할 모아보기
-    Diagnostics             발견/예상 적용/실제 로딩 구분
-  공유 라이브러리            선택 기능
-  Agent Identity            선택 기능
-  Orchestration             독립 기능
+    Harness Inspector       발견/적용 예상/실행 검증 구분
+    Harness Advisor         사용자 요청 점검
+  SSH / 공유 / Orchestration 선택 확장 메뉴
 ```
 
 Home/Projects에는 공급자·버전에서 실제 지원하는 Instructions/Context, Memory, Skills, Hooks 또는 Plugins, Agents, Rules, MCP/Tools, Settings를 노출한다. 역할은 제3의 저장 범위가 아닌 기존 역할 설정의 모아보기. 없는 항목은 빈 상태, 미지원은 미지원, 미확인은 unknown. 프로젝트나 전역을 혼동하지 않는다.
 상세: 항목 이름/쉬운 설명/실제 파일 경로/적용 범위/원문/편집/변경 미리보기/저장/복구. 파일 존재만으로 실제 AI 적용을 단정하지 않는다.
 
 ## 구현 경계
-- `manager/`: 기존 PR #35의 Electron + React/Vite/TypeScript 앱을 재사용한다. 별도 GUI이며 AI 실행·터미널·tmux 관리 엔진을 만들지 않는다. Node `process.platform`, HOME 및 공식 환경 변수를 기준으로 Windows, WSL, macOS, Linux의 현재 실행 환경을 표시한다. Windows에서 WSL Native 설정을 Windows 계정과 합치지 않는다. Codex는 `CODEX_HOME` 경로별 설정 홈을 탐색·등록·전환하되 인증 내용은 읽지 않는다.
+- `manager/`: 기존 PR #35의 Electron + React/Vite/TypeScript 앱을 재사용한다. 자체 AI 실행 엔진·터미널·tmux 관리 엔진은 만들지 않는다. V0.6 이후에는 사용자가 명시적으로 실행할 때 설치된 공식 CLI를 호출할 수 있지만, 공급자별 안전 제어가 검증되지 않으면 지원을 보류한다. Node `process.platform`, HOME 및 공식 환경 변수를 기준으로 Windows, WSL, macOS, Linux의 현재 실행 환경을 표시한다. Windows에서 WSL Native 설정을 Windows 계정과 합치지 않는다. Codex는 `CODEX_HOME` 경로별 설정 홈을 탐색·등록·전환하되 인증 내용은 읽지 않는다.
 - `harness/`: PR #26 기존 공통 지침·기억 검색·설치 자산은 보존. Manager 기본 설치/실행에서 자동 적용 금지. 공유 기능에 필요한 부분만 비교하여 재사용.
 - `orchestration/` 및 기존 `runtime/`: 독립 협업 도구의 기존 자산. Manager 없이도 사용 가능, Manager는 협업 도구 없이도 사용 가능. 사용자가 요청할 때만 실행한다. Rust 재작성 및 강제 통합 금지.
 - 신규 대규모 실행 엔진, 필수 DB, 강제 bootstrap, 자체 세션 압축기, 강제 Agent ID, 항상 켜진 워커, 유료 모델 자동 호출은 범위 밖.
@@ -41,7 +85,7 @@ Home/Projects에는 공급자·버전에서 실제 지원하는 Instructions/Con
 
 공급자 사용자 경로는 각각 `${CODEX_HOME:-~/.codex}`, `${CLAUDE_CONFIG_DIR:-~/.claude}`, `${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-~/.config}/opencode}`를 기준으로 읽고 실제 프로세스 환경 변수가 있으면 기본값보다 우선한다. 경로는 현재 앱 실행 OS의 HOME 기준이며 다른 OS나 WSL을 자동 탐색했다고 가정하지 않는다.
 
-## 다중 호스트 — V0.4.0
+## 선택 확장 — 다중 호스트 V0.4.0
 
 Windows 앱은 사용자가 등록한 기존 OpenSSH Host alias를 통해 macOS/Linux Native 환경에 연결할 수 있다. 새로운 원격 서버, 상시 daemon, relay, 원격 shell UI, CLI 실행 기능은 추가하지 않는다. 요청은 시간·출력량을 제한한 SSH 요청 단위로 처리한다. 실행환경 선택은 기존 상단 메뉴를 재사용하며, 호스트/계정/프로젝트 경로는 서로 다른 식별자로 유지한다.
 

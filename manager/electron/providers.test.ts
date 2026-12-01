@@ -55,7 +55,9 @@ describe('codex scan (fixture)', () => {
     const r = scanCodex(cxHome, [], selected);
     assert.equal(r.configHome, selected);
     assert.equal(r.files.find((f) => f.key === 'codex-agents-md')?.path, join(selected, 'AGENTS.md'));
-    assert.equal(r.files.find((f) => f.key === 'codex-agents-md')?.status.exists, true);
+    const agentFile = r.files.find((f) => f.key === 'codex-agents-md');
+    assert.equal(agentFile?.status.exists, true);
+    if (agentFile?.status.exists) assert.ok(agentFile.status.modifiedAt && Number.isFinite(Date.parse(agentFile.status.modifiedAt)));
   });
 });
 

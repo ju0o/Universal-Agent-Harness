@@ -1,13 +1,13 @@
 # Universal Agent Harness
 
-> **2026-11-29 제품 피벗 — Harness Manager (정본).** 기존 공식 AI 업무 환경을 사람이 탐색·편집·복구하는 Native-first 로컬 앱으로 관리한다. [제품 정의](docs/HARNESS_MANAGER_PRD.md) · [신규 WBS](docs/HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27). 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 진행 중이며 미병합·미배포다. 이전 #18~#24의 자체 Passive 확장은 신규 기본 범위가 아니다. 기존 실행 자산은 독립 Orchestration으로 보존한다.
+> **2026-12-01 제품 방향 — Local-first Harness Manager.** 사용자가 한 대의 컴퓨터와 한 계정만 사용해도 자기 AI의 지침·기억·Skill·Hook·도구·설정을 이해하고 안전하게 개선하도록 돕는다. [제품 정의](docs/HARNESS_MANAGER_PRD.md) · [Master Roadmap](docs/HARNESS_MANAGER_WBS.md) · [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27) · [PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35). V0.5 Inspector → V0.6 Native AI Advisor → V0.7 Harness Improvement → V0.8 Experience Loop → V1.0 Local-first completion이 핵심 경로다. 기존 SSH, Shared Environment(#32), Orchestration(#33)은 보존되는 선택 확장이며 V1.0 필수 조건이 아니다.
 
 
 > **이전 제품 방향 기록 (2026-11-28).** Passive Harness와 Active Orchestration 분리 설계의 당시 기준입니다. 현재 정본과 작업 상태는 위 Harness Manager PRD/WBS 및 Draft PR #35를 따릅니다.
 
 ## Harness Manager 빠른 시작
 
-Windows에서 기존 앱을 실행하려면 다음을 사용합니다. 현재 구현 브랜치와 PR #35는 Draft이며, 미병합·미배포입니다.
+Windows 개인용 V0.5.0 Portable 후보는 `manager/release/Harness-Manager-0.5.0-portable.exe`입니다 (94,364,812 bytes, SHA-256 `92A84212C8201910E0E44F1B6504228588FEAE660E794BE379ABE71851053AC0`). V0.4.0 이전 실행 파일도 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager

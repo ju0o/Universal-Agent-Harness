@@ -11,7 +11,7 @@ import type { RuntimeEnvironment } from './environment.js';
 
 export type FileStatus =
   | { exists: false }
-  | { exists: true; size: number; readable: boolean; parse?: 'json-ok' | 'json-error' | 'not-json'; error?: string };
+  | { exists: true; size: number; readable: boolean; modifiedAt?: string; parse?: 'json-ok' | 'json-error' | 'not-json'; error?: string };
 
 export type ScannedKind = 'settings' | 'memory' | 'agents' | 'skills' | 'hooks-config' | 'mcp-config' | 'auth' | 'config-sensitive' | 'dir' | 'other' | 'context' | 'rules' | 'tools';
 
@@ -132,18 +132,19 @@ function statFile(path: string, opts: { parseJson?: boolean } = {}): FileStatus 
     return { exists: false };
   }
   if (!st.isFile()) return { exists: true, size: 0, readable: false, error: 'not-a-file' };
+  const modifiedAt = st.mtime.toISOString();
   let text: string | null = null;
   try {
     text = readFileSync(path, 'utf8');
   } catch (e) {
-    return { exists: true, size: st.size, readable: false, error: 'permission-denied' };
+    return { exists: true, size: st.size, readable: false, modifiedAt, error: 'permission-denied' };
   }
-  if (!opts.parseJson) return { exists: true, size: st.size, readable: true };
+  if (!opts.parseJson) return { exists: true, size: st.size, readable: true, modifiedAt };
   try {
     JSON.parse(text);
-    return { exists: true, size: st.size, readable: true, parse: 'json-ok' };
+    return { exists: true, size: st.size, readable: true, modifiedAt, parse: 'json-ok' };
   } catch {
-    return { exists: true, size: st.size, readable: true, parse: 'json-error' };
+    return { exists: true, size: st.size, readable: true, modifiedAt, parse: 'json-error' };
   }
 }
 
