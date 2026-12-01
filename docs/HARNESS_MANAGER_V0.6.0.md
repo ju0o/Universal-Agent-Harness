@@ -38,7 +38,7 @@ V0.7 신규 기능은 시작하지 않았다. 이번 문서는 V0.5 Inspector �
 
 - V0.5.0 Portable 덮어쓰기 기록: V0.5.0 문서에 기록된 해시 `92A84212…51053AC`(94,364,812 bytes)와 현재 파일 `6626AC58…08983`(94,381,634 bytes)은 동일한 파일이 아니다. V0.6 작업 중 같은 버전 번호로 재빌드하면서 덮어썼다. 원본 백업은 없으므로 복구 불가 상태로 기록한다.
 - 보호 장치: `manager/scripts/guard-release.mjs`를 `dist:win:portable` 앞에 연결했다. 같은 버전 실행 파일이 있으면 `manager/release/backup/`에 타임스탬프 사본을 남긴 뒤 빌드한다. `release/`는 gitignore된 로컬 개인용 산출이며 공개 배포가 아니다.
-- V0.6.0 Portable: `manager/release/Harness-Manager-0.6.0-portable.exe`, 94,380,816 bytes, SHA-256 `A71DC461…DF2963`, 패키지 `--smoke-gui` 종료 코드 0.
+- V0.6.0 Portable: `manager/release/Harness-Manager-0.6.0-portable.exe`, 94,382,919 bytes, SHA-256 `FA9B5F669E681D9342927974803567C3F774BB9996F52D62503F261C5279D9F7`, 패키지 `--smoke-gui` 종료 코드 0. 이전 빌드(`A71DC461…DF2963`)는 `manager/release/backup/`에 타임스탬프 사본으로 보존된다.
 
 ## 5. 검증
 
