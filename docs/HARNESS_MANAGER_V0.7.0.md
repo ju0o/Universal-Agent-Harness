@@ -75,6 +75,6 @@ V0.6 dogfooding 후보를 초기 검증 대상으로 연결했다.
 
 ## 9. 결과물
 
-- V0.7.0 Portable: `manager/release/Harness-Manager-0.7.0-portable.exe`, Windows x64, 94,392,879 bytes, SHA-256 `CEE2018AAF2E7F44FF188A5EB14F9A6C988F4E99962F2E8FBB2054B8D41150B1`, 패키지 `--smoke-gui` 종료 코드 0.
+- V0.7.0 Portable: `manager/release/Harness-Manager-0.7.0-portable.exe`, Windows x64, 94,389,962 bytes, SHA-256 `97342B5316BA712DAA3A1A48E28BB42E592D00A4B32EE523A7227CED37A3FC99`, 패키지 `--smoke-gui` 종료 코드 0. 리뷰 지적(새 초안 승인 게이트) 반영 후 최종 코드로 재빌드했다. 이전 0.7.0 빌드 사본은 `manager/release/backup/`에 타임스탬프 사본으로 보존된다.
 - 기존 0.6.0 Portable과 `release/backup/` 사본은 보존한다. `guard-release.mjs`가 같은 버전 덮어쓰기 전 백업을 남긴다.
 - 독립 리뷰는 사용 가능한 리뷰어로 진행하고, PR #35는 Draft 유지, 병합·공개 전환 없음.
