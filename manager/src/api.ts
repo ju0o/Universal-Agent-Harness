@@ -22,6 +22,36 @@ export { buildImprovementProposals, commonParagraph, proposalsFromAdvisor, type 
 export { analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, type ExperienceCandidate, type ExperienceMemory } from '../electron/experience.js';
 export { buildTranslationPrompt, buildExplainPrompt, translationCacheKey, lookupTranslationCache, pruneTranslationCache, type TranslationMode, type TranslationLang, type TranslationCacheEntry, type TranslationCacheKey, type TranslationLookup, type TranslationPromptInput } from '../electron/translation.js';
 export { parseOpenCodeConfig, getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcp as updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeAgentInput, type OpenCodeJson } from '../electron/opencode-management.js';
+export interface WorkspaceProjectDto {
+  id: string;
+  name: string;
+  status: string;
+  protected: boolean;
+  reason: string;
+  origin: string | null;
+  primaryPath: string | null;
+  plannedPath: string | null;
+  exists: boolean;
+  counts: { checkouts: number; worktrees: number; dirty_paths: number; unpushed_paths: number };
+  checkouts: { path: string; branch?: string | null; dirty?: number; origin?: string }[];
+  worktrees: { path: string; branch?: string; dirty?: number; ahead?: number; upstream?: string | null; ok?: boolean; removed_at?: string }[];
+  path_migrated: boolean;
+  archived: boolean;
+  live_session: string | null;
+  last_verified_at: string | null;
+}
+
+export interface WorkspaceStateDto {
+  root: string | null;
+  source: 'setting' | 'env' | 'none';
+  exists: boolean;
+  error?: string;
+  generatedAt: string | null;
+  host: string | null;
+  summary: { projects: number; protected: number; byStatus: Record<string, number>; checkouts: number; worktrees: number } | null;
+  projects: WorkspaceProjectDto[];
+}
+
 export interface ScannedFile {
   key: string;
   path: string;
@@ -154,6 +184,14 @@ declare global {
     localMtInstall: () => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
     localMtRemove: () => Promise<{ settings: import('../electron/engines.js').EngineSettings; local: import('../electron/engines.js').LocalStatus }>;
     localMtTest: () => Promise<{ local: import('../electron/engines.js').LocalStatus; test: { ok: boolean; reason?: string; output?: string } }>;
+    workspaceGet: () => Promise<WorkspaceStateDto>;
+    workspaceChooseRoot: () => Promise<{ state: WorkspaceStateDto; canceled: boolean }>;
+    workspaceClearRoot: () => Promise<WorkspaceStateDto>;
+    workspaceSearch: (query: string, status?: string, protectedOnly?: boolean) => Promise<WorkspaceProjectDto[]>;
+    workspaceRegister: (input: { id: string; name?: string; origin?: string; path: string; plannedPath?: string; protected?: boolean }) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
+    workspacePlannedPath: (id: string, plannedPath: string) => Promise<{ ok: boolean; error?: string; state: WorkspaceStateDto }>;
+    workspaceOpen: (id: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
+    workspaceJournal: (tail?: number) => Promise<string[]>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

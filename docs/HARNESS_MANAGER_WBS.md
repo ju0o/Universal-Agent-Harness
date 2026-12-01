@@ -18,7 +18,11 @@ V0.9.3 번역 엔진 후보(코드 `6afccba`, provenance `effaa38`)와 실행 �
 
 ### 실행 기준
 
-W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1은 기존 실제 자산 확인·GUI/CLI 데이터 일치 및 실제 Registry 읽기 전용 검증부터 시작한다. 구현 단위별 격리 fixture, 변경 파일, 확인 범위, 남은 제약, Portable 대응을 기록한다. 로컬 파일/도구 직접 검증은 아직 수행하지 않았으므로 모든 W 항목은 계획/대기 상태이다. GitHub Projects 카드 연결은 기존 보드 확인 후 중복 없이 수행한다. V0.9.3 이전 기록과 검증은 역사 증거로 유지하며 이전 신규 기능 동결은 이번 사용자 승인 범위에서만 해제한다.
+W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1은 기존 실제 자산 확인·GUI/CLI 데이터 일치 및 실제 Registry 읽기 전용 검증부터 시작한다. 구현 단위별 격리 fixture, 변경 파일, 확인 범위, 남은 제약, Portable 대응을 기록한다. GitHub Projects 카드 연결은 기존 보드(Project 6) 확인 후 #40~#44를 중복 없이 수행했다. V0.9.3 이전 기록과 검증은 역사 증거로 유지하며 이전 신규 기능 동결은 이번 사용자 승인 범위에서만 해제한다.
+
+### W1(#40) 구현 기록 — 2026-12-01
+
+[W1 구현 기록](HARNESS_MANAGER_WORKSPACE_W1.md). 기존 `Registry/projects.json`/`journal.jsonl`을 정본으로 재사용하고 GUI 전용 중복 DB를 만들지 않았다. Workspace 탭에서 조회·요약·검색·상세, 같은 파일 등록(백업+원자적 쓰기+저널), planned_path 메타데이터 변경(실제 이동 분리), OS 파일 관리자 열기(경로 없음·WSL 내부 POSIX 거부)를 구현했다. Registry 루트는 사용자 선택 > `WS_ROOT` > 없음 순으로 해석하며 개인 절대경로를 기본값으로 강제하지 않는다. 검증: 단위 173/173(workspace 9 추가), `--workspace-test` GUI 7단계 pass, 실제 Registry 읽기 전용 CLI/GUI 요약 일치(projects 64·checkouts 72·worktrees 253), build 통과. W1 범위 밖: 실제 이동·worktree·실시간 Git(W2), Tasks(W3), Janitor(W4), 다중 호스트(W5), Native CLI/tmux 자동 실행(미구현, OS 파일 관리자로 열기만).
 
 ## Master Roadmap — Local-first (2026-12-01)
 

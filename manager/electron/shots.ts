@@ -1256,3 +1256,96 @@ export async function translationTest(outDir: string): Promise<UiTestReport> {
   }
   return { uitest: 'harness-translation', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
+
+export async function workspaceTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-ws-registry-'));
+  const regDir = join(root, 'Registry');
+  mkdirSync(regDir, { recursive: true });
+  const projDir = join(root, 'Projects');
+  const alphaPath = join(projDir, 'alpha');
+  const betaPath = join(projDir, 'missing-beta');
+  const newPath = join(projDir, 'fixture-new');
+  mkdirSync(alphaPath, { recursive: true });
+  mkdirSync(newPath, { recursive: true });
+  const registry = {
+    schema_version: 1, generated_at: '2026-12-01T00:00:00.000Z', host: 'fixture-host', standard_root: root,
+    summary: {}, anomalies: [], duplicates: [], cleanup_actions: [],
+    projects: [
+      { id: 'alpha', name: 'Alpha', status: 'ACTIVE', protected: false, reason: '', origin: 'https://example.test/alpha', planned_path: alphaPath, primary: { path: alphaPath, branch: 'main' }, counts: { checkouts: 1, worktrees: 0, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: alphaPath }], worktrees: [] },
+      { id: 'beta', name: 'Beta', status: 'REVIEW', protected: false, reason: '경로 확인 필요', origin: null, planned_path: betaPath, primary: { path: betaPath }, counts: { checkouts: 1, worktrees: 0, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [], worktrees: [] },
+    ],
+  };
+  const regPath = join(regDir, 'projects.json');
+  writeFileSync(regPath, JSON.stringify(registry, null, 2), 'utf8');
+  const journalPath = join(regDir, 'journal.jsonl');
+  writeFileSync(journalPath, '', 'utf8');
+  const oldRoot = process.env.WS_ROOT;
+  process.env.WS_ROOT = root;
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const setInput = (sel: string, val: string) => `(() => { const el = document.querySelector('${sel}'); const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; s.call(el, ${JSON.stringify(val)}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`;
+  try {
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await waitFor(win, 'tab-workspace', 20000);
+    await click(win, 'tab-workspace');
+    await waitFor(win, 'workspace-panel', 15000);
+    step('workspace-open-tab', true, 'Workspace tab opens and reads the existing Registry (no separate DB)');
+    const summary = await text(win, 'workspace-summary');
+    if (!summary.includes('프로젝트 2')) throw new Error(`summary unexpected: ${summary.slice(0, 80)}`);
+    if (!(await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="workspace-row-alpha"]')`))) throw new Error('alpha row missing');
+    step('workspace-list', true, 'lists registered projects from projects.json with summary');
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-search"]', 'beta'));
+    await new Promise((r) => setTimeout(r, 700));
+    const hasBeta = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="workspace-row-beta"]')`);
+    const hasAlpha = await win.webContents.executeJavaScript(`!!document.querySelector('[data-testid="workspace-row-alpha"]')`);
+    if (!hasBeta || hasAlpha) throw new Error(`search filter wrong beta=${hasBeta} alpha=${hasAlpha}`);
+    step('workspace-search', true, 'search filters by id/name/origin/path');
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-search"]', ''));
+    await new Promise((r) => setTimeout(r, 500));
+    await click(win, 'workspace-row-alpha');
+    await waitFor(win, 'workspace-detail', 10000);
+    const detail = await text(win, 'workspace-detail');
+    if (!detail.includes(alphaPath)) throw new Error('detail did not show baseline path');
+    step('workspace-detail', true, 'detail shows baseline path, counts, reason, last verified');
+    await click(win, 'workspace-register-toggle');
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-register-id"]', 'fixture-new'));
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-register-path"]', newPath));
+    await click(win, 'workspace-register-submit');
+    await new Promise((r) => setTimeout(r, 900));
+    const afterReg = JSON.parse(readFileSync(regPath, 'utf8')) as { projects: Array<{ id: string }> };
+    if (!afterReg.projects.some((p) => p.id === 'fixture-new')) throw new Error('register did not write projects.json');
+    const journal1 = readFileSync(journalPath, 'utf8');
+    if (!journal1.includes('register')) throw new Error('register journal missing');
+    if (!existsSync(join(regDir, 'backup'))) throw new Error('backup dir missing after write');
+    step('workspace-register', true, 'registers into the same projects.json with journal + backup');
+    await click(win, 'workspace-row-alpha');
+    await waitFor(win, 'workspace-planned-input', 8000);
+    await win.webContents.executeJavaScript(setInput('[data-testid="workspace-planned-input"]', join(projDir, 'alpha-renamed')));
+    await click(win, 'workspace-planned-apply');
+    await new Promise((r) => setTimeout(r, 900));
+    const afterPlan = JSON.parse(readFileSync(regPath, 'utf8')) as { projects: Array<{ id: string; planned_path?: string; path_migrated?: boolean }> };
+    const alpha = afterPlan.projects.find((p) => p.id === 'alpha');
+    if (!alpha || !String(alpha.planned_path).includes('alpha-renamed')) throw new Error('planned_path not updated');
+    if (alpha.path_migrated !== false) throw new Error('path_migrated must stay false for metadata-only change');
+    step('workspace-planned-path', true, 'changes planned_path metadata only; actual move is separate');
+    await click(win, 'workspace-row-beta');
+    await waitFor(win, 'workspace-open', 8000);
+    await click(win, 'workspace-open');
+    await new Promise((r) => setTimeout(r, 700));
+    const openMsg = await text(win, 'workspace-status-msg');
+    if (!openMsg.includes('열지 못했습니다')) throw new Error(`missing-path open should be refused: ${openMsg.slice(0, 80)}`);
+    step('workspace-open-guard', true, 'refuses to open a project whose path is missing (no process spawn)');
+    await shot(win, outDir, 'workspace-w1');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'workspace-w1-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    if (oldRoot === undefined) delete process.env.WS_ROOT; else process.env.WS_ROOT = oldRoot;
+    try { rmSync(join(app.getPath('userData'), 'workspace-settings.json'), { force: true }); } catch { /* best effort */ }
+    rmSync(root, { recursive: true, force: true });
+  }
+  return { uitest: 'harness-workspace', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}

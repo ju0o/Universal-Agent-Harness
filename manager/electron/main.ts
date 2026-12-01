@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, translationTest, uiTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, translationTest, uiTest, workspaceTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -25,6 +25,7 @@ import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
 import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
+import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, journalTail as workspaceJournalTail, openProject as openWorkspaceProject, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -409,6 +410,33 @@ function safeTranslationKey(input: unknown): { provider: AdvisorProvider; accoun
   if (!translationLangs.has(value.lang as TranslationLang) || !translationModes.has(value.mode as TranslationMode)) throw new Error('translation-input-invalid');
   return { provider: value.provider as AdvisorProvider, accountId: value.accountId, docId: value.docId.slice(0, 300), path: value.path, lang: value.lang as TranslationLang, mode: value.mode as TranslationMode };
 }
+ipcMain.handle('manager:workspace-get', async () => getWorkspaceState());
+ipcMain.handle('manager:workspace-choose-root', async () => {
+  const picked = await dialog.showOpenDialog({ title: 'Workspace Registry 루트 폴더 선택 (Registry/projects.json 포함)', properties: ['openDirectory'] });
+  if (picked.canceled || !picked.filePaths[0]) return { state: getWorkspaceState(), canceled: true as const };
+  return { state: chooseWorkspaceRoot(picked.filePaths[0]), canceled: false as const };
+});
+ipcMain.handle('manager:workspace-clear-root', async () => chooseWorkspaceRoot(null));
+ipcMain.handle('manager:workspace-search', async (_e, query: unknown, status: unknown, protectedOnly: unknown) =>
+  searchWorkspace(typeof query === 'string' ? query.slice(0, 200) : '', typeof status === 'string' ? status.slice(0, 40) : undefined, protectedOnly === true));
+ipcMain.handle('manager:workspace-register', async (_e, input: unknown) => {
+  const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const result = registerWorkspaceProject({
+    id: typeof value.id === 'string' ? value.id.slice(0, 120) : '',
+    name: typeof value.name === 'string' ? value.name.slice(0, 200) : undefined,
+    origin: typeof value.origin === 'string' ? value.origin.slice(0, 1024) : undefined,
+    path: typeof value.path === 'string' ? value.path.slice(0, 2048) : '',
+    plannedPath: typeof value.plannedPath === 'string' ? value.plannedPath.slice(0, 2048) : undefined,
+    protected: value.protected === true,
+  });
+  return { ...result, state: getWorkspaceState() };
+});
+ipcMain.handle('manager:workspace-planned-path', async (_e, id: unknown, plannedPath: unknown) => {
+  const result = updateWorkspacePlannedPath(typeof id === 'string' ? id.slice(0, 120) : '', typeof plannedPath === 'string' ? plannedPath.slice(0, 2048) : '');
+  return { ...result, state: getWorkspaceState() };
+});
+ipcMain.handle('manager:workspace-open', async (_e, id: unknown) => openWorkspaceProject(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };
 });
@@ -674,6 +702,12 @@ if (process.argv.includes('--scan-test')) {
   improvementTest(process.argv[i + 1] ?? join(here, '..', 'improvement-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ improvementTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--workspace-test')) {
+  const i = process.argv.indexOf('--workspace-test');
+  workspaceTest(process.argv[i + 1] ?? join(here, '..', 'workspace-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ workspaceTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--translation-test')) {
   const i = process.argv.indexOf('--translation-test');

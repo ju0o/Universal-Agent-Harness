@@ -7,13 +7,13 @@ import {
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
-  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto,
   buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
 type Screen =
   | { name: 'select' }
-  | { name: 'claude'; tab: 'home' | 'projects' | 'roles' | 'diag' | 'advisor' | 'improve' }
+  | { name: 'claude'; tab: 'home' | 'projects' | 'workspace' | 'roles' | 'diag' | 'advisor' | 'improve' }
   | { name: 'funcs'; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'funclist'; func: FuncId; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'detail'; file: ScannedFile; back: Screen }
@@ -630,7 +630,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -695,6 +695,7 @@ export default function App() {
           ))}
         </>
       )}
+      {tab === 'workspace' && <WorkspacePanel />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>미검증 (파일 존재와 별개)</span></div>
@@ -1803,6 +1804,146 @@ function DocTranslationView({ f, scan, text, kindLabel, children }: { f: Scanned
     )}
     </>
   );
+}
+
+const WS_STATUS_LABEL: Record<string, string> = { PROTECTED: '보호', RECOVER: '복구 필요', REVIEW: '검토 필요', ACTIVE: '정상', UNKNOWN: '확인 불가' };
+
+function WorkspacePanel() {
+  const [state, setState] = useState<WorkspaceStateDto | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [protectedOnly, setProtectedOnly] = useState(false);
+  const [filtered, setFiltered] = useState<WorkspaceProjectDto[]>([]);
+  const [selected, setSelected] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [journal, setJournal] = useState<string[]>([]);
+  const [showRegister, setShowRegister] = useState(false);
+  const [reg, setReg] = useState({ id: '', name: '', origin: '', path: '', plannedPath: '', protected: false });
+  const [planned, setPlanned] = useState('');
+
+  const load = async () => { if (!window.manager) return; const s = await window.manager.workspaceGet(); setState(s); setFiltered(s.projects); };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!window.manager) return;
+      try { const rows = await window.manager.workspaceSearch(query, statusFilter || undefined, protectedOnly); if (!cancelled) setFiltered(rows); }
+      catch { if (!cancelled) setFiltered([]); }
+    })();
+    return () => { cancelled = true; };
+  }, [query, statusFilter, protectedOnly]);
+  useEffect(() => {
+    if (!selected || !window.manager) { setJournal([]); return; }
+    window.manager.workspaceJournal(30).then(setJournal).catch(() => setJournal([]));
+  }, [selected]);
+
+  const chooseRoot = async () => {
+    if (!window.manager) return;
+    try { const r = await window.manager.workspaceChooseRoot(); setState(r.state); setFiltered(r.state.projects); if (!r.canceled) setMsg('Registry 루트를 연결했습니다.'); }
+    catch (e) { setMsg(`Registry 루트를 열지 못했습니다: ${friendlyError(e)}`); }
+  };
+  const clearRoot = async () => {
+    if (!window.manager) return;
+    try { const s = await window.manager.workspaceClearRoot(); setState(s); setFiltered(s.projects); setMsg('Registry 연결을 해제했습니다. 기존 Harness 기능은 그대로 동작합니다.'); }
+    catch (e) { setMsg(`해제하지 못했습니다: ${friendlyError(e)}`); }
+  };
+  const openProject = async (id: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.workspaceOpen(id);
+      setMsg(r.ok ? `폴더를 열었습니다: ${r.path}` : `열지 못했습니다: ${r.error === 'path-missing' ? '경로가 없습니다' : r.error === 'posix-internal-path' ? 'Windows에서 직접 열 수 없는 WSL 내부 경로입니다' : r.error ?? '알 수 없음'}${r.path ? ` (${r.path})` : ''}`);
+    } catch (e) { setMsg(`열지 못했습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+  const register = async () => {
+    if (!window.manager) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.workspaceRegister({ ...reg });
+      setState(r.state); setFiltered(r.state.projects);
+      if (r.ok) { setMsg('프로젝트를 같은 Registry에 등록하고 저널을 남겼습니다.'); setReg({ id: '', name: '', origin: '', path: '', plannedPath: '', protected: false }); setShowRegister(false); }
+      else setMsg(`등록하지 못했습니다: ${r.error === 'already-registered' ? '이미 같은 ID/이름이 있습니다' : r.error === 'path-required' ? '경로가 필요합니다' : r.error ?? '알 수 없음'}`);
+    } catch (e) { setMsg(`등록하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+  const applyPlanned = async () => {
+    if (!window.manager || !selected || !planned.trim()) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.workspacePlannedPath(selected, planned.trim());
+      setState(r.state); setFiltered(r.state.projects);
+      setMsg(r.ok ? '기준 경로(메타데이터)만 변경했습니다. 실제 파일 이동은 별도 작업입니다.' : `변경하지 못했습니다: ${r.error ?? '알 수 없음'}`);
+    } catch (e) { setMsg(`변경하지 못했습니다: ${friendlyError(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const sel = state?.projects.find((p) => p.id === selected) ?? null;
+
+  return <section className="advisor-pane" data-testid="workspace-panel">
+    <div className="row"><strong>Workspace</strong><span>{state?.root ? `${state.root} · ${state.source === 'env' ? 'WS_ROOT' : state.source === 'setting' ? '직접 선택' : ''}` : 'Registry 미연결'}</span></div>
+    <div className="sub">기존 ws CLI Registry(projects.json)를 그대로 읽고 씁니다. 별도 GUI 전용 DB를 만들지 않으며, 하네스 기능·인증·세션은 그대로 둡니다.</div>
+    <div className="row" style={{ marginTop: 6 }}>
+      <button className="btn" data-testid="workspace-choose-root" disabled={busy} onClick={() => { void chooseRoot(); }}>Registry 루트 선택</button>
+      {state?.root && <button className="back" data-testid="workspace-clear-root" disabled={busy} onClick={() => { void clearRoot(); }} style={{ marginLeft: 6 }}>연결 해제</button>}
+    </div>
+    {state && !state.exists && (
+      <div className="note" data-testid="workspace-empty">
+        {state.error === 'registry-not-configured' ? 'Registry 루트가 설정되지 않았습니다. 폴더를 선택하면 Registry/projects.json을 읽습니다.' : state.error === 'registry-missing' ? '선택한 루트에 Registry/projects.json이 없습니다.' : `Registry를 읽지 못했습니다: ${state.error ?? 'unknown'}`} Registry가 없어도 기존 Harness 기능은 정상 동작합니다.
+      </div>
+    )}
+    {state?.exists && state.summary && (
+      <>
+        <div className="row" data-testid="workspace-summary"><span>프로젝트 {state.summary.projects} · 보호 {state.summary.protected} · checkout {state.summary.checkouts} · worktree {state.summary.worktrees}</span><span>{state.host ?? ''}{state.generatedAt ? ` · ${new Date(state.generatedAt).toLocaleString()}` : ''}</span></div>
+        <div className="row" style={{ marginTop: 6 }}>
+          <input className="input" data-testid="workspace-search" placeholder="ID·이름·origin·경로 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <select className="input" data-testid="workspace-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ marginLeft: 6, width: 130 }}>
+            <option value="">전체 상태</option>
+            {['PROTECTED', 'RECOVER', 'REVIEW', 'ACTIVE', 'UNKNOWN'].map((s) => <option key={s} value={s}>{WS_STATUS_LABEL[s]}</option>)}
+          </select>
+          <label className="advisor-memory-toggle" style={{ marginLeft: 6 }}><input type="checkbox" data-testid="workspace-protected-only" checked={protectedOnly} onChange={(e) => setProtectedOnly(e.target.checked)} /> 보호만</label>
+        </div>
+        <div className="row" style={{ marginTop: 6 }}>
+          <button className="back" data-testid="workspace-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '프로젝트 등록'}</button>
+        </div>
+        {showRegister && <div className="card" data-testid="workspace-register-form">
+          <div className="sub">같은 projects.json에 등록하고 journal.jsonl에 기록합니다. 메타데이터만 바꾸며 실제 파일을 이동하지 않습니다.</div>
+          <div className="row" style={{ marginTop: 6 }}>
+            <input className="input" data-testid="workspace-register-id" placeholder="ID (필수)" value={reg.id} onChange={(e) => setReg({ ...reg, id: e.target.value })} />
+            <input className="input" data-testid="workspace-register-name" placeholder="이름 (선택)" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} style={{ marginLeft: 6 }} />
+          </div>
+          <input className="input" data-testid="workspace-register-origin" placeholder="origin URL (선택)" value={reg.origin} onChange={(e) => setReg({ ...reg, origin: e.target.value })} style={{ marginTop: 6 }} />
+          <input className="input" data-testid="workspace-register-path" placeholder="기준 경로 (필수)" value={reg.path} onChange={(e) => setReg({ ...reg, path: e.target.value })} style={{ marginTop: 6 }} />
+          <input className="input" data-testid="workspace-register-planned" placeholder="planned_path (선택)" value={reg.plannedPath} onChange={(e) => setReg({ ...reg, plannedPath: e.target.value })} style={{ marginTop: 6 }} />
+          <label className="advisor-memory-toggle" style={{ marginTop: 6 }}><input type="checkbox" checked={reg.protected} onChange={(e) => setReg({ ...reg, protected: e.target.checked })} /> 보호 프로젝트로 등록</label>
+          <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="workspace-register-submit" disabled={busy || !reg.id.trim() || !reg.path.trim()} onClick={() => { void register(); }}>등록</button></div>
+        </div>}
+        <div className="section-label">프로젝트 ({filtered.length})</div>
+        <div data-testid="workspace-list">
+          {filtered.map((p) => <button key={p.id} className="project-row" data-testid={`workspace-row-${p.id}`} onClick={() => { setSelected(p.id); setPlanned(p.plannedPath ?? ''); }}>
+            <span className="project-copy"><span className="title">{p.name} <span className="badge">{WS_STATUS_LABEL[p.status] ?? p.status}</span>{p.protected ? ' · 보호' : ''}{p.archived ? ' · 보관' : ''}{p.live_session ? ' · 활성' : ''}</span><span className="sub">{p.primaryPath ?? '(경로 없음)'}{p.exists ? '' : ' · 경로 없음'}</span></span><span className="project-open">›</span>
+          </button>)}
+          {!filtered.length && <div className="note">조건에 맞는 프로젝트가 없습니다.</div>}
+        </div>
+        {sel && <div className="detail" data-testid="workspace-detail">
+          <div className="row"><strong>{sel.name}</strong><span>{sel.id} · {WS_STATUS_LABEL[sel.status] ?? sel.status}</span></div>
+          <div className="row"><span>origin</span><span className="path">{sel.origin ?? '없음'}</span></div>
+          <div className="row"><span>기준 경로</span><span className="path">{sel.primaryPath ?? '없음'}</span></div>
+          <div className="row"><span>planned_path</span><span className="path">{sel.plannedPath ?? '없음'}</span></div>
+          <div className="row"><span>counts</span><span>checkout {sel.counts.checkouts} · worktree {sel.counts.worktrees} · dirty {sel.counts.dirty_paths} · unpushed {sel.counts.unpushed_paths}</span></div>
+          <div className="row"><span>사유</span><span>{sel.reason || '없음'}</span></div>
+          <div className="row"><span>마지막 확인</span><span>{sel.last_verified_at ? new Date(sel.last_verified_at).toLocaleString() : '기록 없음'}</span></div>
+          <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="workspace-open" disabled={busy} onClick={() => { void openProject(sel.id); }}>폴더 열기</button></div>
+          <label className="field-label" htmlFor="workspace-planned">기준 경로(메타데이터) 변경</label>
+          <input id="workspace-planned" className="input" data-testid="workspace-planned-input" value={planned} onChange={(e) => setPlanned(e.target.value)} placeholder="새 planned_path" />
+          <button className="back" data-testid="workspace-planned-apply" disabled={busy || !planned.trim()} onClick={() => { void applyPlanned(); }}>메타데이터만 변경</button>
+          <details className="advanced"><summary>최근 저널 ({journal.length})</summary><pre className="path" data-testid="workspace-journal">{journal.join('\n') || '기록 없음'}</pre></details>
+        </div>}
+      </>
+    )}
+    {msg && <div className="note" data-testid="workspace-status-msg">{msg}</div>}
+  </section>;
 }
 
 function DetailView({ file: f, scan, onBack, onChanged }: { file: ScannedFile; scan: ClaudeScan | null; onBack: () => void; onChanged: () => void }) {
