@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('manager', {
   taskComplete: (id: string, input: unknown) => ipcRenderer.invoke('manager:task-complete', id, input),
   taskVerify: (id: string) => ipcRenderer.invoke('manager:task-verify', id),
   taskOwned: (id: string) => ipcRenderer.invoke('manager:task-owned', id),
+  maintenancePreview: (taskId?: string) => ipcRenderer.invoke('manager:maintenance-preview', taskId),
+  maintenanceExecute: (input: unknown) => ipcRenderer.invoke('manager:maintenance-execute', input),
   improvementHistory: () => ipcRenderer.invoke('manager:improvement-history'),
   improvementSave: (input: unknown) => ipcRenderer.invoke('manager:improvement-save', input),
 });

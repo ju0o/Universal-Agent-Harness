@@ -32,6 +32,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [W3 기록](HARNESS_MANAGER_WORKSPACE_W3.md). 잔여 보완: 실행 전 필수 실행 파일 확인(없으면 실패 반환), WSL/tmux 실행 모드(wsl.exe+tmux, 세션명 검증, WSL 미설치 실패), Host/Provider/Account/실제 경로 일치(경로 불일치·CODEX_HOME 부재 거부), Worktree 20개 초과 페이징(더 보기), advisory lock+파일 해시 동시 쓰기 보완(ws CLI는 락 미사용이라 완전 상호배제 아님을 명시), journal 복구 실패 구분. W3: 같은 Registry 루트 `tasks.json`+`journal.jsonl`에 Task 저장(프로젝트 Registry 중복 없음), 상태 registered/started/running/completed/failed/unknown 분리, A) Manager 실행+Task 등록, B) 외부 작업 수동 등록, 소유권 검증(OS 증거+provider 명령 일치, PID 단독 확정 금지, tmux has-session), 확인 불가=unknown(추정 금지), W4 ownedResources 데이터 계약(자동 삭제 없음), Manager 종료가 외부 세션 미종료. 검증: `npm test` 191/191(tasks·process-verify 실제 격리 프로세스 시작/검증/종료·registry-lock·launch wsl-tmux), `--tasks-test` 7단계 pass, `--workspace-test` 10단계 회귀 유지, build 통과. NOT_TESTED: 실제 대화형 터미널/CLI 창·tmux 사람 대상 연결, WSL wsl git/tmux 통합. 다음: W4 #43.
 
+### W4(#43) Maintenance & Janitor 구현 기록 — 2026-12-02 (V0.11.1)
+
+[W4 기록](HARNESS_MANAGER_WORKSPACE_W4.md). W3 보완: 기록된 시작 시각·명령·실행 파일 대조(PID 재사용 거부, WMI 시간 파싱), 수동 vs 검증 구분, tmux pane 경로로 소유권 확인(세션 존재만 불가), 완료 상태와 생존 분리(liveState), 최초 읽기 해시 기준 쓰기 거부, GUI/ws CLI 공통 `Registry/.lock`(ws.py 백업 후 save에 적용, 임시 Registry 호환성·락 충돌 검증). W4: 완료 Task 소유 자원만 후보(worktree=clean+upstream+ahead0+무변경만 안전, 프로세스=시작시각/명령 일치만, temp=temp/워크스페이스 범위만, tmux/보호/Archive 보존), 예상 디스크·메모리, 미리보기·선택 실행, 실행 직전 재검증, removed/terminated/preserved/failed/partial + journal, 프로젝트 전체 삭제·WSL 전체 종료·무관 프로세스 종료 금지, Task→Maintenance 연결. 검증: `npm test` 194/194, `--maintenance-test` 4단계(실제 temp git worktree/프로세스, Task A만 정리·B/dirty/outside 보존·부분 완료), ws CLI 호환(exit 0, 락 충돌 차단), build. NOT_TESTED: 대화형 터미널/tmux 사람 대상 연결, WSL 통합, worktree remove 강제 실패 주입. 다음: 실제 사용 단계.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.

@@ -118,6 +118,29 @@ export interface TasksStateDto {
   tasks: TaskDto[];
 }
 
+export interface MaintenanceCandidateDto {
+  id: string;
+  kind: 'worktree' | 'process' | 'temp';
+  taskId: string;
+  projectId: string;
+  label: string;
+  path?: string;
+  pid?: number;
+  estimatedBytes: number;
+  memoryBytes: number;
+  safety: 'safe' | 'preserve';
+  reason: string;
+}
+export interface MaintenancePreviewDto {
+  candidates: MaintenanceCandidateDto[];
+  preserved: MaintenanceCandidateDto[];
+  safeBytes: number;
+  safeMemory: number;
+  totalBytes: number;
+  totalMemory: number;
+}
+export interface MaintenanceResultDto { id: string; kind: string; status: 'removed' | 'terminated' | 'preserved' | 'failed'; detail: string }
+
 export interface ScannedFile {
   key: string;
   path: string;
@@ -268,6 +291,8 @@ declare global {
     taskComplete: (id: string, input: { result?: string | null; handoff?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskVerify: (id: string) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto; evidence?: { processes: unknown[]; tmux: string } }>;
     taskOwned: (id: string) => Promise<unknown>;
+    maintenancePreview: (taskId?: string) => Promise<{ ok: boolean; error?: string; preview?: MaintenancePreviewDto; registeredTaskIds?: string[] }>;
+    maintenanceExecute: (input: { ids: string[]; taskId?: string }) => Promise<{ ok: boolean; error?: string; results?: MaintenanceResultDto[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

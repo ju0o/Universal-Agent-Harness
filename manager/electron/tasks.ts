@@ -35,6 +35,7 @@ export interface Task {
   startedAt: string | null;
   endedAt: string | null;
   lastCheckedAt: string | null;
+  liveState: 'alive' | 'not-found' | 'unknown' | null;
   ownership: TaskOwnership;
   result: string | null;
   handoff: string | null;
@@ -87,6 +88,7 @@ export function normalizeTask(raw: unknown): Task | null {
     startedAt: asNullableString(r.startedAt),
     endedAt: asNullableString(r.endedAt),
     lastCheckedAt: asNullableString(r.lastCheckedAt),
+    liveState: r.liveState === 'alive' || r.liveState === 'not-found' || r.liveState === 'unknown' ? r.liveState : null,
     ownership: normOwnership(r.ownership),
     result: asNullableString(r.result),
     handoff: asNullableString(r.handoff),
@@ -135,7 +137,7 @@ export function createTask(input: CreateTaskInput, now = new Date().toISOString(
       host: (input.host ?? '').slice(0, 80), provider: (input.provider ?? 'manual').slice(0, 40),
       accountId: input.accountId ? input.accountId.slice(0, 2048) : null,
       nativeSession: input.nativeSession ?? null, tmuxSession: input.tmuxSession ?? null, tmuxPane: input.tmuxPane ?? null,
-      startedAt: status === 'registered' ? null : now, endedAt: status === 'completed' ? now : null, lastCheckedAt: null,
+      startedAt: status === 'registered' ? null : now, endedAt: status === 'completed' ? now : null, lastCheckedAt: null, liveState: null,
       ownership: {
         processes: input.ownership?.processes ?? [], worktreePath: input.ownership?.worktreePath ?? input.worktreePath ?? null,
         tempAssets: input.ownership?.tempAssets ?? [], tmuxSession: input.ownership?.tmuxSession ?? input.tmuxSession ?? null,
@@ -153,7 +155,7 @@ export function applyCreate(raw: Record<string, unknown>, task: Task): { ok: tru
   return { ok: true, data: { ...raw, schema_version: typeof raw.schema_version === 'number' ? raw.schema_version : 1, tasks: [...list, task] } };
 }
 
-const PATCHABLE: (keyof Task)[] = ['title', 'role', 'status', 'projectId', 'workspacePath', 'worktreePath', 'host', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'startedAt', 'endedAt', 'lastCheckedAt', 'ownership', 'result', 'handoff'];
+const PATCHABLE: (keyof Task)[] = ['title', 'role', 'status', 'projectId', 'workspacePath', 'worktreePath', 'host', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'startedAt', 'endedAt', 'lastCheckedAt', 'liveState', 'ownership', 'result', 'handoff'];
 
 export function applyUpdate(raw: Record<string, unknown>, id: string, patch: Partial<Task>, now = new Date().toISOString()): { ok: true; data: Record<string, unknown>; task: Task } | { ok: false; error: string } {
   const list = Array.isArray(raw.tasks) ? raw.tasks as unknown[] : [];

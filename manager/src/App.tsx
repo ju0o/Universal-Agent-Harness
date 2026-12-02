@@ -7,13 +7,13 @@ import {
   getOpenCodeSetting, setOpenCodeSetting, updateOpenCodeMcpJsonc, listOpenCodePlugins, updateOpenCodePlugin, setOpenCodePluginEnabled, serializeOpenCodeAgent, parseOpenCodeAgent, OPENCODE_HOOK_SUPPORT, type OpenCodeJson,
   FUNC_CARDS, type ClaudeScan, type CodexProfile, type ExecutionTarget, type WslDistribution, type ScannedFile, type FuncId, type FuncItem, type MemoryStore, type McpServer, type SettingsLayer, type ScopeRow,
   inspectHarness, type InspectorFile, type InspectorReport, type InspectorPrecedenceRule,
-  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto, type GitInfoDto, type TaskDto, type TasksStateDto,
+  buildAdvisorPayload, type AdvisorCheck, type AdvisorProvider, type AdvisorSource, type AdvisorPayload, type AdvisorReport, extractMaskedValues, explicitMemoryPaths, type WorkspaceStateDto, type WorkspaceProjectDto, type GitInfoDto, type TaskDto, type TasksStateDto, type MaintenancePreviewDto, type MaintenanceResultDto,
   buildImprovementProposals, proposalsFromAdvisor, analyzeExperience, HARNESS_REVIEW_SKILL_DRAFT, buildDraftPrompt, type ImprovementProposal, type ImprovementStatus, type AdvisorHandoffSource, type ExperienceCandidate, type ExperienceMemory,
 } from './api.js';
 
 type Screen =
   | { name: 'select' }
-  | { name: 'claude'; tab: 'home' | 'projects' | 'workspace' | 'tasks' | 'roles' | 'diag' | 'advisor' | 'improve' }
+  | { name: 'claude'; tab: 'home' | 'projects' | 'workspace' | 'tasks' | 'maintenance' | 'roles' | 'diag' | 'advisor' | 'improve' }
   | { name: 'funcs'; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'funclist'; func: FuncId; scope: 'user' | 'project'; projectInput?: string; back: Screen }
   | { name: 'detail'; file: ScannedFile; back: Screen }
@@ -430,6 +430,7 @@ export default function App() {
   const [improveFocus, setImproveFocus] = useState<{ findingId?: string; advisorReportId?: string } | null>(null);
   const [advisorHandoff, setAdvisorHandoff] = useState<{ report: AdvisorReport; sources: AdvisorSource[]; meta: { provider: AdvisorProvider; codexHome: string; targetId: string } } | null>(null);
   const [advisorExtras, setAdvisorExtras] = useState<AdvisorSource[]>([]);
+  const [maintenanceTaskId, setMaintenanceTaskId] = useState<string | undefined>(undefined);
   const selectedScanKey = JSON.stringify([provider, targetId, codexHome, projectPaths.join('|')]);
   const [scanState, setScanState] = useState<{ key: string; scan: ClaudeScan } | null>(null);
   const scan = scanState?.key === selectedScanKey ? scanState.scan : null;
@@ -630,7 +631,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
+        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['maintenance', 'Maintenance'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
           <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
         ))}
       </div>
@@ -696,7 +697,8 @@ export default function App() {
         </>
       )}
       {tab === 'workspace' && <WorkspacePanel codexProfiles={codexProfiles} targetId={targetId} />}
-      {tab === 'tasks' && <TasksPanel scan={scan} codexProfiles={codexProfiles} targetId={targetId} />}
+      {tab === 'tasks' && <TasksPanel scan={scan} codexProfiles={codexProfiles} targetId={targetId} onOpenMaintenance={(id) => { setMaintenanceTaskId(id); setScreen({ name: 'claude', tab: 'maintenance' }); }} />}
+      {tab === 'maintenance' && <MaintenancePanel taskId={maintenanceTaskId} onClear={() => setMaintenanceTaskId(undefined)} />}
       {scan && tab === 'diag' && (
         <div className="detail" data-testid="diag-pane">
           <div className="row"><span>적용 여부</span><span>미검증 (파일 존재와 별개)</span></div>
@@ -2057,7 +2059,7 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
 const TASK_STATUS_LABEL: Record<string, string> = { registered: '등록됨(요청)', started: '시작됨(미검증)', running: '실행 중(검증)', completed: '완료', failed: '실패', unknown: '확인 불가' };
 const TASK_PROVIDERS = ['claude', 'codex', 'opencode', 'manual'];
 
-function TasksPanel({ scan, codexProfiles, targetId }: { scan: ClaudeScan | null; codexProfiles: { id: string; name: string; path: string }[]; targetId: string }) {
+function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan: ClaudeScan | null; codexProfiles: { id: string; name: string; path: string }[]; targetId: string; onOpenMaintenance?: (taskId: string) => void }) {
   const [tasksState, setTasksState] = useState<TasksStateDto | null>(null);
   const [ws, setWs] = useState<WorkspaceStateDto | null>(null);
   const [query, setQuery] = useState('');
@@ -2185,6 +2187,7 @@ function TasksPanel({ scan, codexProfiles, targetId }: { scan: ClaudeScan | null
         <button className="btn" data-testid="task-verify" disabled={busy} onClick={() => { void verify(sel.id); }}>소유권 검증</button>
         <button className="back" data-testid="task-open-workspace" disabled={busy} onClick={() => { void openWorkspace(sel.projectId); }} style={{ marginLeft: 6 }}>Workspace 열기</button>
         <button className="back" data-testid="task-owned" onClick={() => { void showOwned(sel.id); }} style={{ marginLeft: 6 }}>W4 소유 자원 보기</button>
+        {onOpenMaintenance && <button className="back" data-testid="task-open-maintenance" onClick={() => onOpenMaintenance(sel.id)} style={{ marginLeft: 6 }}>Maintenance 후보 보기</button>}
       </div>
       {owned && <pre className="path" data-testid="task-owned-view">{owned}</pre>}
       <label className="field-label" htmlFor="task-result">작업 결과</label>
@@ -2194,6 +2197,67 @@ function TasksPanel({ scan, codexProfiles, targetId }: { scan: ClaudeScan | null
       <button className="btn" data-testid="task-complete" disabled={busy} onClick={() => { void complete(sel.id); }}>완료 + 인수인계 기록</button>
     </div>}
     {msg && <div className="note" data-testid="tasks-status-msg">{msg}</div>}
+  </section>;
+}
+
+function fmtBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let v = bytes, u = 0;
+  while (v >= 1024 && u < units.length - 1) { v /= 1024; u++; }
+  return `${v.toFixed(v >= 100 || u === 0 ? 0 : 1)} ${units[u]}`;
+}
+
+function MaintenancePanel({ taskId, onClear }: { taskId?: string; onClear: () => void }) {
+  const [preview, setPreview] = useState<MaintenancePreviewDto | null>(null);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [results, setResults] = useState<MaintenanceResultDto[] | null>(null);
+
+  const load = async () => {
+    if (!window.manager) return;
+    try { const r = await window.manager.maintenancePreview(taskId); setPreview(r.preview ?? null); setChecked([]); setResults(null); setMsg(r.ok ? '' : `미리보기 실패: ${r.error ?? ''}`); }
+    catch (e) { setMsg(`미리보기 실패: ${friendlyError(e)}`); }
+  };
+  useEffect(() => { void load(); }, [taskId]);
+  const toggle = (id: string) => setChecked((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const run = async () => {
+    if (!window.manager || !checked.length) return;
+    setBusy(true); setResults(null); setMsg('');
+    try {
+      const r = await window.manager.maintenanceExecute({ ids: checked, taskId });
+      if (r.ok) { const s = r.summary; await load(); setResults(r.results ?? []); setMsg(`정리: 제거 ${s?.removed ?? 0} · 종료 ${s?.terminated ?? 0} · 보존 ${s?.preserved ?? 0} · 실패 ${s?.failed ?? 0}${s?.partial ? ' · 부분 완료' : ''}`); }
+      else setMsg(`정리 실패: ${r.error ?? ''}`);
+    } catch (e) { setMsg(`정리 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+
+  return <section className="advisor-pane" data-testid="maintenance-panel">
+    <div className="row"><strong>Maintenance</strong><span>{taskId ? `작업 필터: ${taskId}` : '완료 작업의 소유 자원'}</span></div>
+    <div className="sub">완료 Task가 소유한 Worktree·프로세스·임시 자료만 후보로 보여줍니다. 실행 직전에 소유권·Git 상태·경로를 다시 확인하며, 보호/활성/미병합/고유 자료는 보존합니다. 프로젝트 전체 삭제·WSL 전체 종료·무관 프로세스 종료는 하지 않습니다.</div>
+    {taskId && <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="maintenance-clear-filter" onClick={onClear}>필터 해제</button></div>}
+    {preview && <div className="row" data-testid="maintenance-summary"><span>안전 후보 {preview.candidates.length} · 보존 {preview.preserved.length}</span><span>예상 회수 {fmtBytes(preview.safeBytes)} · 메모리 {fmtBytes(preview.safeMemory)}</span></div>}
+    <div className="section-label">정리 후보 (안전)</div>
+    <div data-testid="maintenance-safe-list">
+      {(preview?.candidates ?? []).map((c, i) => <label className="row" key={c.id} style={{ marginTop: 4 }}>
+        <input type="checkbox" data-testid={`maintenance-cand-${i}`} checked={checked.includes(c.id)} onChange={() => toggle(c.id)} />
+        <span className="path" style={{ maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.kind} · {c.label}</span>
+        <span>{fmtBytes(c.estimatedBytes)}{c.memoryBytes ? ` · ${fmtBytes(c.memoryBytes)}` : ''} · {c.reason}</span>
+      </label>)}
+      {preview && !preview.candidates.length && <div className="note">안전하게 정리할 후보가 없습니다.</div>}
+    </div>
+    <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="maintenance-execute" disabled={busy || !checked.length} onClick={() => { void run(); }}>선택 정리 실행</button></div>
+    <div className="section-label">보존 (자동 정리 안 함)</div>
+    <div data-testid="maintenance-preserved-list">
+      {(preview?.preserved ?? []).map((c) => <div className="row" key={c.id}>
+        <span className="path" style={{ maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.kind} · {c.label}</span>
+        <span>{c.reason}</span>
+      </div>)}
+    </div>
+    {results && <div data-testid="maintenance-results">
+      {results.map((r) => <div className="row" key={r.id}><span>{r.kind}</span><span>{r.status} · {r.detail}</span></div>)}
+    </div>}
+    {msg && <div className="note" data-testid="maintenance-status-msg">{msg}</div>}
   </section>;
 }
 

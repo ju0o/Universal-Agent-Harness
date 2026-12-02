@@ -11,7 +11,7 @@ import {
 } from './tasks.js';
 import { resolveRoot, getState } from './workspace-store.js';
 import { acquireRegistryLock } from './registry-lock.js';
-import { verifyProcess, matchesOwnership, verifyTmuxSession } from './process-verify.js';
+import { verifyProcess, verifyOwnedRecord, verifyTmuxPane, verifyTmuxSession } from './process-verify.js';
 
 function tasksPath(root: string): string { return join(root, 'Registry', 'tasks.json'); }
 function journalPath(root: string): string { return join(root, 'Registry', 'journal.jsonl'); }
@@ -133,10 +133,11 @@ export interface VerifyResult {
   error?: string;
   task?: Task;
   state?: TasksState;
-  evidence?: { processes: (OwnedProcess & { alive: boolean; verify: string })[]; tmux: string };
+  evidence?: { processes: (OwnedProcess & { alive: boolean; verify: string; reason: string })[]; tmux: string; tmuxVerified: boolean };
 }
 
-/** Verify ownership evidence and update status honestly. Never auto-completes. */
+/** Verify ownership evidence and update status honestly. Never auto-completes.
+ * The write uses the initial read hash so a concurrent external edit is refused. */
 export function verifyTaskOwnership(id: string): VerifyResult {
   const { root } = resolveRoot();
   if (!root) return { ok: false, error: 'registry-not-configured' };
@@ -146,24 +147,32 @@ export function verifyTaskOwnership(id: string): VerifyResult {
   const task = normalizeTask(rawTask);
   if (!task) return { ok: false, error: 'not-found' };
 
-  const procEvidence: (OwnedProcess & { alive: boolean; verify: string })[] = task.ownership.processes.map((p) => {
-    const ev = verifyProcess(p.pid);
-    const matched = matchesOwnership(ev, { commandHint: task.provider !== 'manual' ? task.provider : undefined });
-    return { ...p, alive: ev.alive, verify: matched ? 'verified' : ev.alive ? 'alive-unmatched' : ev.verify, command: ev.command ?? p.command, startedAt: p.startedAt ?? ev.startTime };
+  const commandHint = task.provider !== 'manual' ? task.provider : undefined;
+  const procEvidence = task.ownership.processes.map((p) => {
+    const r = verifyOwnedRecord({ pid: p.pid, startedAt: p.startedAt, command: p.command }, { commandHint });
+    return { ...p, alive: r.evidence.alive, verify: r.owned ? 'verified' : r.evidence.alive ? 'alive-unmatched' : r.reason, reason: r.reason, command: r.evidence.command ?? p.command, startedAt: p.startedAt ?? r.evidence.startTime };
   });
-  const tmux = task.tmuxSession ? verifyTmuxSession(task.tmuxSession, process.platform === 'win32') : 'unavailable';
   const anyVerifiedProcess = procEvidence.some((p) => p.verify === 'verified' && p.alive);
-  const tmuxRunning = tmux === 'running';
+  // tmux: session existence alone is NOT ownership; require a pane linked to the workspace path.
+  let tmux: string = 'unavailable';
+  let tmuxVerified = false;
+  if (task.tmuxSession) {
+    const pane = verifyTmuxPane(task.tmuxSession, task.tmuxPane, task.workspacePath, process.platform === 'win32');
+    tmux = pane.state;
+    tmuxVerified = pane.state === 'verified';
+  }
+  const alive = anyVerifiedProcess || tmuxVerified;
   const now = new Date().toISOString();
-  const nextStatus: TaskStatus = (anyVerifiedProcess || tmuxRunning) ? 'running' : 'unknown';
-  const ownership = { ...task.ownership, processes: procEvidence.map(({ alive, verify, ...rest }) => ({ ...rest, verified: verify === 'verified' && alive })) };
-  const patch: Partial<Task> = { status: nextStatus, lastCheckedAt: now, ownership };
-  const hashNow = existsSync(tasksPath(root)) ? hashText(readFileSync(tasksPath(root), 'utf8')) : '';
+  // Completion and process liveness are separate: never downgrade a terminal status.
+  const terminal = task.status === 'completed' || task.status === 'failed';
+  const nextStatus: TaskStatus = terminal ? task.status : (alive ? 'running' : 'unknown');
+  const ownership = { ...task.ownership, processes: procEvidence.map(({ alive: a, verify, reason, ...rest }) => ({ ...rest, verified: verify === 'verified' && a })) };
+  const patch: Partial<Task> = { status: nextStatus, lastCheckedAt: now, liveState: alive ? 'alive' : 'not-found', ownership };
   const applied = applyUpdate(read.raw, id, patch, now);
   if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commitTasks(root, hashNow, applied.data, 'task-verify', { task: id, status: nextStatus });
+  const done = commitTasks(root, read.hash, applied.data, 'task-verify', { task: id, status: nextStatus, live: alive });
   if (!done.ok) return { ok: false, error: done.error };
-  return { ok: true, task: applied.task, state: getTasksState(), evidence: { processes: procEvidence, tmux } };
+  return { ok: true, task: applied.task, state: getTasksState(), evidence: { processes: procEvidence, tmux, tmuxVerified } };
 }
 
 export { filterTasks, ownedResources };

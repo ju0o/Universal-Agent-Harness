@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { parseOpenCodeConfig } from './opencode-management.js';
 import { slugifyProjectDir } from '../src/ui-utils.js';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { verifyProcess } from './process-verify.js';
 import { translationCacheKey } from './translation.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1483,4 +1484,145 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     rmSync(root, { recursive: true, force: true });
   }
   return { uitest: 'harness-tasks', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
+}
+
+export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-maint-'));
+  const regDir = join(root, 'Registry');
+  mkdirSync(regDir, { recursive: true });
+  const baseA = join(root, 'Projects', 'alpha');
+  const baseB = join(root, 'Projects', 'beta');
+  const wtA = join(root, 'Worktrees', 'alpha', 'task-a');
+  const wtB = join(root, 'Worktrees', 'beta', 'task-b');
+  const wtD = join(root, 'Worktrees', 'alpha', 'dirty');
+  mkdirSync(join(root, 'Projects'), { recursive: true });
+  mkdirSync(join(root, 'Worktrees'), { recursive: true });
+  const git = (cwd: string, args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args], { cwd, encoding: 'utf8' });
+  const setupRepo = (base: string, bare: string, wt: string) => {
+    mkdirSync(base, { recursive: true });
+    git(base, ['init', '-q', '-b', 'main']);
+    writeFileSync(join(base, 'a.txt'), 'one\n', 'utf8');
+    git(base, ['add', '.']); git(base, ['commit', '-q', '-m', 'init']);
+    mkdirSync(bare, { recursive: true }); git(bare, ['init', '-q', '--bare']);
+    git(base, ['remote', 'add', 'origin', bare]);
+    git(base, ['push', '-q', '-u', 'origin', 'main']);
+    git(base, ['worktree', 'add', '-q', '-b', `wt-${basenameOf(wt)}`, wt]);
+    git(wt, ['push', '-q', '-u', 'origin', `wt-${basenameOf(wt)}`]);
+  };
+  const basenameOf = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? 'x';
+  setupRepo(baseA, join(root, 'remotes', 'alpha.git'), wtA);
+  setupRepo(baseB, join(root, 'remotes', 'beta.git'), wtB);
+  // Dirty worktree on alpha (untracked) -> must be preserved.
+  git(baseA, ['worktree', 'add', '-q', '-b', 'wt-dirty', wtD]);
+  writeFileSync(join(wtD, 'untracked.txt'), 'keep me\n', 'utf8');
+  // Temp assets: one in OS temp (scoped), one outside scope.
+  const tempSafe = join(tmpdir(), `uah-maint-asset-${Date.now()}`, 'build.txt');
+  mkdirSync(join(tempSafe, '..'), { recursive: true });
+  writeFileSync(tempSafe, 'temp\n', 'utf8');
+  const tempOutside = join(process.env.LOCALAPPDATA || process.env.USERPROFILE || root, `uah-maint-outside-${Date.now()}`, 'keep.txt');
+  mkdirSync(join(tempOutside, '..'), { recursive: true });
+  writeFileSync(tempOutside, 'keep\n', 'utf8');
+
+  // Live child to test verified-process candidate + partial (killed before execute).
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore', windowsHide: true });
+  await new Promise((r) => setTimeout(r, 500));
+  const ev = verifyProcess(child.pid ?? 0);
+
+  const projects = {
+    schema_version: 1, generated_at: '2026-12-01T00:00:00.000Z', host: 'fixture-host', standard_root: root, summary: {},
+    projects: [
+      { id: 'alpha', name: 'Alpha', status: 'ACTIVE', protected: false, reason: '', origin: null, planned_path: baseA, primary: { path: baseA }, counts: { checkouts: 1, worktrees: 2, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: baseA }], worktrees: [{ path: wtA, ok: true }, { path: wtD, ok: true }] },
+      { id: 'beta', name: 'Beta', status: 'ACTIVE', protected: false, reason: '', origin: null, planned_path: baseB, primary: { path: baseB }, counts: { checkouts: 1, worktrees: 1, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: baseB }], worktrees: [{ path: wtB, ok: true }] },
+    ],
+  };
+  writeFileSync(join(regDir, 'projects.json'), JSON.stringify(projects, null, 2), 'utf8');
+  const baseTask = (id: string, projectId: string, ws: string, extra: Record<string, unknown>) => ({
+    id, title: id, role: 'agent', status: 'completed', projectId, workspacePath: ws, worktreePath: null, host: 'windows-native', provider: 'manual', accountId: null,
+    nativeSession: null, tmuxSession: null, tmuxPane: null, startedAt: '2026-12-01T00:00:00.000Z', endedAt: '2026-12-01T00:10:00.000Z', lastCheckedAt: null,
+    ownership: { processes: [], worktreePath: null, tempAssets: [], tmuxSession: null, tmuxPane: null }, result: 'done', handoff: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:10:00.000Z',
+    ...extra,
+  });
+  const tasks = { schema_version: 1, tasks: [
+    baseTask('taskA', 'alpha', baseA, { ownership: { processes: [], worktreePath: wtA, tempAssets: [tempSafe, tempOutside], tmuxSession: null, tmuxPane: null } }),
+    baseTask('taskB', 'beta', baseB, { ownership: { processes: [], worktreePath: wtB, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
+    baseTask('taskD', 'alpha', baseA, { ownership: { processes: [], worktreePath: wtD, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
+    baseTask('taskP', 'alpha', baseA, { ownership: { processes: [{ pid: child.pid, startedAt: ev.startTime, command: ev.command }], worktreePath: null, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
+  ] };
+  writeFileSync(join(regDir, 'tasks.json'), JSON.stringify(tasks, null, 2), 'utf8');
+  writeFileSync(join(regDir, 'journal.jsonl'), '', 'utf8');
+
+  const oldRoot = process.env.WS_ROOT;
+  process.env.WS_ROOT = root;
+  const win = await boot();
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  try {
+    await waitFor(win, 'ai-claude');
+    await click(win, 'ai-claude');
+    await waitFor(win, 'tab-maintenance', 20000);
+    await click(win, 'tab-maintenance');
+    await waitFor(win, 'maintenance-panel', 15000);
+    await new Promise((r) => setTimeout(r, 800));
+    step('maintenance-open-tab', true, 'Maintenance tab previews completed-task resources');
+
+    const preview = await win.webContents.executeJavaScript(`window.manager.maintenancePreview().then((r) => JSON.stringify(r.preview))`) as string;
+    const pv = JSON.parse(preview) as { candidates: { id: string; kind: string; label: string; pid?: number }[]; preserved: { id: string; kind: string; label: string; reason: string }[] };
+    const idxWtA = pv.candidates.findIndex((c) => c.kind === 'worktree' && c.label.replace(/\\/g, '/').toLowerCase().includes('/task-a'));
+    const idxTemp = pv.candidates.findIndex((c) => c.kind === 'temp' && c.label.includes('uah-maint-asset'));
+    const idxProc = pv.candidates.findIndex((c) => c.kind === 'process' && c.pid === child.pid);
+    if (idxWtA < 0 || idxTemp < 0 || idxProc < 0) throw new Error(`missing safe candidates wt=${idxWtA} temp=${idxTemp} proc=${idxProc}`);
+    const preservedReason = (needle: string) => pv.preserved.some((c) => (c.label + ' ' + c.reason).toLowerCase().includes(needle.toLowerCase()));
+    if (!preservedReason('untracked-files')) throw new Error('dirty worktree not preserved');
+    if (!preservedReason('outside-scope')) throw new Error('outside-scope temp not preserved');
+    step('maintenance-preview-safety', true, 'only clean+pushed worktree/temp/verified process are safe; dirty and outside-scope are preserved');
+
+    // Kill the child before execute so its process candidate becomes preserved -> partial.
+    child.kill();
+    await new Promise((r) => setTimeout(r, 800));
+    for (const idx of [idxWtA, idxTemp, idxProc]) await win.webContents.executeJavaScript(`document.querySelector('[data-testid="maintenance-cand-${idx}"]').click()`);
+    await new Promise((r) => setTimeout(r, 500));
+    const checkedCount = await win.webContents.executeJavaScript(`document.querySelectorAll('[data-testid^="maintenance-cand-"]:checked').length`);
+    if (checkedCount !== 3) throw new Error(`checkbox selection failed: ${checkedCount}`);
+    const execEnabled = await win.webContents.executeJavaScript(`!document.querySelector('[data-testid="maintenance-execute"]').disabled`);
+    if (!execEnabled) throw new Error('execute button stayed disabled after selection');
+    const execIds = [pv.candidates[idxWtA].id, pv.candidates[idxTemp].id, pv.candidates[idxProc].id];
+    const execRaw = await win.webContents.executeJavaScript(`window.manager.maintenanceExecute({ ids: ${JSON.stringify(execIds)} }).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (execRaw.startsWith('ERR:')) throw new Error(`execute failed: ${execRaw.slice(0, 160)}`);
+    const execRes = JSON.parse(execRaw) as { ok: boolean; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } };
+    if (!execRes.ok) throw new Error('execute reported failure');
+    if (!execRes.summary?.partial) throw new Error(`expected partial completion: ${JSON.stringify(execRes.summary)}`);
+    await click(win, 'maintenance-execute');
+    await new Promise((r) => setTimeout(r, 1500));
+    await waitFor(win, 'maintenance-status-msg', 15000);
+    const statusMsg = await text(win, 'maintenance-status-msg');
+    if (!statusMsg) throw new Error('maintenance status not shown');
+    if (existsSync(wtA)) throw new Error('task A worktree was not removed');
+    if (!existsSync(wtB)) throw new Error('task B worktree must be preserved');
+    if (!existsSync(wtD)) throw new Error('dirty worktree must be preserved');
+    if (existsSync(tempSafe)) throw new Error('safe temp asset was not removed');
+    if (!existsSync(tempOutside)) throw new Error('outside-scope temp must be preserved');
+    if (!readFileSync(join(regDir, 'journal.jsonl'), 'utf8').includes('"action":"maintenance"') && !readFileSync(join(regDir, 'journal.jsonl'), 'utf8').includes('"action": "maintenance"')) throw new Error('maintenance journal missing');
+    step('maintenance-execute-scoped', true, 'removes only selected task A resources; task B, dirty worktree, and outside temp preserved; partial recorded');
+
+    // Task -> Maintenance link.
+    await click(win, 'tab-tasks');
+    await waitFor(win, 'tasks-panel', 10000);
+    await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-taskA"]').click()`);
+    await waitFor(win, 'task-open-maintenance', 8000);
+    await click(win, 'task-open-maintenance');
+    await waitFor(win, 'maintenance-clear-filter', 10000);
+    step('maintenance-from-task', true, 'Task detail opens Maintenance filtered to that task');
+    await shot(win, outDir, 'maintenance-w4');
+  } catch (e) {
+    step('error', false, String(e).slice(0, 300));
+    await shot(win, outDir, 'maintenance-w4-error').catch(() => {});
+  } finally {
+    if (!win.isDestroyed()) win.close();
+    try { child.kill(); } catch { /* ignore */ }
+    if (oldRoot === undefined) delete process.env.WS_ROOT; else process.env.WS_ROOT = oldRoot;
+    rmSync(root, { recursive: true, force: true });
+    try { rmSync(join(tempSafe, '..'), { recursive: true, force: true }); } catch { /* ignore */ }
+    try { rmSync(join(tempOutside, '..'), { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+  return { uitest: 'harness-maintenance', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }

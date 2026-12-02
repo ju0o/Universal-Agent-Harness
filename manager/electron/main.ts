@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, maintenanceTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -27,6 +27,7 @@ import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSetting
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
+import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -517,6 +518,12 @@ ipcMain.handle('manager:task-owned', async (_e, id: unknown) => {
   const task = st.tasks.find((t) => t.id === (typeof id === 'string' ? id : ''));
   return task ? taskOwnedResources(task) : null;
 });
+ipcMain.handle('manager:maintenance-preview', async (_e, taskId: unknown) => previewMaintenance(typeof taskId === 'string' && taskId ? taskId.slice(0, 120) : undefined));
+ipcMain.handle('manager:maintenance-execute', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const ids = Array.isArray(v.ids) ? (v.ids as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 200) : [];
+  return executeMaintenance(ids, typeof v.taskId === 'string' && v.taskId ? v.taskId.slice(0, 120) : undefined);
+});
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };
@@ -783,6 +790,12 @@ if (process.argv.includes('--scan-test')) {
   improvementTest(process.argv[i + 1] ?? join(here, '..', 'improvement-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ improvementTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--maintenance-test')) {
+  const i = process.argv.indexOf('--maintenance-test');
+  maintenanceTest(process.argv[i + 1] ?? join(here, '..', 'maintenance-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ maintenanceTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--tasks-test')) {
   const i = process.argv.indexOf('--tasks-test');
