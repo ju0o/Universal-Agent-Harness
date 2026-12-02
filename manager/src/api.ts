@@ -142,6 +142,15 @@ export interface MaintenancePreviewDto {
 }
 export interface MaintenanceResultDto { id: string; kind: string; status: 'removed' | 'terminated' | 'preserved' | 'failed'; detail: string }
 
+export interface OrchestrationStatusDto {
+  available: boolean;
+  error?: string;
+  cliPath: string | null;
+  source: 'setting' | 'env' | 'packaged' | 'dev';
+  stateRoot: string;
+  provider: 'system-node' | 'electron-node' | 'none';
+}
+
 export interface ScannedFile {
   key: string;
   path: string;
@@ -295,6 +304,18 @@ declare global {
     taskOwned: (id: string) => Promise<unknown>;
     maintenancePreview: (taskId?: string) => Promise<{ ok: boolean; error?: string; preview?: MaintenancePreviewDto; registeredTaskIds?: string[] }>;
     maintenanceExecute: (input: { ids: string[]; taskId?: string }) => Promise<{ ok: boolean; error?: string; results?: MaintenanceResultDto[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }>;
+    orchestrationStatus: (force?: boolean) => Promise<OrchestrationStatusDto>;
+    orchestrationSettingsGet: () => Promise<{ settings: { cliPath: string | null; source: string }; cliPath: string | null; status: OrchestrationStatusDto }>;
+    orchestrationSettingsSet: (input: { cliPath?: string | null; stateRoot?: string | null }) => Promise<OrchestrationStatusDto>;
+    orchestrationOverview: (project?: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationWorkers: (project?: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationTree: (project: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationDecisions: () => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationDelivery: (task?: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationLinkProject: (input: { projectId: string; root: string; slots?: number; priority?: number }) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationControl: (action: string, id: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationDecide: (id: string, choice: string, actor?: string) => Promise<{ ok: boolean; error?: string; data?: unknown }>;
+    orchestrationStart: (input: { project: string; provider: string; goal: string }) => Promise<{ ok: boolean; error?: string; taskId?: string; task?: unknown; run?: unknown; overview?: unknown }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

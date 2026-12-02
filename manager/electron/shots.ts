@@ -1451,22 +1451,55 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     if (ids.size !== 2) throw new Error('task ids collided');
     step('tasks-multiple', true, 'two tasks on one project have distinct ids and ownership');
 
-    // Optional Orchestration area: reuse existing engine definition (read-only) + link a Task.
+    // Optional Orchestration area: connect the EXISTING runtime via CLI.
     await click(win, 'tasks-orchestration-toggle');
     await waitFor(win, 'orchestration-panel', 8000);
     const capText = await text(win, 'orchestration-capabilities');
     const unsupported = await text(win, 'orchestration-unsupported');
-    if (!capText.includes('planner') || !capText.includes('decisions')) throw new Error('orchestration capabilities not shown');
+    if (!capText.includes('Provider') || !capText.includes('pause')) throw new Error('orchestration capabilities not shown');
     if (!unsupported.includes('미지원')) throw new Error('orchestration unsupported list not shown');
-    await win.webContents.executeJavaScript(setVal('[data-testid="task-orch-id"]', 'task-ext-1'));
-    await click(win, 'task-orch-save');
+    const orchCliPath = join(app.getAppPath(), '..', 'dist', 'runtime', 'cli.js');
+    const orchState = join(root, 'OrchestrationState');
+    mkdirSync(orchState, { recursive: true });
+    await win.webContents.executeJavaScript(setVal('[data-testid="orch-cli-path"]', orchCliPath));
+    await win.webContents.executeJavaScript(setVal('[data-testid="orch-state-root"]', orchState));
+    await click(win, 'orch-settings-save');
+    await new Promise((r) => setTimeout(r, 1500));
+    const stText = await text(win, 'orchestration-status');
+    if (!stText.includes('사용 가능')) throw new Error(`orchestration runtime not available: ${stText.slice(0, 140)}`);
+    await click(win, 'orch-link-project');
+    await new Promise((r) => setTimeout(r, 1200));
+    await win.webContents.executeJavaScript(setVal('[data-testid="orch-goal"]', 'mock integration goal'));
+    await win.webContents.executeJavaScript(setVal('[data-testid="orch-provider"]', 'mock'));
+    await click(win, 'orch-start');
+    await new Promise((r) => setTimeout(r, 3000));
+    const ovText = await text(win, 'orch-overview').catch(() => '');
+    if (!ovText.includes('"state": "done"') && !ovText.includes('"state":"done"')) throw new Error(`mock orchestration did not complete: ${ovText.slice(0, 160)}`);
+    await waitFor(win, 'orch-link-task-0', 12000);
+    await click(win, 'orch-link-task-0');
     await new Promise((r) => setTimeout(r, 900));
     data = readTasks();
-    if (!data.tasks.some((t) => t.orchestrationTaskId === 'task-ext-1')) {
-      const st = await text(win, 'tasks-status-msg').catch(() => 'no-msg');
-      throw new Error(`task orchestration link not saved; ids=${JSON.stringify(data.tasks.map((t) => t.orchestrationTaskId))} msg=${st.slice(0, 120)}`);
-    }
-    step('tasks-orchestration', true, 'existing workflow/roles/capabilities shown; unsupported marked; task links an existing orchestration id');
+    if (!data.tasks.some((t) => typeof t.orchestrationTaskId === 'string' && (t.orchestrationTaskId as string).startsWith('task-'))) throw new Error('engine task not linked to Task');
+    step('orchestration-start-link', true, 'runtime available; Workspace project linked; mock run completed; engine task linked to Task');
+
+    // Live provider stops at the engine human gate; decide + cancel through the bridge.
+    const liveRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationStart({ project: 'alpha', provider: 'claude', goal: 'gated live task' }).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (liveRaw.startsWith('ERR:')) throw new Error(`live start bridge failed: ${liveRaw.slice(0, 120)}`);
+    const decRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecisions().then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const dec = JSON.parse(decRaw) as { ok: boolean; data?: Array<{ id: string; payload: string }> };
+    if (!dec.ok || !dec.data || !dec.data.length) throw new Error('no human decision recorded for live provider');
+    const decision = dec.data[0];
+    let choice = '원인 확인 후 재시도';
+    try { const p = JSON.parse(decision.payload) as { options?: string[] }; if (p.options?.length) choice = p.options[0]; } catch { /* default */ }
+    const decideRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecide(${JSON.stringify(decision.id)}, ${JSON.stringify(choice)}, 'fixture').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (decideRaw.startsWith('ERR:')) throw new Error(`decide failed: ${decideRaw.slice(0, 100)}`);
+    const liveTask = JSON.parse(liveRaw) as { taskId?: string };
+    if (!liveTask.taskId) throw new Error('live start returned no task id');
+    const cancelRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationControl('cancel', ${JSON.stringify(liveTask.taskId)}).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (cancelRaw.startsWith('ERR:')) throw new Error(`cancel failed: ${cancelRaw.slice(0, 100)}`);
+    const ov2 = await win.webContents.executeJavaScript(`window.manager.orchestrationOverview('alpha').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (!ov2.includes('"cancelled"')) throw new Error(`cancelled state not observed: ${ov2.slice(0, 160)}`);
+    step('orchestration-decide-control', true, 'live provider stops at human gate; decide + cancel recorded via existing engine');
 
     // Complete with result + handoff.
     await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-${id1}"]').click()`);

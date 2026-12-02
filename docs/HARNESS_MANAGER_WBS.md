@@ -44,6 +44,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [V0.12.0 기록](HARNESS_MANAGER_V0.12.0.md). 메인 메뉴를 **Harness·Workspace·Tasks·Maintenance** 4개 섹션으로 확정하고 중복 메뉴(별도 Projects, 실행환경)를 통합. SSH/원격 컴퓨터 관리를 제품 범위에서 제외하고(W5 #44 제외, 로컬 Windows/WSL/macOS/Linux 유지, SSH 자산 Git 이력 보존), UI에서 SSH 타깃/등록을 숨김. Tasks에 **기존 Orchestration 자산 재사용** 선택 영역 추가: 고정 워크플로우(planner→builder→evaluator→finish)·역할·지원/미지원 범위 표시, 기존 Task↔Orchestration 기록 ID 연결(저장). 실행·중지·개입은 기존 harness CLI에서 수행하며 GUI 실행 제어는 미지원으로 표시. Maintenance/Harness 기존 기능 유지. 검증: `npm test` 195/195, `--workspace-test` 10단계, `--tasks-test` 8단계(Orchestration 연결 포함), `--maintenance-test` 4단계, build. 미지원: GUI Orchestration 실행·중지·개입, 임의 그래프 편집, Worker 로그 스트리밍.
 
+### V0.12.1 Native Orchestration Integration — 2026-12-02 (V0.12.1)
+
+[V0.12.1 기록](HARNESS_MANAGER_V0.12.1.md). 기존 `runtime/cli.ts`를 CLI로 실제 호출(새 엔진 아님): 가용성 확인(cli/state/node), Workspace 프로젝트 `project-add` 연결, Provider 선택 후 명시적 실행 시작(`task`+`run`; mock은 모델 호출 없이 `done`, live는 human 게이트에서 정지), `status`/`workers`/`tree`/`decisions`/`delivery` 조회, `decide`·`pause`/`resume`/`cancel` 연결, 엔진 task id를 Task에 저장. 패키지에 `dist/rules/agents/skills/workflows`를 `resources/orchestration`으로 번들하고 시스템 node 또는 Electron-as-node(`node:sqlite`)로 실행. 검증: `npm test` 195/195, `--tasks-test` 9단계(runtime 가용성·연결·mock done·engine↔Task 연결·claude human 게이트 decide+cancel), workspace 10/maintenance 4 회귀, 패키지 CLI `help` exit 0 + mock `done`. 미지원: 작업별 Model/Account GUI 선택, 임의 그래프 편집, live 자동 승인/유료 실행, Worker 로그 스트리밍, 상시 감시. NOT_TESTED: 실제 live provider 완료·세션 재개, WSL/tmux 사람 대상 연결. 병합·공개·V1.0 없음.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.

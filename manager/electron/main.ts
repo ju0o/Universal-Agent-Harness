@@ -28,6 +28,7 @@ import { disposeLocalModel, installLocalModel, localStatus, readLocalState, remo
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
+import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationLinkProject, orchestrationOverview, orchestrationStart, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -526,6 +527,28 @@ ipcMain.handle('manager:maintenance-execute', async (_e, input: unknown) => {
   const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
   const ids = Array.isArray(v.ids) ? (v.ids as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 200) : [];
   return executeMaintenance(ids, typeof v.taskId === 'string' && v.taskId ? v.taskId.slice(0, 120) : undefined);
+});
+ipcMain.handle('manager:orchestration-status', async (_e, force: unknown) => orchestrationStatus(force === true));
+ipcMain.handle('manager:orchestration-settings-get', async () => ({ settings: resolveCli(), cliPath: resolveCli().cliPath, status: orchestrationStatus(true) }));
+ipcMain.handle('manager:orchestration-settings-set', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  writeOrchestrationSettings({ cliPath: typeof v.cliPath === 'string' ? v.cliPath : null, stateRoot: typeof v.stateRoot === 'string' ? v.stateRoot : null });
+  return orchestrationStatus(true);
+});
+ipcMain.handle('manager:orchestration-overview', async (_e, project: unknown) => orchestrationOverview(typeof project === 'string' && project ? project.slice(0, 120) : undefined));
+ipcMain.handle('manager:orchestration-workers', async (_e, project: unknown) => orchestrationWorkers(typeof project === 'string' && project ? project.slice(0, 120) : undefined));
+ipcMain.handle('manager:orchestration-tree', async (_e, project: unknown) => orchestrationTree(typeof project === 'string' ? project.slice(0, 120) : ''));
+ipcMain.handle('manager:orchestration-decisions', async () => orchestrationDecisions());
+ipcMain.handle('manager:orchestration-delivery', async (_e, task: unknown) => orchestrationDelivery(typeof task === 'string' && task ? task.slice(0, 120) : undefined));
+ipcMain.handle('manager:orchestration-link-project', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return orchestrationLinkProject(typeof v.projectId === 'string' ? v.projectId.slice(0, 120) : '', typeof v.root === 'string' ? v.root.slice(0, 2048) : '', typeof v.slots === 'number' ? v.slots : 1, typeof v.priority === 'number' ? v.priority : 0);
+});
+ipcMain.handle('manager:orchestration-control', async (_e, action: unknown, id: unknown) => orchestrationControl(action === 'pause' || action === 'resume' || action === 'cancel' ? action : 'pause', typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:orchestration-decide', async (_e, id: unknown, choice: unknown, actor: unknown) => orchestrationDecide(typeof id === 'string' ? id.slice(0, 120) : '', typeof choice === 'string' ? choice : '', typeof actor === 'string' ? actor : 'manager-gui'));
+ipcMain.handle('manager:orchestration-start', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return orchestrationStart({ project: typeof v.project === 'string' ? v.project : '', provider: typeof v.provider === 'string' ? v.provider : '', goal: typeof v.goal === 'string' ? v.goal : '' });
 });
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {

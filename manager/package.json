@@ -1,6 +1,6 @@
 {
   "name": "harness-manager",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "description": "Native-first local desktop app to explore and manage official Claude Code, Codex, and OpenCode environments.",
   "type": "module",
@@ -48,6 +48,13 @@
     ],
     "asarUnpack": [
       "node_modules/onnxruntime-node/**/*"
+    ],
+    "extraResources": [
+      { "from": "../dist", "to": "orchestration/dist" },
+      { "from": "../rules", "to": "orchestration/rules" },
+      { "from": "../agents", "to": "orchestration/agents" },
+      { "from": "../skills", "to": "orchestration/skills" },
+      { "from": "../workflows", "to": "orchestration/workflows" }
     ],
     "win": {
       "target": [

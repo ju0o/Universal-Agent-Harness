@@ -2085,6 +2085,17 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
   const [owned, setOwned] = useState('');
   const [showOrch, setShowOrch] = useState(false);
   const [orchTaskId, setOrchTaskId] = useState('');
+  const [orchStatus, setOrchStatus] = useState<{ available: boolean; error?: string; cliPath: string | null; source: string; stateRoot: string; provider: string } | null>(null);
+  const [orchCli, setOrchCli] = useState('');
+  const [orchStateRoot, setOrchStateRoot] = useState('');
+  const [orchProvider, setOrchProvider] = useState('mock');
+  const [orchGoal, setOrchGoal] = useState('');
+  const [orchOverview, setOrchOverview] = useState<unknown>(null);
+  const [orchWorkers, setOrchWorkers] = useState<unknown[]>([]);
+  const [orchTree, setOrchTree] = useState<unknown>(null);
+  const [orchDecisions, setOrchDecisions] = useState<unknown[]>([]);
+  const [orchDelivery, setOrchDelivery] = useState<unknown>(null);
+  const [orchMsg, setOrchMsg] = useState('');
 
   const load = async () => { if (!window.manager) return; const [t, w] = await Promise.all([window.manager.tasksGet(), window.manager.workspaceGet()]); setTasksState(t); setWs(w); };
   useEffect(() => { void load(); }, []);
@@ -2124,19 +2135,92 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     if (!window.manager) return;
     try { const r = await window.manager.taskOwned(id); setOwned(JSON.stringify(r, null, 2)); } catch { setOwned(''); }
   };
-  const saveOrchLink = async (id: string) => {
+  const saveOrchLinkValue = async (id: string, value: string) => {
     if (!window.manager) return;
     setBusy(true);
     try {
-      const r = await window.manager.taskUpdate(id, { orchestrationTaskId: orchTaskId.trim() });
-      if (r.ok) { setTasksState(r.state ?? null); setMsg(orchTaskId.trim() ? '기존 Orchestration 실행 기록 ID를 연결했습니다.' : 'Orchestration 연결을 해제했습니다.'); }
+      const r = await window.manager.taskUpdate(id, { orchestrationTaskId: value.trim() });
+      if (r.ok) { setTasksState(r.state ?? null); setOrchTaskId(value); setMsg(value.trim() ? '기존 Orchestration 실행 기록 ID를 연결했습니다.' : 'Orchestration 연결을 해제했습니다.'); }
       else setMsg(`연결 저장 실패: ${r.error ?? ''}`);
     } catch (e) { setMsg(`연결 저장 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
+  const saveOrchLink = async (id: string) => saveOrchLinkValue(id, orchTaskId);
+  // ---- Orchestration bridge (existing engine via CLI) ----
+  const refreshOrch = async () => {
+    if (!window.manager) return;
+    const project = sel?.projectId ?? '';
+    const [ov, wk, dec] = await Promise.all([
+      window.manager.orchestrationOverview(project || undefined),
+      window.manager.orchestrationWorkers(project || undefined),
+      window.manager.orchestrationDecisions(),
+    ]);
+    setOrchOverview(ov.ok ? ov.data : { error: ov.error });
+    setOrchWorkers(Array.isArray(wk.data) ? wk.data as unknown[] : []);
+    setOrchDecisions(Array.isArray(dec.data) ? dec.data as unknown[] : []);
+    if (project) {
+      const [tr, dl] = await Promise.all([window.manager.orchestrationTree(project), window.manager.orchestrationDelivery()]);
+      setOrchTree(tr.ok ? tr.data : { error: tr.error });
+      setOrchDelivery(dl.ok ? dl.data : { error: dl.error });
+    }
+    setOrchMsg('');
+  };
+  const loadOrch = async () => {
+    if (!window.manager) return;
+    const st = await window.manager.orchestrationStatus(true);
+    setOrchStatus(st); setOrchCli(st.cliPath ?? ''); setOrchStateRoot(st.stateRoot);
+    if (st.available) await refreshOrch();
+  };
+  const saveOrchSettings = async () => {
+    if (!window.manager) return;
+    setBusy(true);
+    try {
+      const st = await window.manager.orchestrationSettingsSet({ cliPath: orchCli || null, stateRoot: orchStateRoot || null });
+      setOrchStatus(st); setOrchMsg(st.available ? 'Orchestration runtime을 사용할 수 있습니다.' : `사용할 수 없습니다: ${st.error ?? ''}`);
+      if (st.available) await refreshOrch();
+    } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const linkOrchProject = async () => {
+    if (!window.manager || !sel) return;
+    const project = ws?.projects.find((p) => p.id === sel.projectId);
+    if (!project?.primaryPath) { setOrchMsg('Workspace 프로젝트의 실제 기준 경로가 필요합니다.'); return; }
+    setBusy(true);
+    try {
+      const r = await window.manager.orchestrationLinkProject({ projectId: sel.projectId, root: project.primaryPath, slots: 1, priority: 0 });
+      setOrchMsg(r.ok ? 'Workspace 프로젝트를 기존 Orchestration에 연결했습니다.' : `연결 실패: ${r.error ?? ''}`);
+      await refreshOrch();
+    } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const startOrch = async () => {
+    if (!window.manager || !sel) return;
+    if (!orchGoal.trim()) { setOrchMsg('작업 목표를 입력하세요.'); return; }
+    setBusy(true);
+    try {
+      const r = await window.manager.orchestrationStart({ project: sel.projectId, provider: orchProvider, goal: orchGoal.trim() });
+      if (r.ok) {
+        setOrchMsg(`실행 요청 완료 · engine task ${r.taskId ?? '?'} (provider ${orchProvider}). 결과: ${JSON.stringify((r.run as Record<string, unknown> | null)?.state ?? r.run ?? '').slice(0, 120)}`);
+        if (r.taskId) await saveOrchLinkValue(sel.id, r.taskId);
+        await refreshOrch();
+      } else setOrchMsg(`실행 실패: ${r.error ?? ''}`);
+    } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const controlOrch = async (action: 'pause' | 'resume' | 'cancel', taskId: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try { const r = await window.manager.orchestrationControl(action, taskId); setOrchMsg(r.ok ? `${action} 완료` : `${action} 실패: ${r.error ?? ''}`); await refreshOrch(); }
+    catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const decideOrch = async (id: string, choice: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try { const r = await window.manager.orchestrationDecide(id, choice, 'manager-gui'); setOrchMsg(r.ok ? '결정을 기록했습니다.' : `결정 실패: ${r.error ?? ''}`); await refreshOrch(); }
+    catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
   };
   const openWorkspace = async (projectId: string) => {
     if (!window.manager) return;
     try { const r = await window.manager.workspaceOpen(projectId); setMsg(r.ok ? `Workspace 폴더: ${r.path}` : `폴더를 열지 못했습니다: ${r.error ?? ''}`); } catch (e) { setMsg(friendlyError(e)); }
   };
+
+  useEffect(() => { if (showOrch) { void loadOrch(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [showOrch]);
 
   const tasks = tasksState?.tasks ?? [];
   const filtered = tasks.filter((t) => {
@@ -2169,24 +2253,37 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     </div>
     <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="tasks-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '수동 등록 (외부에서 시작한 작업)'}</button><button className="back" data-testid="tasks-orchestration-toggle" onClick={() => setShowOrch((v) => !v)} style={{ marginLeft: 6 }}>{showOrch ? 'Orchestration 닫기' : 'Orchestration (선택 확장)'}</button></div>
     {showOrch && <div className="card" data-testid="orchestration-panel">
-      <div className="row"><strong>Orchestration</strong><span>기존 Universal-Agent-Harness 엔진 재사용 · 새 엔진 아님</span></div>
-      <div className="sub">기존 Orchestration CLI(`harness`)의 고정 워크플로우입니다. 실행·중지·개입은 기존 CLI에서 수행하고, 이 화면은 정의·역할·지원 범위 확인과 기존 Task 연결만 합니다.</div>
-      <div className="row"><span>워크플로우</span><span>planner → builder → evaluator → finish (고정)</span></div>
-      <div className="row"><span>실패 경로</span><span>builder / planner / pm · 동일 실패 한도 3</span></div>
-      <div className="row"><span>역할</span><span>planner 완료기준·의존성 / builder 구현·검증 / evaluator 독립 확인 / finish 인계·정리 / pm 반복실패 재검토</span></div>
-      <div className="section-label">기존 엔진 지원 범위</div>
-      <div className="note" data-testid="orchestration-capabilities">
-        지원(CLI): 고정 워크플로우, 역할(planner/builder/evaluator/finish/pm), Provider·Account·Model 프로필(`accounts`), 의존성·예산이 있는 task(`task-add`), 실행/Worker 기록(`workers`·`tree`·`sessions`), 사용자 개입·결정(`decisions`·`decide`), 일시정지·재개·취소(`pause`/`resume`/`cancel`), Handoff·Delivery(`delivery`), tmux panel/attach, Workspace project 연결(`project-add`).
-      </div>
-      <div className="note" data-testid="orchestration-unsupported">
-        미지원(이 GUI에서 표시하지 않음): Manager에서 Orchestration 실행 시작/중지/개입 제어, 임의 커스텀 그래프 편집, 부모·자식 임의 그래프 작성, GUI 내 Worker 로그 실시간 스트리밍. 이런 기능을 지원하는 것처럼 표시하지 않습니다.
-      </div>
-      <div className="note">실행 예(기존 CLI): `harness project-add &lt;id&gt; &lt;root&gt;`, `harness task-add &lt;json&gt;`, `harness run`, `harness stop &lt;task&gt;`, `harness decide &lt;id&gt; &lt;choice&gt; &lt;actor&gt;`.</div>
+      <div className="row"><strong>Orchestration</strong><span>기존 harness 엔진 CLI 연동 · 새 엔진 아님</span></div>
+      <div className="sub">실행·중지·결정은 기존 runtime(`harness`)를 호출합니다. mock provider는 모델 호출 없이 완료되고, live provider는 엔진의 사용자 결정 게이트에서 멈춥니다(이 브리지는 자동 승인하지 않습니다).</div>
+      {orchStatus && <div className="note" data-testid="orchestration-status">{orchStatus.available ? `사용 가능 · ${orchStatus.source} · ${orchStatus.provider}` : `사용 불가(${orchStatus.error ?? 'unknown'}) · CLI 경로를 지정하세요`}<div className="path">{orchStatus.cliPath ?? 'CLI 경로 없음'} · state {orchStatus.stateRoot}</div></div>}
+      <label className="field-label">Runtime CLI 경로 (비우면 자동 탐지)</label>
+      <input className="input" data-testid="orch-cli-path" value={orchCli} onChange={(e) => setOrchCli(e.target.value)} />
+      <label className="field-label">State 디렉터리 (로컬)</label>
+      <input className="input" data-testid="orch-state-root" value={orchStateRoot} onChange={(e) => setOrchStateRoot(e.target.value)} />
+      <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="orch-settings-save" disabled={busy} onClick={() => { void saveOrchSettings(); }}>설정 저장·확인</button><button className="back" data-testid="orch-refresh" disabled={busy} onClick={() => { void refreshOrch(); }} style={{ marginLeft: 6 }}>새로고침</button></div>
+      <div className="row"><span>워크플로우</span><span>표준 planner → builder → evaluator → finish · 실패 경로 builder/planner/pm · 한도 3</span></div>
+      <div className="row"><span>역할/모델</span><span>역할은 엔진 고정. Model·Account는 기존 CLI 프로필(accounts)에서 관리 — 작업별 GUI 선택은 미지원.</span></div>
       {sel ? <>
-        <label className="field-label" htmlFor="task-orch-id">이 Task에 연결할 기존 Orchestration 작업 ID</label>
-        <input id="task-orch-id" className="input" data-testid="task-orch-id" value={orchTaskId} onChange={(e) => setOrchTaskId(e.target.value)} placeholder="예: task-xxxx (기존 실행 기록 ID)" />
-        <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="task-orch-save" disabled={busy} onClick={() => { void saveOrchLink(sel.id); }}>연결 저장</button><span className="sub" style={{ marginLeft: 8 }}>Workspace: {sel.workspacePath}</span></div>
-      </> : <div className="note">Task를 선택하면 기존 Orchestration 작업 ID를 연결할 수 있습니다.</div>}
+        <div className="row" style={{ marginTop: 6 }}><span>Workspace 프로젝트</span><span>{sel.projectId} · {sel.workspacePath}</span></div>
+        <div className="row"><button className="back" data-testid="orch-link-project" disabled={busy || !orchStatus?.available} onClick={() => { void linkOrchProject(); }}>이 프로젝트를 Orchestration에 연결</button></div>
+        <label className="field-label">실행 목표 (명시적 요청)</label>
+        <textarea className="input" data-testid="orch-goal" value={orchGoal} onChange={(e) => setOrchGoal(e.target.value)} placeholder="예: 테스트 실패 원인을 분석하고 수정" />
+        <div className="row"><select className="input" data-testid="orch-provider" value={orchProvider} onChange={(e) => setOrchProvider(e.target.value)} style={{ width: 150 }}>{['mock', 'claude', 'codex', 'opencode'].map((p) => <option key={p} value={p}>{p}</option>)}</select><button className="btn primary" data-testid="orch-start" disabled={busy || !orchStatus?.available || !orchGoal.trim()} onClick={() => { void startOrch(); }} style={{ marginLeft: 6 }}>실행 시작</button></div>
+        <div className="sub">mock: 모델 호출 없이 엔진 완료. claude/codex/opencode: 엔진 human decision 게이트에서 멈추며 이 화면이 자동 승인/유료 호출하지 않습니다.</div>
+      </> : <div className="note">Task를 선택하면 해당 Workspace 프로젝트로 Orchestration을 연결·실행할 수 있습니다.</div>}
+      {orchOverview && <><div className="section-label">엔진 상태</div><pre className="path" data-testid="orch-overview" style={{ maxHeight: 180, overflow: 'auto' }}>{JSON.stringify(orchOverview, null, 2)}</pre></>}
+      {!!orchDecisions.length && <div className="section-label">사용자 결정 대기 ({orchDecisions.length})</div>}
+      {orchDecisions.map((d, di) => { const o = d as Record<string, unknown>; let opts: string[] = []; try { const p = JSON.parse(String(o.payload ?? '{}')) as { options?: unknown }; if (Array.isArray(p.options)) opts = p.options.map(String); } catch { /* ignore */ } return <div className="card" key={String(o.id) + di} data-testid={`orch-decision-${di}`}><div className="sub">task {String(o.task)} · {String(o.payload).slice(0, 160)}</div><div className="row">{opts.map((opt, oi) => <button key={oi} className="back" data-testid={`orch-decide-${di}-${oi}`} disabled={busy} onClick={() => { void decideOrch(String(o.id), opt); }} style={{ marginRight: 6 }}>{opt}</button>)}</div></div>; })}
+      {!!orchWorkers.length && <div className="section-label">실행/Worker ({orchWorkers.length})</div>}
+      {orchWorkers.map((w, wi) => { const o = w as Record<string, unknown>; return <div className="row" key={String(o.id) + wi}><span className="path" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{String(o.role)} · {String(o.provider)} · {String(o.state)}{o.outcome ? `/${String(o.outcome)}` : ''}</span><span>task {String(o.task).slice(0, 12)} · parent {String(o.parentId || '-').slice(0, 12)} · {String(o.session ?? '세션 없음').slice(0, 30)}</span><span><button className="back" data-testid={`orch-pause-${wi}`} disabled={busy} onClick={() => { void controlOrch('pause', String(o.task)); }}>pause</button><button className="back" data-testid={`orch-resume-${wi}`} disabled={busy} onClick={() => { void controlOrch('resume', String(o.task)); }} style={{ marginLeft: 4 }}>resume</button><button className="back" data-testid={`orch-cancel-${wi}`} disabled={busy} onClick={() => { void controlOrch('cancel', String(o.task)); }} style={{ marginLeft: 4 }}>cancel</button><button className="back" data-testid={`orch-link-task-${wi}`} disabled={busy || !sel} onClick={() => { if (sel) void saveOrchLinkValue(sel.id, String(o.task)); }} style={{ marginLeft: 4 }}>이 Task에 연결</button></span></div>; })}
+      {orchTree && <details className="advanced"><summary>부모·자식/의존 관계(tree)</summary><pre className="path" data-testid="orch-tree">{JSON.stringify(orchTree, null, 2)}</pre></details>}
+      {orchDelivery && <details className="advanced"><summary>결과·Handoff(delivery)</summary><pre className="path" data-testid="orch-delivery">{JSON.stringify(orchDelivery, null, 2)}</pre></details>}
+      <div className="note" data-testid="orchestration-capabilities">지원: 표준 워크플로우, 역할, Provider 선택, 실행 시작(mock 완료 / live human 게이트), pause/resume/cancel, 사용자 결정, 실행·Worker·관계·delivery 조회, Workspace project 연결, Task↔engine task 연결.</div>
+      <div className="note" data-testid="orchestration-unsupported">미지원: 작업별 Model/Account 선택(GUI), 임의 그래프 편집, GUI live provider 실행·자동 승인, Worker 로그 실시간 스트리밍, 상시 감시.</div>
+      <label className="field-label" htmlFor="task-orch-id">현재 Task에 연결된 Orchestration 작업 ID</label>
+      <input id="task-orch-id" className="input" data-testid="task-orch-id" value={orchTaskId} onChange={(e) => setOrchTaskId(e.target.value)} placeholder="engine task id" />
+      {sel && <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="task-orch-save" disabled={busy} onClick={() => { void saveOrchLink(sel.id); }}>연결 저장</button></div>}
+      {orchMsg && <div className="note" data-testid="orchestration-msg">{orchMsg}</div>}
     </div>}
     {showRegister && <div className="card" data-testid="tasks-register-form">
       <div className="sub">외부 터미널에서 직접 시작한 Agent를 기존 Workspace 프로젝트에 연결합니다. 세션 정보는 검증 전까지 '등록됨(요청)'으로 둡니다.</div>

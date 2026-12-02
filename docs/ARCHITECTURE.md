@@ -62,7 +62,7 @@ flowchart TD
 
 ### V0.12 제품 경계와 Orchestration 재사용
 
-메인 UI는 Harness·Workspace·Tasks·Maintenance 4개 섹션이다. SSH/원격 컴퓨터 관리는 제품 범위에서 제외하며(로컬 Windows/WSL/macOS/Linux만 유지), SSH 자산은 Git 이력에 보존하고 UI에서 노출하지 않는다. Tasks의 선택적 Orchestration 영역은 기존 `runtime/` 엔진(Controller·Worker·역할·Store·tmux)과 `workflows/standard.json`, `agents/roles.json`의 계약을 **재사용·조회**하며 새 실행 엔진을 만들지 않는다. 이 GUI는 워크플로우/역할/지원 범위 표시와 기존 Task↔Orchestration 기록 연결만 하고, 실행·중지·개입은 기존 `harness` CLI가 담당한다. GUI가 실제로 지원하지 않는 제어는 지원으로 표시하지 않는다.
+메인 UI는 Harness·Workspace·Tasks·Maintenance 4개 섹션이다. SSH/원격 컴퓨터 관리는 제품 범위에서 제외하며(로컬 Windows/WSL/macOS/Linux만 유지), SSH 자산은 Git 이력에 보존하고 UI에서 노출하지 않는다. Tasks의 선택적 Orchestration 영역은 기존 `runtime/` 엔진(Controller·Worker·역할·Store·tmux)과 `workflows/standard.json`, `agents/roles.json`의 계약을 **재사용**하며 새 실행 엔진을 만들지 않는다. V0.12.1부터 GUI는 기존 `runtime/cli.js`를 CLI로 호출해 프로젝트 연결(`project-add`), 명시적 실행(`task`+`run`), `status`/`workers`/`tree`/`decisions`/`delivery` 조회, `decide`/`pause`/`resume`/`cancel`, 엔진 task↔Task 연결을 수행한다. mock 실행은 모델 호출 없이 완료되고 live provider는 엔진 human 게이트에서 멈춘다. 패키지는 `dist/rules/agents/skills/workflows`를 `resources/orchestration`으로 번들하고 시스템 node 또는 Electron-as-node로 실행한다. GUI가 실제로 지원하지 않는 제어(작업별 Model/Account, 임의 그래프, live 자동 승인, 로그 스트리밍)는 지원으로 표시하지 않는다.
 
 ## 이전 Orchestration 아키텍처 기록
 
