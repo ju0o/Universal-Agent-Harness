@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.12.0-portable.exe`입니다 (215,751,081 bytes, SHA-256 `78B41B08AC90184268D025A83B4CB75EB627CA0B49AEDBC5BB94A5BEF7EB66A3`). V0.12.0은 메인 메뉴를 Harness·Workspace·Tasks·Maintenance 4개로 통합하고, SSH/원격을 제외하며, Tasks에 기존 Orchestration 자산 재사용 영역을 더한 제품 통합 후보입니다. 이전 0.9.x·0.10.x·0.11.x 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.12.1-portable.exe`입니다 (215,906,218 bytes, SHA-256 `763190DCE9CA717368B34A7A1637BAA300980987A70E125C2D42A38AD18F0B70`). V0.12.1은 4섹션 제품 구조에 기존 Orchestration runtime/harness CLI를 실제 연결(프로젝트 연결·명시적 실행·진행/관계·결정·pause/resume/cancel·delivery)한 후보입니다. 이전 0.9.x·0.10.x·0.11.x·0.12.0 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager
