@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { resolveExecutable, verifyProcess, verifyOwnedRecord, verifyTmuxSession } from './process-verify.js';
+import { resolveExecutable, verifyProcess, verifyOwnedRecord, verifyCleanupOwnership, currentHostLabel, verifyTmuxSession } from './process-verify.js';
 
 describe('executable resolution', () => {
   it('finds a known executable and rejects a missing one', () => {
@@ -42,5 +42,30 @@ describe('real isolated process ownership verification', () => {
     const t = verifyTmuxSession('hm-nonexistent-session-xyz', process.platform === 'win32');
     assert.ok(['running', 'not-found', 'unavailable'].includes(t));
     if (t !== 'unavailable') assert.notEqual(t, 'running');
+  });
+});
+
+describe('strict cleanup ownership (host + start time + executable)', () => {
+  it('requires exact host, start time, and executable; rejects 2-minute drift and PID reuse', async () => {
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 6000)'], { stdio: 'ignore', windowsHide: true });
+    const pid = child.pid ?? 0;
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const ev = verifyProcess(pid);
+      const host = currentHostLabel();
+      const good = verifyCleanupOwnership({ pid, startedAt: ev.startTime, executable: ev.executable, host }, { currentHost: host });
+      assert.equal(good.owned, true, good.reason);
+      assert.equal(verifyCleanupOwnership({ pid, startedAt: ev.startTime, executable: ev.executable, host: 'other-host' }, { currentHost: host }).reason, 'host-mismatch');
+      assert.equal(verifyCleanupOwnership({ pid, startedAt: ev.startTime, host }, { currentHost: host }).reason, 'executable-unverifiable');
+      const twoMinOff = new Date((Date.parse(ev.startTime!.replace(/\/Date\((\d+)\)\//, '$1')) || Date.now()) - 120_000).toISOString();
+      // If ev.startTime is WMI, build the shifted value properly:
+      const wmi = /^\/Date\((\d+)\)\/$/.exec(ev.startTime ?? '');
+      const shifted = wmi ? `/Date(${Number(wmi[1]) - 120000})/` : twoMinOff;
+      assert.equal(verifyCleanupOwnership({ pid, startedAt: shifted, executable: ev.executable, host }, { currentHost: host }).reason, 'start-time-mismatch');
+    } finally {
+      child.kill();
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    assert.equal(verifyCleanupOwnership({ pid, startedAt: undefined, executable: undefined, host: currentHostLabel() }, { currentHost: currentHostLabel() }).owned, false);
   });
 });

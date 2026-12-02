@@ -1,21 +1,21 @@
 // Maintenance preview + selected execution. Only resources owned by completed
 // Tasks and re-verified at execution time are eligible. Never deletes project
 // dirs, never stops unrelated processes, never performs WSL-wide shutdown.
-import { existsSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { getTasksState } from './tasks-store.js';
-import { getState } from './workspace-store.js';
+import { getState, resolveRoot } from './workspace-store.js';
 import { inspectGitPath, type GitInfo } from './git-status.js';
-import { verifyOwnedRecord, verifyProcess, verifyTmuxPane } from './process-verify.js';
-import { isWorktreeSafeForCleanup, isTempInScope, summarizePreview, type MaintenanceCandidate, type MaintenancePreview } from './maintenance.js';
+import { verifyProcess, verifyCleanupOwnership, verifyTmuxPane, currentHostLabel } from './process-verify.js';
+import { isWorktreeSafeForCleanup, classifyTempAsset, summarizePreview, taskTempRoot, type MaintenanceCandidate, type MaintenancePreview } from './maintenance.js';
 import { acquireRegistryLock } from './registry-lock.js';
-import { resolveRoot } from './workspace-store.js';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import type { Task } from './tasks.js';
 
 const IS_WIN = process.platform === 'win32';
 const MAX_SCAN_ENTRIES = 20_000;
+const ACTIVE_STATUSES = new Set(['registered', 'started', 'running', 'unknown']);
 
 function dirSize(path: string): number {
   let total = 0, seen = 0;
@@ -24,10 +24,7 @@ function dirSize(path: string): number {
     try {
       const st = statSync(p);
       if (st.isFile()) { total += st.size; seen++; return; }
-      if (st.isDirectory()) {
-        seen++;
-        for (const name of readdirSync(p)) walk(join(p, name));
-      }
+      if (st.isDirectory()) { seen++; for (const name of readdirSync(p)) walk(join(p, name)); }
     } catch { /* skip unreadable */ }
   };
   walk(path);
@@ -36,9 +33,35 @@ function dirSize(path: string): number {
 
 function gitInfoFor(path: string): GitInfo { return inspectGitPath(path); }
 
-function projectOf(projectId: string) {
+function projectRoots(): string[] {
   const st = getState();
-  return st.projects.find((p) => p.id === projectId) ?? null;
+  return st.projects.flatMap((p) => [p.primaryPath, p.plannedPath].filter((x): x is string => !!x));
+}
+
+/** Confirm the worktree branch is already merged into the base repo's HEAD. */
+function isBranchMerged(baseCwd: string | undefined, branch: string | null): boolean | null {
+  if (!baseCwd || !branch || (IS_WIN && /^\/(home|mnt\/wsl)\//i.test(baseCwd.replace(/\\/g, '/')))) return null;
+  try {
+    const r = spawnSync('git', ['-C', baseCwd, 'merge-base', '--is-ancestor', branch, 'HEAD'], { encoding: 'utf8', windowsHide: true, timeout: 20_000 });
+    if (r.status === 0) return true;
+    if (r.status === 1) return false;
+    return null;
+  } catch { return null; }
+}
+
+function norm(p: string): string { return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase(); }
+
+interface ActiveRefs { pids: Set<number>; paths: Set<string> }
+function activeRefs(excludeTaskId: string): ActiveRefs {
+  const pids = new Set<number>(); const paths = new Set<string>();
+  for (const t of getTasksState().tasks) {
+    if (t.id === excludeTaskId || !ACTIVE_STATUSES.has(t.status)) continue;
+    for (const p of t.ownership.processes) pids.add(p.pid);
+    if (t.ownership.worktreePath) paths.add(norm(t.ownership.worktreePath));
+    if (t.worktreePath) paths.add(norm(t.worktreePath));
+    for (const tmp of t.ownership.tempAssets) paths.add(norm(tmp));
+  }
+  return { pids, paths };
 }
 
 export interface MaintenancePreviewResult { ok: boolean; error?: string; preview?: MaintenancePreview; registeredTaskIds?: string[] }
@@ -46,73 +69,66 @@ export interface MaintenancePreviewResult { ok: boolean; error?: string; preview
 export function previewMaintenance(taskId?: string): MaintenancePreviewResult {
   const root = resolveRoot().root;
   if (!root) return { ok: false, error: 'registry-not-configured' };
-  const tasks = getTasksState().tasks.filter((t) => t.status === 'completed' && (!taskId || t.id === taskId));
+  const allTasks = getTasksState().tasks;
+  const tasks = allTasks.filter((t) => t.status === 'completed' && (!taskId || t.id === taskId));
+  const roots = projectRoots();
+  const host = currentHostLabel();
   const out: MaintenanceCandidate[] = [];
   for (const task of tasks) {
-    const project = projectOf(task.projectId);
-    const projectProtected = project?.protected === true || (project?.status ?? '').toUpperCase() === 'PROTECTED';
-    const projectArchived = project?.archived === true;
-    const workspace = task.workspacePath;
+    const project = getState().projects.find((p) => p.id === task.projectId);
+    const blocked = project?.protected === true || (project?.status ?? '').toUpperCase() === 'PROTECTED';
+    const archived = project?.archived === true;
+    const baseReason = blocked ? 'protected-project' : archived ? 'archived-project' : null;
+    const refs = activeRefs(task.id);
 
     // Worktree
     const wtPath = task.ownership.worktreePath ?? task.worktreePath;
     if (wtPath) {
-      if (projectProtected || projectArchived) {
-        out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: dirSize(wtPath), memoryBytes: 0, safety: 'preserve', reason: projectProtected ? 'protected-project' : 'archived-project' });
-      } else if (IS_WIN && /^\/(home|mnt\/wsl)\//i.test(wtPath.replace(/\\/g, '/'))) {
-        out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'wsl-internal-path' });
-      } else {
+      if (baseReason) out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: baseReason });
+      else if (refs.paths.has(norm(wtPath))) out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'shared-with-active-task' });
+      else if (IS_WIN && /^\/(home|mnt\/wsl)\//i.test(wtPath.replace(/\\/g, '/'))) out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'wsl-internal-path' });
+      else {
         const g = gitInfoFor(wtPath);
-        const verdict = isWorktreeSafeForCleanup(g);
+        const merged = isBranchMerged(task.workspacePath, g.branch);
+        const verdict = isWorktreeSafeForCleanup(g, { merged });
         out.push({ id: `wt:${task.id}:${wtPath}`, kind: 'worktree', taskId: task.id, projectId: task.projectId, label: wtPath, path: wtPath, estimatedBytes: verdict.safe ? dirSize(wtPath) : 0, memoryBytes: 0, safety: verdict.safe ? 'safe' : 'preserve', reason: verdict.reason });
       }
     }
 
-    // Owned processes (only recorded ones)
+    // Owned processes — strict host/start-time/executable match only.
     for (const proc of task.ownership.processes) {
-      const r = verifyOwnedRecord({ pid: proc.pid, startedAt: proc.startedAt, command: proc.command }, { commandHint: task.provider !== 'manual' ? task.provider : undefined });
+      if (baseReason) { out.push({ id: `proc:${task.id}:${proc.pid}`, kind: 'process', taskId: task.id, projectId: task.projectId, label: `pid ${proc.pid}`, pid: proc.pid, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: baseReason }); continue; }
+      if (refs.pids.has(proc.pid)) { out.push({ id: `proc:${task.id}:${proc.pid}`, kind: 'process', taskId: task.id, projectId: task.projectId, label: `pid ${proc.pid}`, pid: proc.pid, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'shared-with-active-task' }); continue; }
+      const r = verifyCleanupOwnership({ pid: proc.pid, startedAt: proc.startedAt, executable: proc.executable, host: task.host }, { currentHost: host });
       const alive = r.owned && r.evidence.alive;
-      out.push({
-        id: `proc:${task.id}:${proc.pid}`, kind: 'process', taskId: task.id, projectId: task.projectId,
-        label: `pid ${proc.pid}${r.evidence.command ? ` · ${String(r.evidence.command).slice(0, 80)}` : ''}`, pid: proc.pid,
-        estimatedBytes: 0, memoryBytes: alive ? (r.evidence.memoryBytes ?? 0) : 0,
-        safety: alive ? 'safe' : 'preserve', reason: alive ? 'verified-owner-alive' : r.reason,
-      });
+      out.push({ id: `proc:${task.id}:${proc.pid}`, kind: 'process', taskId: task.id, projectId: task.projectId, label: `pid ${proc.pid}${r.evidence.command ? ` · ${String(r.evidence.command).slice(0, 60)}` : ''}`, pid: proc.pid, estimatedBytes: 0, memoryBytes: alive ? (r.evidence.memoryBytes ?? 0) : 0, safety: alive ? 'safe' : 'preserve', reason: alive ? 'strict-ownership-alive' : r.reason });
     }
 
-    // Temp assets (scoped)
+    // Temp assets — must be proven task-owned (task temp root), not just in scope.
     for (const temp of task.ownership.tempAssets) {
       if (!existsSync(temp)) continue;
-      const inScope = isTempInScope(temp, workspace, tmpdir());
-      out.push({ id: `temp:${task.id}:${temp}`, kind: 'temp', taskId: task.id, projectId: task.projectId, label: temp, path: temp, estimatedBytes: inScope ? dirSize(temp) : 0, memoryBytes: 0, safety: inScope ? 'safe' : 'preserve', reason: inScope ? 'owned-temp' : 'outside-scope' });
+      const cls = classifyTempAsset({ path: temp, taskId: task.id, workspace: task.workspacePath, projectRoots: roots, tmpRoot: tmpdir() });
+      const preserveReason = baseReason ?? (refs.paths.has(norm(temp)) ? 'shared-with-active-task' : (!cls.eligible ? cls.reason : null));
+      out.push({ id: `temp:${task.id}:${temp}`, kind: 'temp', taskId: task.id, projectId: task.projectId, label: temp, path: temp, estimatedBytes: preserveReason ? 0 : dirSize(temp), memoryBytes: 0, safety: preserveReason ? 'preserve' : 'safe', reason: preserveReason ?? cls.reason });
     }
 
     // tmux sessions are never auto-killed (other panes may share the session).
     if (task.tmuxSession) {
       const pane = verifyTmuxPane(task.tmuxSession, task.tmuxPane, task.workspacePath, IS_WIN);
-      if (pane.state === 'verified') {
-        out.push({ id: `tmux:${task.id}:${task.tmuxSession}`, kind: 'process', taskId: task.id, projectId: task.projectId, label: `tmux ${task.tmuxSession}${pane.paneId ? `/${pane.paneId}` : ''}`, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'tmux-managed-externally' });
-      }
+      if (pane.state === 'verified') out.push({ id: `tmux:${task.id}:${task.tmuxSession}`, kind: 'process', taskId: task.id, projectId: task.projectId, label: `tmux ${task.tmuxSession}${pane.paneId ? `/${pane.paneId}` : ''}`, estimatedBytes: 0, memoryBytes: 0, safety: 'preserve', reason: 'tmux-managed-externally' });
     }
   }
   return { ok: true, preview: summarizePreview(out), registeredTaskIds: tasks.map((t) => t.id) };
 }
 
 export interface MaintenanceResult { id: string; kind: string; status: 'removed' | 'terminated' | 'preserved' | 'failed'; detail: string }
-
-export interface MaintenanceExecuteResult {
-  ok: boolean;
-  error?: string;
-  results?: MaintenanceResult[];
-  summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean };
-}
+export interface MaintenanceExecuteResult { ok: boolean; error?: string; results?: MaintenanceResult[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }
 
 function killOwned(pid: number): boolean {
   try { process.kill(pid); } catch { return false; }
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
     if (!verifyProcess(pid).alive) return true;
-    // busy wait in small slices
     spawnSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/c', 'ping -n 1 127.0.0.1 >nul'] : ['-c', 'sleep 0.1'], { windowsHide: true });
   }
   return !verifyProcess(pid).alive;
@@ -123,43 +139,44 @@ export function executeMaintenance(ids: string[], taskId?: string): MaintenanceE
   if (!root) return { ok: false, error: 'registry-not-configured' };
   const fresh = previewMaintenance(taskId);
   if (!fresh.ok || !fresh.preview) return { ok: false, error: fresh.error ?? 'preview-failed' };
+  const tasks = getTasksState().tasks;
   const byId = new Map(fresh.preview.candidates.map((c) => [c.id, c]));
   const preserveById = new Map(fresh.preview.preserved.map((c) => [c.id, c]));
-  const selected: { cand: MaintenanceCandidate; preserve?: MaintenanceCandidate }[] = [];
-  for (const id of ids) {
-    const safe = byId.get(id);
-    if (safe) { selected.push({ cand: safe }); continue; }
-    const pres = preserveById.get(id);
-    if (pres) selected.push({ cand: pres, preserve: pres });
-  }
-  if (!selected.length) return { ok: true, results: [], summary: { removed: 0, terminated: 0, preserved: 0, failed: 0, partial: false } };
+  if (!ids.length) return { ok: true, results: [], summary: { removed: 0, terminated: 0, preserved: 0, failed: 0, partial: false } };
   const lock = acquireRegistryLock(root);
   if (!lock.ok) return { ok: false, error: lock.error };
   const results: MaintenanceResult[] = [];
+  const host = currentHostLabel();
   try {
-    for (const { cand: c, preserve } of selected) {
-      if (preserve) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: c.reason }); continue; }
+    for (const id of ids) {
+      const safe = byId.get(id);
+      if (!safe) {
+        const pres = preserveById.get(id);
+        results.push({ id, kind: pres?.kind ?? 'unknown', status: 'preserved', detail: pres?.reason ?? 'not-a-candidate-at-execution' });
+        continue;
+      }
+      const c = safe;
+      const task = tasks.find((t) => t.id === c.taskId);
       if (c.kind === 'worktree') {
         const g = gitInfoFor(c.path as string);
-        const verdict = isWorktreeSafeForCleanup(g);
+        const merged = isBranchMerged(task?.workspacePath, g.branch);
+        const verdict = isWorktreeSafeForCleanup(g, { merged });
         if (!verdict.safe) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: verdict.reason }); continue; }
-        const task = getTasksState().tasks.find((t) => t.id === c.taskId);
         const cwd = task?.workspacePath;
         if (!cwd || (IS_WIN && /^\/(home|mnt\/wsl)\//i.test(cwd.replace(/\\/g, '/')))) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: 'unsupported-git-engine' }); continue; }
         const r = spawnSync('git', ['-C', cwd, 'worktree', 'remove', c.path as string], { encoding: 'utf8', windowsHide: true, timeout: 60_000 });
         if (r.status === 0 && !existsSync(c.path as string)) results.push({ id: c.id, kind: c.kind, status: 'removed', detail: 'git worktree remove' });
         else results.push({ id: c.id, kind: c.kind, status: 'failed', detail: (r.stderr || 'remove-failed').slice(0, 160) });
       } else if (c.kind === 'process' && c.pid) {
-        const task = getTasksState().tasks.find((t) => t.id === c.taskId);
         const record = task?.ownership.processes.find((p) => p.pid === c.pid);
-        const r = verifyOwnedRecord({ pid: c.pid, startedAt: record?.startedAt, command: record?.command }, { commandHint: task && task.provider !== 'manual' ? task.provider : undefined });
+        const r = verifyCleanupOwnership({ pid: c.pid, startedAt: record?.startedAt, executable: record?.executable, host: task?.host }, { currentHost: host });
         if (!r.owned || !r.evidence.alive) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: r.reason }); continue; }
         if (killOwned(c.pid)) results.push({ id: c.id, kind: c.kind, status: 'terminated', detail: 'verified owned process ended' });
         else results.push({ id: c.id, kind: c.kind, status: 'failed', detail: 'process still alive' });
       } else if (c.kind === 'temp' && c.path) {
-        const task = getTasksState().tasks.find((t) => t.id === c.taskId);
-        if (!task || !isTempInScope(c.path, task.workspacePath, tmpdir())) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: 'outside-scope' }); continue; }
-        try { rmSync(c.path, { recursive: true, force: false }); results.push({ id: c.id, kind: c.kind, status: 'removed', detail: 'owned temp removed' }); }
+        const cls = task ? classifyTempAsset({ path: c.path, taskId: task.id, workspace: task.workspacePath, projectRoots: projectRoots(), tmpRoot: tmpdir() }) : { eligible: false, reason: 'no-task' };
+        if (!cls.eligible) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: cls.reason }); continue; }
+        try { rmSync(c.path, { recursive: true, force: false }); results.push({ id: c.id, kind: c.kind, status: 'removed', detail: 'task-owned temp removed' }); }
         catch (e) { results.push({ id: c.id, kind: c.kind, status: 'failed', detail: String(e).slice(0, 120) }); }
       }
     }

@@ -290,6 +290,7 @@ declare global {
     taskUpdate: (id: string, patch: { title?: string; role?: string; status?: string; result?: string; handoff?: string; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskComplete: (id: string, input: { result?: string | null; handoff?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskVerify: (id: string) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto; evidence?: { processes: unknown[]; tmux: string } }>;
+    taskLinkProcess: (id: string, pid: number) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskOwned: (id: string) => Promise<unknown>;
     maintenancePreview: (taskId?: string) => Promise<{ ok: boolean; error?: string; preview?: MaintenancePreviewDto; registeredTaskIds?: string[] }>;
     maintenanceExecute: (input: { ids: string[]; taskId?: string }) => Promise<{ ok: boolean; error?: string; results?: MaintenanceResultDto[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }>;

@@ -29,7 +29,7 @@ describe('registry advisory lock', () => {
     try {
       const lock = join(root, 'Registry', '.lock');
       writeFileSync(lock, '{}');
-      const old = new Date(Date.now() - 5 * 60_000);
+      const old = new Date(Date.now() - 15 * 60_000);
       utimesSync(lock, old, old);
       const r = withRegistryLock(root, () => 42);
       assert.ok(r.ok);

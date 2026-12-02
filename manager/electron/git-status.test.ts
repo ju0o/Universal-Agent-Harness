@@ -38,11 +38,11 @@ describe('porcelain v2 parsing and classification', () => {
   });
 
   it('classifies clean/dirty/ahead/behind/no-upstream', () => {
-    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 0, untracked: 0, stash: 0, detached: false }), 'clean');
-    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 1, untracked: 0, stash: 0, detached: false }), 'dirty');
-    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 2, behind: 0, dirty: 0, untracked: 0, stash: 0, detached: false }), 'ahead');
-    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 2, dirty: 0, untracked: 0, stash: 0, detached: false }), 'behind');
-    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: null, ahead: 0, behind: 0, dirty: 0, untracked: 0, stash: 0, detached: false }), 'no-upstream');
+    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 0, untracked: 0, ignored: 0, stash: 0, detached: false }), 'clean');
+    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 1, untracked: 0, ignored: 0, stash: 0, detached: false }), 'dirty');
+    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 2, behind: 0, dirty: 0, untracked: 0, ignored: 0, stash: 0, detached: false }), 'ahead');
+    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: 'origin/main', ahead: 0, behind: 2, dirty: 0, untracked: 0, ignored: 0, stash: 0, detached: false }), 'behind');
+    assert.equal(classifyGitStatus({ head: 'h', branch: 'main', upstream: null, ahead: 0, behind: 0, dirty: 0, untracked: 0, ignored: 0, stash: 0, detached: false }), 'no-upstream');
   });
 
   it('distinguishes base clone from linked worktree', () => {

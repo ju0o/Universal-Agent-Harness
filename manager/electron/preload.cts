@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('manager', {
   taskUpdate: (id: string, patch: unknown) => ipcRenderer.invoke('manager:task-update', id, patch),
   taskComplete: (id: string, input: unknown) => ipcRenderer.invoke('manager:task-complete', id, input),
   taskVerify: (id: string) => ipcRenderer.invoke('manager:task-verify', id),
+  taskLinkProcess: (id: string, pid: number) => ipcRenderer.invoke('manager:task-link-process', id, pid),
   taskOwned: (id: string) => ipcRenderer.invoke('manager:task-owned', id),
   maintenancePreview: (taskId?: string) => ipcRenderer.invoke('manager:maintenance-preview', taskId),
   maintenanceExecute: (input: unknown) => ipcRenderer.invoke('manager:maintenance-execute', input),

@@ -9,7 +9,7 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
   registered: '등록됨(요청)', started: '시작됨(미검증)', running: '실행 중(검증)', completed: '완료', failed: '실패', unknown: '확인 불가',
 };
 
-export interface OwnedProcess { pid: number; startedAt?: string; command?: string; verified?: boolean }
+export interface OwnedProcess { pid: number; startedAt?: string; command?: string; executable?: string; verified?: boolean }
 export interface TaskOwnership {
   processes: OwnedProcess[];
   worktreePath: string | null;
@@ -54,7 +54,7 @@ function normOwnership(raw: unknown): TaskOwnership {
   const o = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
   const procs = Array.isArray(o.processes) ? o.processes.filter((p) => p && typeof p === 'object').map((p) => {
     const r = p as Record<string, unknown>;
-    return { pid: typeof r.pid === 'number' ? r.pid : Number(r.pid) || 0, startedAt: asNullableString(r.startedAt) ?? undefined, command: asNullableString(r.command) ?? undefined, verified: r.verified === true };
+    return { pid: typeof r.pid === 'number' ? r.pid : Number(r.pid) || 0, startedAt: asNullableString(r.startedAt) ?? undefined, command: asNullableString(r.command) ?? undefined, executable: asNullableString(r.executable) ?? undefined, verified: r.verified === true };
   }).filter((p) => p.pid > 0) : [];
   return {
     processes: procs,

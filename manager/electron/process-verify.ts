@@ -88,8 +88,32 @@ export function verifyOwnedRecord(record: OwnershipRecord, expect: { commandHint
   return { owned: false, evidence, reason: 'insufficient-evidence' };
 }
 
-export type TmuxState = 'running' | 'not-found' | 'unavailable';
-export function verifyTmuxSession(session: string, useWsl: boolean): TmuxState {
+export interface CleanupOwnershipRecord { pid: number; startedAt?: string; executable?: string; host?: string }
+
+/**
+ * Strict ownership for cleanup. Requires Host match, a recorded start time that
+ * matches the live process within ~1.5s (no 2-minute tolerance), and an exactly
+ * equal executable path. Command text is not used. Anything unverifiable is
+ * treated as not owned (preserve).
+ */
+export function verifyCleanupOwnership(record: CleanupOwnershipRecord, opts: { currentHost: string }): { owned: boolean; evidence: ProcessEvidence; reason: string } {
+  const empty: ProcessEvidence = { alive: false, pid: record.pid, verify: 'unavailable' };
+  if (!record.host || record.host.trim().toLowerCase() !== opts.currentHost.trim().toLowerCase()) {
+    return { owned: false, evidence: empty, reason: 'host-mismatch' };
+  }
+  const ev = verifyProcess(record.pid);
+  if (!ev.alive || ev.verify !== 'verified') return { owned: false, evidence: ev, reason: ev.verify === 'unavailable' ? 'unavailable' : 'not-found' };
+  const rec = parseTime(record.startedAt);
+  const cur = parseTime(ev.startTime);
+  if (rec === null || cur === null) return { owned: false, evidence: ev, reason: 'start-time-unverifiable' };
+  if (Math.abs(rec - cur) > 1500) return { owned: false, evidence: ev, reason: 'start-time-mismatch' };
+  if (!record.executable || !ev.executable) return { owned: false, evidence: ev, reason: 'executable-unverifiable' };
+  const norm = (s: string) => s.replace(/\\/g, '/').toLowerCase();
+  if (norm(record.executable) !== norm(ev.executable)) return { owned: false, evidence: ev, reason: 'executable-mismatch' };
+  return { owned: true, evidence: ev, reason: 'host+start-time+executable' };
+}
+
+export type TmuxState = 'running' | 'not-found' | 'unavailable';export function verifyTmuxSession(session: string, useWsl: boolean): TmuxState {
   const panes = listTmuxPanes(session, useWsl);
   if (panes.state === 'unavailable') return 'unavailable';
   if (panes.state === 'not-found') return 'not-found';
@@ -138,3 +162,7 @@ function listTmuxPanes(session: string, useWsl: boolean): { state: TmuxState; pa
 }
 
 export function verifyWslAvailable(): boolean { return resolveExecutable('wsl') !== null; }
+
+export function currentHostLabel(): string {
+  return IS_WIN ? 'windows-native' : process.platform === 'darwin' ? 'mac-native' : 'linux-native';
+}

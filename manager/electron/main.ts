@@ -26,7 +26,7 @@ import type { ImprovementProposal } from './improvement.js';
 import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
-import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
+import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -513,6 +513,7 @@ ipcMain.handle('manager:task-complete', async (_e, id: unknown, input: unknown) 
   });
 });
 ipcMain.handle('manager:task-verify', async (_e, id: unknown) => verifyTaskOwnership(typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:task-link-process', async (_e, id: unknown, pid: unknown) => linkProcessToTask(typeof id === 'string' ? id.slice(0, 120) : '', typeof pid === 'number' && Number.isInteger(pid) ? pid : 0));
 ipcMain.handle('manager:task-owned', async (_e, id: unknown) => {
   const st = getTasksState();
   const task = st.tasks.find((t) => t.id === (typeof id === 'string' ? id : ''));

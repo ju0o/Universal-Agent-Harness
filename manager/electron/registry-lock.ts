@@ -4,16 +4,18 @@
 // not fully eliminate) races with the external CLI. Hash checks still detect
 // external edits. This is an honest shared-storage contract, not a claim of
 // complete mutual exclusion.
-import { existsSync, mkdirSync, openSync, closeSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, closeSync, statSync, unlinkSync, writeFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
-const STALE_MS = 60_000;
+const STALE_MS = 10 * 60_000;
 
-export type LockHandle = { ok: true; release: () => void } | { ok: false; error: 'registry-busy' | 'lock-failed' };
+export type LockHandle = { ok: true; release: () => void; touch: () => void } | { ok: false; error: 'registry-busy' | 'lock-failed' };
 
 function lockPath(root: string): string { return join(root, 'Registry', '.lock'); }
 
-/** Acquire an exclusive advisory lock. Returns a release function on success. */
+/** Acquire an exclusive advisory lock. Returns release/touch on success.
+ * The stale window is intentionally long (10 min) so a slow but live writer
+ * (git worktree remove, process termination) is not reclaimed mid-operation. */
 export function acquireRegistryLock(root: string): LockHandle {
   const path = lockPath(root);
   try { mkdirSync(join(root, 'Registry'), { recursive: true }); } catch { /* checked below */ }
@@ -22,11 +24,11 @@ export function acquireRegistryLock(root: string): LockHandle {
       const fd = openSync(path, 'wx');
       try { writeFileSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); } catch { /* ignore */ }
       closeSync(fd);
-      return { ok: true, release: () => { try { unlinkSync(path); } catch { /* ignore */ } } };
+      const touch = () => { try { const now = new Date(); utimesSync(path, now, now); } catch { /* ignore */ } };
+      return { ok: true, release: () => { try { unlinkSync(path); } catch { /* ignore */ } }, touch };
     } catch (e) {
       const err = e as NodeJS.ErrnoException;
       if (err.code !== 'EEXIST') return { ok: false, error: 'lock-failed' };
-      // Existing lock: reclaim only if stale (old mtime).
       try {
         const age = Date.now() - statSync(path).mtimeMs;
         if (age > STALE_MS) { unlinkSync(path); continue; }

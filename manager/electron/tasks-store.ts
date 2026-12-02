@@ -49,31 +49,34 @@ function readRaw(root: string): { raw: Record<string, unknown>; hash: string } {
   return { raw: raw as Record<string, unknown>, hash: hashText(text) };
 }
 
-function commitTasks(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
+function commitTasksLocked(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
+  const path = tasksPath(root);
+  const currentHash = existsSync(path) ? hashText(readFileSync(path, 'utf8')) : '';
+  if (expectedHash !== currentHash) return { ok: false, error: 'tasks-changed-externally' };
+  const bdir = backupDir(root);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backupFile = join(bdir, `tasks.${stamp}.json`);
+  try { mkdirSync(bdir, { recursive: true }); if (existsSync(path)) copyFileSync(path, backupFile); }
+  catch { return { ok: false, error: 'backup-failed' }; }
+  const tmp = `${path}.tmp`;
+  try { writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8'); renameSync(tmp, path); }
+  catch { try { rmSync(tmp, { force: true }); } catch { /* ignore */ } return { ok: false, error: 'write-failed' }; }
+  try {
+    mkdirSync(join(root, 'Registry'), { recursive: true });
+    writeFileSync(journalPath(root), `${JSON.stringify({ ts: new Date().toISOString(), action, ...meta })}\n`, { encoding: 'utf8', flag: 'a' });
+  } catch {
+    let restored = true;
+    try { if (existsSync(backupFile)) copyFileSync(backupFile, path); else rmSync(path, { force: true }); } catch { restored = false; }
+    return { ok: false, error: restored ? 'journal-failed' : 'journal-restore-failed' };
+  }
+  return { ok: true };
+}
+
+/** Acquire the shared Registry lock for the WHOLE read-modify-write. */
+function withTasksLock<T>(root: string, fn: () => T): { ok: true; value: T } | { ok: false; error: string } {
   const lock = acquireRegistryLock(root);
   if (!lock.ok) return { ok: false, error: lock.error };
-  try {
-    const path = tasksPath(root);
-    const currentHash = existsSync(path) ? hashText(readFileSync(path, 'utf8')) : '';
-    if (expectedHash !== currentHash) return { ok: false, error: 'tasks-changed-externally' };
-    const bdir = backupDir(root);
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupFile = join(bdir, `tasks.${stamp}.json`);
-    try { mkdirSync(bdir, { recursive: true }); if (existsSync(path)) copyFileSync(path, backupFile); }
-    catch { return { ok: false, error: 'backup-failed' }; }
-    const tmp = `${path}.tmp`;
-    try { writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8'); renameSync(tmp, path); }
-    catch { try { rmSync(tmp, { force: true }); } catch { /* ignore */ } return { ok: false, error: 'write-failed' }; }
-    try {
-      mkdirSync(join(root, 'Registry'), { recursive: true });
-      writeFileSync(journalPath(root), `${JSON.stringify({ ts: new Date().toISOString(), action, ...meta })}\n`, { encoding: 'utf8', flag: 'a' });
-    } catch {
-      let restored = true;
-      try { if (existsSync(backupFile)) copyFileSync(backupFile, path); else rmSync(path, { force: true }); } catch { restored = false; }
-      return { ok: false, error: restored ? 'journal-failed' : 'journal-restore-failed' };
-    }
-    return { ok: true };
-  } finally { lock.release(); }
+  try { return { ok: true, value: fn() }; } finally { lock.release(); }
 }
 
 export function createTaskRecord(input: CreateTaskInput & { expectedHash?: string }): { ok: boolean; error?: string; task?: Task; state?: TasksState } {
@@ -83,49 +86,80 @@ export function createTaskRecord(input: CreateTaskInput & { expectedHash?: strin
   const project = reg.projects.find((p) => p.id.toLowerCase() === input.projectId.toLowerCase());
   if (!project) return { ok: false, error: 'project-not-found' };
   if (!project.primaryPath) return { ok: false, error: 'project-no-primary-path' };
-  // Host/Provider/Account/path consistency: workspace path must be the project's real baseline path.
   const wsPath = (input.workspacePath || project.primaryPath).trim();
   if (wsPath.toLowerCase() !== project.primaryPath.toLowerCase()) return { ok: false, error: 'workspace-path-mismatch' };
   const built = createTask({ ...input, workspacePath: project.primaryPath });
   if (!built.ok) return { ok: false, error: built.error };
-  let read: { raw: Record<string, unknown>; hash: string };
-  try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) }; }
-  if (input.expectedHash !== undefined && input.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' };
-  const applied = applyCreate(read.raw, built.task);
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commitTasks(root, read.hash, applied.data, 'task-create', { task: built.task.id, project: built.task.projectId });
-  if (!done.ok) return { ok: false, error: done.error };
-  return { ok: true, task: built.task, state: getTasksState() };
+  const locked = withTasksLock(root, () => {
+    let read: { raw: Record<string, unknown>; hash: string };
+    try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }
+    if (input.expectedHash !== undefined && input.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' } as const;
+    const applied = applyCreate(read.raw, built.task);
+    if (!applied.ok) return { ok: false, error: applied.error } as const;
+    const done = commitTasksLocked(root, read.hash, applied.data, 'task-create', { task: built.task.id, project: built.task.projectId });
+    if (!done.ok) return { ok: false, error: done.error } as const;
+    return { ok: true, task: built.task, state: getTasksState() } as const;
+  });
+  return locked.ok ? locked.value : { ok: false, error: locked.error };
 }
 
-const PATCH_FIELDS = ['title', 'role', 'status', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'lastCheckedAt', 'ownership', 'result', 'handoff'] as const;
+const PATCH_FIELDS = ['title', 'role', 'status', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'lastCheckedAt', 'liveState', 'ownership', 'result', 'handoff'] as const;
 
 export function updateTaskRecord(id: string, patch: Partial<Task> & { expectedHash?: string }): { ok: boolean; error?: string; task?: Task; state?: TasksState } {
   const { root } = resolveRoot();
   if (!root) return { ok: false, error: 'registry-not-configured' };
-  let read: { raw: Record<string, unknown>; hash: string };
-  try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) }; }
-  if (patch.expectedHash !== undefined && patch.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' };
   const clean: Partial<Task> = {};
   for (const k of PATCH_FIELDS) if ((patch as Record<string, unknown>)[k] !== undefined) (clean as Record<string, unknown>)[k] = (patch as Record<string, unknown>)[k];
-  const applied = applyUpdate(read.raw, id, clean);
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commitTasks(root, read.hash, applied.data, 'task-update', { task: id, status: applied.task.status });
-  if (!done.ok) return { ok: false, error: done.error };
-  return { ok: true, task: applied.task, state: getTasksState() };
+  const locked = withTasksLock(root, () => {
+    let read: { raw: Record<string, unknown>; hash: string };
+    try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }
+    if (patch.expectedHash !== undefined && patch.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' } as const;
+    const applied = applyUpdate(read.raw, id, clean);
+    if (!applied.ok) return { ok: false, error: applied.error } as const;
+    const done = commitTasksLocked(root, read.hash, applied.data, 'task-update', { task: id, status: applied.task.status });
+    if (!done.ok) return { ok: false, error: done.error } as const;
+    return { ok: true, task: applied.task, state: getTasksState() } as const;
+  });
+  return locked.ok ? locked.value : { ok: false, error: locked.error };
 }
 
 export function completeTaskRecord(id: string, input: { result?: string | null; handoff?: string | null; expectedHash?: string }): { ok: boolean; error?: string; task?: Task; state?: TasksState } {
   const { root } = resolveRoot();
   if (!root) return { ok: false, error: 'registry-not-configured' };
-  let read: { raw: Record<string, unknown>; hash: string };
-  try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) }; }
-  if (input.expectedHash !== undefined && input.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' };
-  const applied = applyComplete(read.raw, id, { result: input.result ?? null, handoff: input.handoff ?? null });
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commitTasks(root, read.hash, applied.data, 'task-complete', { task: id });
-  if (!done.ok) return { ok: false, error: done.error };
-  return { ok: true, task: applied.task, state: getTasksState() };
+  const locked = withTasksLock(root, () => {
+    let read: { raw: Record<string, unknown>; hash: string };
+    try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }
+    if (input.expectedHash !== undefined && input.expectedHash !== read.hash) return { ok: false, error: 'tasks-changed-externally' } as const;
+    const applied = applyComplete(read.raw, id, { result: input.result ?? null, handoff: input.handoff ?? null });
+    if (!applied.ok) return { ok: false, error: applied.error } as const;
+    const done = commitTasksLocked(root, read.hash, applied.data, 'task-complete', { task: id });
+    if (!done.ok) return { ok: false, error: done.error } as const;
+    return { ok: true, task: applied.task, state: getTasksState() } as const;
+  });
+  return locked.ok ? locked.value : { ok: false, error: locked.error };
+}
+
+/** Capture live OS evidence (start time + executable + command) for a launched
+ * process so later cleanup can require an exact match. */
+export function linkProcessToTask(id: string, pid: number): { ok: boolean; error?: string; task?: Task; state?: TasksState } {
+  const { root } = resolveRoot();
+  if (!root) return { ok: false, error: 'registry-not-configured' };
+  const ev = verifyProcess(pid);
+  if (!ev.alive || ev.verify !== 'verified') return { ok: false, error: 'process-not-verified' };
+  const locked = withTasksLock(root, () => {
+    let read: { raw: Record<string, unknown>; hash: string };
+    try { read = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }
+    const rawTask = (Array.isArray(read.raw.tasks) ? read.raw.tasks as unknown[] : []).find((t) => t && typeof t === 'object' && (t as Record<string, unknown>).id === id);
+    const task = normalizeTask(rawTask);
+    if (!task) return { ok: false, error: 'not-found' } as const;
+    const ownership = { ...task.ownership, processes: [...task.ownership.processes, { pid, startedAt: ev.startTime, command: ev.command, executable: ev.executable }] };
+    const applied = applyUpdate(read.raw, id, { ownership } as Partial<Task>);
+    if (!applied.ok) return { ok: false, error: applied.error } as const;
+    const done = commitTasksLocked(root, read.hash, applied.data, 'task-link-process', { task: id, pid });
+    if (!done.ok) return { ok: false, error: done.error } as const;
+    return { ok: true, task: applied.task, state: getTasksState() } as const;
+  });
+  return locked.ok ? locked.value : { ok: false, error: locked.error };
 }
 
 export interface VerifyResult {
@@ -168,11 +202,17 @@ export function verifyTaskOwnership(id: string): VerifyResult {
   const nextStatus: TaskStatus = terminal ? task.status : (alive ? 'running' : 'unknown');
   const ownership = { ...task.ownership, processes: procEvidence.map(({ alive: a, verify, reason, ...rest }) => ({ ...rest, verified: verify === 'verified' && a })) };
   const patch: Partial<Task> = { status: nextStatus, lastCheckedAt: now, liveState: alive ? 'alive' : 'not-found', ownership };
-  const applied = applyUpdate(read.raw, id, patch, now);
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commitTasks(root, read.hash, applied.data, 'task-verify', { task: id, status: nextStatus, live: alive });
-  if (!done.ok) return { ok: false, error: done.error };
-  return { ok: true, task: applied.task, state: getTasksState(), evidence: { processes: procEvidence, tmux, tmuxVerified } };
+  const appliedOut = withTasksLock(root, () => {
+    let readNow: { raw: Record<string, unknown>; hash: string };
+    try { readNow = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }
+    if (readNow.hash !== read.hash) return { ok: false, error: 'tasks-changed-externally' } as const;
+    const applied = applyUpdate(readNow.raw, id, patch, now);
+    if (!applied.ok) return { ok: false, error: applied.error } as const;
+    const done = commitTasksLocked(root, readNow.hash, applied.data, 'task-verify', { task: id, status: nextStatus, live: alive });
+    if (!done.ok) return { ok: false, error: done.error } as const;
+    return { ok: true, task: applied.task, state: getTasksState(), evidence: { processes: procEvidence, tmux, tmuxVerified } } as const;
+  });
+  return appliedOut.ok ? appliedOut.value : { ok: false, error: appliedOut.error };
 }
 
 export { filterTasks, ownedResources };

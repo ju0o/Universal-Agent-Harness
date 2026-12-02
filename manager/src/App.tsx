@@ -1931,6 +1931,7 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
       const req = { mode: 'provider' as const, provider: launchProvider as 'claude' | 'codex' | 'opencode', codexHome: launchProvider === 'codex' ? (launchCodexHome || null) : null };
       const r = await window.manager.workspaceLaunch(selected, req);
       if (r.ok) {
+        if (r.pid) await window.manager.taskLinkProcess(created.task.id, r.pid).catch(() => undefined);
         await window.manager.taskUpdate(created.task.id, { status: 'started' } as never).catch(() => undefined);
         setLaunchMsg(`Task ${created.task.id} 등록 + ${launchProvider} 실행을 요청했습니다(pid ${r.pid ?? '?'}). 소유권은 '소유권 검증'으로 확인하세요.`);
       } else {

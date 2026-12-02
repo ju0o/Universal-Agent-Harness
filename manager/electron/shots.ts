@@ -10,7 +10,8 @@ import { parseOpenCodeConfig } from './opencode-management.js';
 import { slugifyProjectDir } from '../src/ui-utils.js';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { verifyProcess } from './process-verify.js';
+import { verifyProcess, currentHostLabel } from './process-verify.js';
+import { taskTempRoot } from './maintenance.js';
 import { translationCacheKey } from './translation.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1512,16 +1513,27 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
   const basenameOf = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? 'x';
   setupRepo(baseA, join(root, 'remotes', 'alpha.git'), wtA);
   setupRepo(baseB, join(root, 'remotes', 'beta.git'), wtB);
+  // Merge wtA's branch into main so it is genuinely merged (clean+pushed is not merged).
+  git(baseA, ['merge', '-q', '--no-ff', `wt-${basenameOf(wtA)}`, '-m', 'merge wtA']);
+  git(baseA, ['push', '-q', 'origin', 'main']);
   // Dirty worktree on alpha (untracked) -> must be preserved.
   git(baseA, ['worktree', 'add', '-q', '-b', 'wt-dirty', wtD]);
   writeFileSync(join(wtD, 'untracked.txt'), 'keep me\n', 'utf8');
-  // Temp assets: one in OS temp (scoped), one outside scope.
-  const tempSafe = join(tmpdir(), `uah-maint-asset-${Date.now()}`, 'build.txt');
-  mkdirSync(join(tempSafe, '..'), { recursive: true });
+  // Temp assets: one inside the task's OWN temp root (eligible), one outside (preserved).
+  const taskTempA = taskTempRoot('taskA');
+  const tempSafe = join(taskTempA, 'build.txt');
+  mkdirSync(taskTempA, { recursive: true });
   writeFileSync(tempSafe, 'temp\n', 'utf8');
   const tempOutside = join(process.env.LOCALAPPDATA || process.env.USERPROFILE || root, `uah-maint-outside-${Date.now()}`, 'keep.txt');
   mkdirSync(join(tempOutside, '..'), { recursive: true });
   writeFileSync(tempOutside, 'keep\n', 'utf8');
+  // Protected project owns a temp under its task temp root -> must be preserved for ALL types.
+  const protPath = join(root, 'Projects', 'prot');
+  mkdirSync(protPath, { recursive: true });
+  const taskTempProt = taskTempRoot('taskProt');
+  const tempProt = join(taskTempProt, 'x.txt');
+  mkdirSync(taskTempProt, { recursive: true });
+  writeFileSync(tempProt, 'prot\n', 'utf8');
 
   // Live child to test verified-process candidate + partial (killed before execute).
   const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore', windowsHide: true });
@@ -1533,6 +1545,7 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
     projects: [
       { id: 'alpha', name: 'Alpha', status: 'ACTIVE', protected: false, reason: '', origin: null, planned_path: baseA, primary: { path: baseA }, counts: { checkouts: 1, worktrees: 2, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: baseA }], worktrees: [{ path: wtA, ok: true }, { path: wtD, ok: true }] },
       { id: 'beta', name: 'Beta', status: 'ACTIVE', protected: false, reason: '', origin: null, planned_path: baseB, primary: { path: baseB }, counts: { checkouts: 1, worktrees: 1, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: baseB }], worktrees: [{ path: wtB, ok: true }] },
+      { id: 'prot', name: 'Protected', status: 'PROTECTED', protected: true, reason: '보호', origin: null, planned_path: protPath, primary: { path: protPath }, counts: { checkouts: 1, worktrees: 0, dirty_paths: 0, unpushed_paths: 0 }, checkouts: [{ path: protPath }], worktrees: [] },
     ],
   };
   writeFileSync(join(regDir, 'projects.json'), JSON.stringify(projects, null, 2), 'utf8');
@@ -1546,7 +1559,8 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
     baseTask('taskA', 'alpha', baseA, { ownership: { processes: [], worktreePath: wtA, tempAssets: [tempSafe, tempOutside], tmuxSession: null, tmuxPane: null } }),
     baseTask('taskB', 'beta', baseB, { ownership: { processes: [], worktreePath: wtB, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
     baseTask('taskD', 'alpha', baseA, { ownership: { processes: [], worktreePath: wtD, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
-    baseTask('taskP', 'alpha', baseA, { ownership: { processes: [{ pid: child.pid, startedAt: ev.startTime, command: ev.command }], worktreePath: null, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
+    baseTask('taskP', 'alpha', baseA, { host: currentHostLabel(), ownership: { processes: [{ pid: child.pid, startedAt: ev.startTime, command: ev.command, executable: ev.executable }], worktreePath: null, tempAssets: [], tmuxSession: null, tmuxPane: null } }),
+    baseTask('taskProt', 'prot', join(root, 'Projects', 'prot'), { ownership: { processes: [], worktreePath: null, tempAssets: [tempProt], tmuxSession: null, tmuxPane: null } }),
   ] };
   writeFileSync(join(regDir, 'tasks.json'), JSON.stringify(tasks, null, 2), 'utf8');
   writeFileSync(join(regDir, 'journal.jsonl'), '', 'utf8');
@@ -1568,13 +1582,17 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
     const preview = await win.webContents.executeJavaScript(`window.manager.maintenancePreview().then((r) => JSON.stringify(r.preview))`) as string;
     const pv = JSON.parse(preview) as { candidates: { id: string; kind: string; label: string; pid?: number }[]; preserved: { id: string; kind: string; label: string; reason: string }[] };
     const idxWtA = pv.candidates.findIndex((c) => c.kind === 'worktree' && c.label.replace(/\\/g, '/').toLowerCase().includes('/task-a'));
-    const idxTemp = pv.candidates.findIndex((c) => c.kind === 'temp' && c.label.includes('uah-maint-asset'));
+    const idxTemp = pv.candidates.findIndex((c) => c.kind === 'temp' && c.label.replace(/\\/g, '/').toLowerCase().includes('/harness-manager-tasks/'));
     const idxProc = pv.candidates.findIndex((c) => c.kind === 'process' && c.pid === child.pid);
-    if (idxWtA < 0 || idxTemp < 0 || idxProc < 0) throw new Error(`missing safe candidates wt=${idxWtA} temp=${idxTemp} proc=${idxProc}`);
+    if (idxWtA < 0 || idxTemp < 0 || idxProc < 0) {
+      const dump = JSON.stringify({ candidates: pv.candidates.map((c) => `${c.kind}:${(c as { reason?: string }).reason ?? ''}`), preserved: pv.preserved.map((c) => `${c.kind}:${c.reason}`) }).slice(0, 500);
+      throw new Error(`missing safe candidates wt=${idxWtA} temp=${idxTemp} proc=${idxProc} :: ${dump}`);
+    }
     const preservedReason = (needle: string) => pv.preserved.some((c) => (c.label + ' ' + c.reason).toLowerCase().includes(needle.toLowerCase()));
     if (!preservedReason('untracked-files')) throw new Error('dirty worktree not preserved');
-    if (!preservedReason('outside-scope')) throw new Error('outside-scope temp not preserved');
-    step('maintenance-preview-safety', true, 'only clean+pushed worktree/temp/verified process are safe; dirty and outside-scope are preserved');
+    if (!preservedReason('not-task-temp')) throw new Error('non-task-temp asset not preserved');
+    if (!preservedReason('protected-project')) throw new Error('protected-project resources not preserved');
+    step('maintenance-preview-safety', true, 'merged+clean worktree/task-temp/strict process safe; dirty, non-task-temp, protected-project preserved');
 
     // Kill the child before execute so its process candidate becomes preserved -> partial.
     child.kill();

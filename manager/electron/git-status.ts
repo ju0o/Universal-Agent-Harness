@@ -18,13 +18,14 @@ export interface PorcelainState {
   behind: number;
   dirty: number;
   untracked: number;
+  ignored: number;
   stash: number;
   detached: boolean;
 }
 
 /** Parse `git status --porcelain=v2 --branch --show-stash --untracked-files=normal`. */
 export function parsePorcelainV2(stdout: string): PorcelainState {
-  const st: PorcelainState = { head: null, branch: null, upstream: null, ahead: 0, behind: 0, dirty: 0, untracked: 0, stash: 0, detached: false };
+  const st: PorcelainState = { head: null, branch: null, upstream: null, ahead: 0, behind: 0, dirty: 0, untracked: 0, ignored: 0, stash: 0, detached: false };
   for (const line of stdout.split('\n')) {
     if (!line) continue;
     if (line.startsWith('# branch.oid ')) st.head = line.slice('# branch.oid '.length).trim();
@@ -38,6 +39,7 @@ export function parsePorcelainV2(stdout: string): PorcelainState {
       if (m) { st.ahead = Number(m[1]); st.behind = Number(m[2]); }
     } else if (line.startsWith('# stash ')) st.stash = Number(line.slice('# stash '.length).trim()) || 0;
     else if (line.startsWith('? ')) st.untracked++;
+    else if (line.startsWith('! ')) st.ignored++;
     else if (line.startsWith('1 ') || line.startsWith('2 ') || line.startsWith('u ')) st.dirty++;
   }
   return st;
@@ -77,6 +79,7 @@ export interface GitInfo {
   behind: number;
   dirty: number;
   untracked: number;
+  ignored: number;
   stash: number;
   statusClass: GitStatusClass;
 }
@@ -101,7 +104,7 @@ export function inspectGitPath(path: string): GitInfo {
   const base: GitInfo = {
     path, engine: 'git', checkedAt, isRepo: false, toplevel: null, gitDir: null, commonDir: null,
     isLinkedWorktree: false, head: null, branch: null, upstream: null, ahead: 0, behind: 0,
-    dirty: 0, untracked: 0, stash: 0, statusClass: 'not-a-repo',
+    dirty: 0, untracked: 0, ignored: 0, stash: 0, statusClass: 'not-a-repo',
   };
   if (!path || !existsSync(IS_WIN ? toNativePath(path, true) : path)) return { ...base, error: 'path-missing', statusClass: 'path-missing' };
 
@@ -122,12 +125,12 @@ export function inspectGitPath(path: string): GitInfo {
   const commonRaw = run(gitCwd, ['rev-parse', '--git-common-dir']).stdout.trim() || null;
   const commonDir = commonRaw ? (commonRaw.replace(/\\/g, '/').startsWith('/') || /^[A-Za-z]:/.test(commonRaw) ? commonRaw : `${toplevel ?? path}/${commonRaw}`) : null;
 
-  const statusRun = run(gitCwd, ['status', '--porcelain=v2', '--branch', '--show-stash', '--untracked-files=normal']);
+  const statusRun = run(gitCwd, ['status', '--porcelain=v2', '--branch', '--show-stash', '--untracked-files=normal', '--ignored=matching']);
   if (!statusRun.ok) return { ...base, engine, isRepo: true, toplevel, gitDir, commonDir, isLinkedWorktree: isLinkedWorktree(gitDir, commonDir), error: 'git-failed', statusClass: 'not-a-repo' };
   const p = parsePorcelainV2(statusRun.stdout);
   return {
     ...base, engine, isRepo: true, toplevel, gitDir, commonDir, isLinkedWorktree: isLinkedWorktree(gitDir, commonDir),
     head: p.head, branch: p.branch, upstream: p.upstream, ahead: p.ahead, behind: p.behind,
-    dirty: p.dirty, untracked: p.untracked, stash: p.stash, statusClass: classifyGitStatus(p),
+    dirty: p.dirty, untracked: p.untracked, ignored: p.ignored, stash: p.stash, statusClass: classifyGitStatus(p),
   };
 }

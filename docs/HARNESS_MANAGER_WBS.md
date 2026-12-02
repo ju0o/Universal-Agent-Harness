@@ -36,6 +36,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [W4 기록](HARNESS_MANAGER_WORKSPACE_W4.md). W3 보완: 기록된 시작 시각·명령·실행 파일 대조(PID 재사용 거부, WMI 시간 파싱), 수동 vs 검증 구분, tmux pane 경로로 소유권 확인(세션 존재만 불가), 완료 상태와 생존 분리(liveState), 최초 읽기 해시 기준 쓰기 거부, GUI/ws CLI 공통 `Registry/.lock`(ws.py 백업 후 save에 적용, 임시 Registry 호환성·락 충돌 검증). W4: 완료 Task 소유 자원만 후보(worktree=clean+upstream+ahead0+무변경만 안전, 프로세스=시작시각/명령 일치만, temp=temp/워크스페이스 범위만, tmux/보호/Archive 보존), 예상 디스크·메모리, 미리보기·선택 실행, 실행 직전 재검증, removed/terminated/preserved/failed/partial + journal, 프로젝트 전체 삭제·WSL 전체 종료·무관 프로세스 종료 금지, Task→Maintenance 연결. 검증: `npm test` 194/194, `--maintenance-test` 4단계(실제 temp git worktree/프로세스, Task A만 정리·B/dirty/outside 보존·부분 완료), ws CLI 호환(exit 0, 락 충돌 차단), build. NOT_TESTED: 대화형 터미널/tmux 사람 대상 연결, WSL 통합, worktree remove 강제 실패 주입. 다음: 실제 사용 단계.
 
+### V0.11.2 Personal Beta Stabilization — 2026-12-02
+
+[V0.11.2 기록](HARNESS_MANAGER_V0.11.2.md). 신규 기능 없이 정리 안전 결함만 수정: ①임시 자료는 경로 범위가 아니라 Task temp root 내부(realpath, symlink/junction, 프로젝트/temp 루트/.git/타 프로젝트 이탈 거부)일 때만 소유 인정 ②보호/Archive를 worktree·프로세스·temp 전체에 적용 ③다른 활성 Task가 공유하는 자원 보존 ④clean+pushed를 merged로 간주하지 않고 `merge-base --is-ancestor` + ignored0으로만 안전, 미병합/미확인은 조회·검토 전용 ⑤프로세스 종료는 Host+기록 시작시각±1.5초+실행파일 정확 일치만(2분 허용·명령 부분일치 금지), 불가는 보존 ⑥공통 락을 RMW 전체에 적용하고 stale 10분 ⑦실행 직전 비후보/변경 항목을 사유와 함께 결과 기록. 검증: `npm test` 195/195, `--maintenance-test` 4단계(병합된 A만 정리·B/dirty/비-task-temp/protected 보존·부분 완료), `--workspace-test`/`--tasks-test` 회귀, 실제 Registry 읽기 전용. NOT_TESTED: 대화형 터미널/tmux 사람 대상·WSL 통합·Windows junction fixture. 신규 개발 종료, 실제 사용 피드백 대기. 병합·공개·V1.0 없음.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.
