@@ -42,4 +42,4 @@
 
 ## 6. 코드·Portable 대응
 
-Portable `manager/release/Harness-Manager-0.12.2-portable.exe` (215,906,031 bytes, SHA-256 `BE96A45F0EDACE825A79748DD60CE326BB30AE601EEF745BF267E36A1CA77BAE`), `--smoke-gui` 종료 코드 0. 패키지 `resources/orchestration`의 CLI `help` exit 0 확인. 이전 Portable(0.12.1 이하)은 보존한다.
+Portable `manager/release/Harness-Manager-0.12.2-portable.exe` (215,906,031 bytes, SHA-256 `BE96A45F0EDACE825A79748DD60CE326BB30AE601EEF745BF267E36A1CA77BAE`), `--smoke-gui` 종료 코드 0. 패키지 `resources/orchestration`의 CLI `help` exit 0 확인. 코드 커밋 `fe2d5792e1466fde251bb49fc31392c551e8bd9f`. 이전 Portable(0.12.1 이하)은 보존한다.
