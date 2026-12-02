@@ -182,25 +182,37 @@ function commitLocked(root: string, expectedHash: string, data: Record<string, u
 }
 
 export function registerProject(input: RegisterInput, expectedHash?: string): { ok: boolean; error?: string } {
-  const read = readRaw();
-  if (!read.ok) return { ok: false, error: read.error };
-  if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
-  const built = buildRegisterEntry(input);
-  if (!built.ok) return { ok: false, error: built.error };
-  const applied = applyRegister(read.raw, built.entry);
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commit(read.root, read.hash, applied.data, 'register', { project: built.entry.id, path: built.entry.primary?.path });
-  return done.ok ? { ok: true } : { ok: false, error: done.error };
+  const { root } = resolveRoot();
+  if (!root) return { ok: false, error: 'registry-not-configured' };
+  const lock = acquireRegistryLock(root);
+  if (!lock.ok) return { ok: false, error: lock.error };
+  try {
+    const read = readRaw();
+    if (!read.ok) return { ok: false, error: read.error };
+    if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
+    const built = buildRegisterEntry(input);
+    if (!built.ok) return { ok: false, error: built.error };
+    const applied = applyRegister(read.raw, built.entry);
+    if (!applied.ok) return { ok: false, error: applied.error };
+    const done = commitLocked(read.root, read.hash, applied.data, 'register', { project: built.entry.id, path: built.entry.primary?.path });
+    return done.ok ? { ok: true } : { ok: false, error: done.error };
+  } finally { lock.release(); }
 }
 
 export function updatePlannedPath(id: string, plannedPath: string, expectedHash?: string): { ok: boolean; error?: string } {
-  const read = readRaw();
-  if (!read.ok) return { ok: false, error: read.error };
-  if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
-  const applied = applyPlannedPath(read.raw, id, plannedPath);
-  if (!applied.ok) return { ok: false, error: applied.error };
-  const done = commit(read.root, read.hash, applied.data, 'planned-path', { project: id, planned_path: plannedPath });
-  return done.ok ? { ok: true } : { ok: false, error: done.error };
+  const { root } = resolveRoot();
+  if (!root) return { ok: false, error: 'registry-not-configured' };
+  const lock = acquireRegistryLock(root);
+  if (!lock.ok) return { ok: false, error: lock.error };
+  try {
+    const read = readRaw();
+    if (!read.ok) return { ok: false, error: read.error };
+    if (expectedHash && expectedHash !== read.hash) return { ok: false, error: 'registry-changed-externally' };
+    const applied = applyPlannedPath(read.raw, id, plannedPath);
+    if (!applied.ok) return { ok: false, error: applied.error };
+    const done = commitLocked(read.root, read.hash, applied.data, 'planned-path', { project: id, planned_path: plannedPath });
+    return done.ok ? { ok: true } : { ok: false, error: done.error };
+  } finally { lock.release(); }
 }
 
 export interface OpenResult { ok: boolean; path?: string; error?: string }
