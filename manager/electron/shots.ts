@@ -1489,6 +1489,25 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     if (!data.tasks.some((t) => typeof t.orchestrationTaskId === 'string' && (t.orchestrationTaskId as string).startsWith('task-'))) throw new Error('engine task not linked to Task');
     step('orchestration-start-link', true, 'runtime available; Workspace project linked; async mock job exited with done; engine task linked to Task');
 
+    // Native user-project path: plan is written for the real workspace without
+    // starting a provider (no AI usage). The actual start is user-initiated.
+    const nativeCheckRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationNativeCheck().then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const nativeCheck = JSON.parse(nativeCheckRaw) as { supported: boolean; providers: Array<{ provider: string; available: boolean }>; accounts: unknown[] };
+    if (nativeCheck.supported) {
+      await waitFor(win, 'orch-native-plan', 8000);
+      await click(win, 'orch-native-plan');
+      let configPath = '';
+      for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 400)); configPath = await text(win, 'orch-native-config').catch(() => ''); if (configPath.trim()) break; }
+      if (!configPath.trim() || !existsSync(configPath.trim())) throw new Error(`native plan was not written: ${configPath}`);
+      const config = JSON.parse(readFileSync(configPath.trim(), 'utf8')) as { mode?: string; workspaces?: Record<string, string>; roles?: Record<string, { provider?: string }>; allowUnattended?: boolean };
+      if (config.mode !== 'native' || !config.workspaces?.alpha) throw new Error('native plan missing real workspace');
+      if (Object.keys(config.roles ?? {}).length < 4) throw new Error('native plan missing role providers');
+      if (config.allowUnattended !== false) throw new Error('native plan unexpectedly allows unattended execution');
+      step('orchestration-native-plan', true, `native plan written for real workspace (${nativeCheck.providers.filter((p) => p.available).map((p) => p.provider).join(', ')}); no AI started`);
+    } else {
+      step('orchestration-native-plan', true, 'native providers unavailable on this host; plan validation skipped');
+    }
+
     // Live path is exposed only through the existing POSIX isolated contract; this Windows build must refuse it.
     const liveCheckRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationLiveCheck().then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     const liveCheck = JSON.parse(liveCheckRaw) as { supported: boolean; posix: boolean; reasons: string[] };

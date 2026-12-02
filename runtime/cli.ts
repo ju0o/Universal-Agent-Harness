@@ -14,6 +14,7 @@ import {runIsolated} from './isolated-run.js';
 import {deliveryStatus} from './delivery.js';
 import {environmentCommand,environmentRoot,tmuxStateRoot} from './environment-cli.js';
 import {runProfiles} from './profile-executor.js';
+import {runNative} from './native-executor.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {runHosts,reconcileRemote,remoteLogs} from './remote-run.js';
 import {randomUUID} from 'node:crypto';
@@ -71,6 +72,7 @@ Usage: harness [--db EXISTING_CONTROLLER_DB] <command> [...arguments]
   cleanup-inspect host HOST_ID    one read-only SSH probe; unknown never means exited
   accounts [list|add|select|model|default|check|login] ...  host-local profiles
   start <config.json>              real POSIX agents in owned synthetic test workspaces
+  run-native <config.json>         real user-project agents (Claude/Codex/OpenCode) with role plan
   run-hosts <config.json>          central leases, host slots, remote execution receipts
   remote-reconcile <config.json>   read cleanup proof; never applies expired results
   remote-logs <config.json> <run>  read bounded logs from the registered worker host
@@ -133,6 +135,7 @@ Native session resume uses explicit resumeSessions and the original account; tas
     else if(command==='worker-logs'){need(1);print(workerLogs(store,args[0],Number(args[1]??20)));}
     else if(command==='run-isolated'){need(1);print(await runIsolated(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='start'){need(1);print(await runProfiles(store,JSON.parse(readFileSync(args[0],'utf8'))));}
+    else if(command==='run-native'){need(1);print(await runNative(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='run-hosts'){need(1);print(await runHosts(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='remote-reconcile'){need(1);print(await reconcileRemote(store,JSON.parse(readFileSync(args[0],'utf8'))));}
     else if(command==='remote-logs'){need(2);print(await remoteLogs(JSON.parse(readFileSync(args[0],'utf8')),args[1]));}

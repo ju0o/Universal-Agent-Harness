@@ -28,7 +28,7 @@ import { disposeLocalModel, installLocalModel, localStatus, readLocalState, remo
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
-import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
+import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -554,6 +554,22 @@ ipcMain.handle('manager:orchestration-job', async (_e, jobId: unknown) => orches
 ipcMain.handle('manager:orchestration-live-check', async () => orchestrationLiveCheck());
 ipcMain.handle('manager:orchestration-live-template', async (_e, project: unknown, root: unknown) => orchestrationLiveConfigTemplate(typeof project === 'string' ? project.slice(0, 120) : '', typeof root === 'string' ? root.slice(0, 2048) : ''));
 ipcMain.handle('manager:orchestration-start-live', async (_e, project: unknown, configPath: unknown) => orchestrationStartLive(typeof project === 'string' ? project.slice(0, 120) : '', typeof configPath === 'string' ? configPath.slice(0, 2048) : ''));
+ipcMain.handle('manager:orchestration-native-check', async () => orchestrationNativeCheck());
+ipcMain.handle('manager:orchestration-native-plan', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return orchestrationNativePlan(typeof v.project === 'string' ? v.project.slice(0, 80) : '', typeof v.workspace === 'string' ? v.workspace.slice(0, 2048) : '', v.roles, v.allowUnattended === true, typeof v.timeoutMs === 'number' ? v.timeoutMs : 300_000);
+});
+ipcMain.handle('manager:orchestration-start-native', async (_e, input: unknown) => {
+  const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  return orchestrationStartNative({
+    project: typeof v.project === 'string' ? v.project.slice(0, 80) : '',
+    workspace: typeof v.workspace === 'string' ? v.workspace.slice(0, 2048) : '',
+    goal: typeof v.goal === 'string' ? v.goal.slice(0, 2000) : '',
+    roles: v.roles && typeof v.roles === 'object' ? v.roles as Record<string, { provider: string }> : undefined,
+    allowUnattended: v.allowUnattended === true,
+    timeoutMs: typeof v.timeoutMs === 'number' ? v.timeoutMs : undefined,
+  });
+});
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };

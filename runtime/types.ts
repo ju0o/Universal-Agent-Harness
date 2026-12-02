@@ -2,11 +2,17 @@ export type Role = 'planner' | 'builder' | 'evaluator' | 'finish' | 'pm';
 export type State = 'ready' | 'running' | 'waiting_human' | 'recovering' | 'cleanup' | 'done' | 'cancelled';
 export type Provider = 'mock' | 'codex' | 'claude' | 'opencode';
 export interface Project { id: string; root: string; priority: number; slots: number; paused: number; board: string | null }
+export interface RoleSelection { provider: Provider; account?: string | null; model?: string | null }
+export interface ExecutionPlan {
+  roles?: Partial<Record<Role, RoleSelection>>;
+  allowUnattended?: boolean;
+  timeoutMs?: number;
+}
 export interface Task {
   id: string; project: string; issue: string; prompt: string; role: Role; state: State;
   provider: Provider; attempt: number; max_attempts: number; failures: number; last_failure: string | null;
   budget: number; spent: number; reserve: number; lease: string | null; owner: string | null;
-  expires: number | null; control: string; session: string | null;
+  expires: number | null; control: string; session: string | null; plan: string | null;
 }
 export interface Evidence { command: string; result: 'PASS' | 'FAIL' | 'NOT_TESTED'; artifact: string }
 export interface Handoff {

@@ -2100,6 +2100,17 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
   const [orchJobView, setOrchJobView] = useState<{ state: string; code: number | null; stdoutTail: string; stderrTail: string } | null>(null);
   const [orchLive, setOrchLive] = useState<{ supported: boolean; posix: boolean; wsl: boolean; reasons: string[] } | null>(null);
   const [orchLiveConfig, setOrchLiveConfig] = useState('');
+  type NativeRolePick = { provider: string; account: string; model: string };
+  const nativeRoleDefault: Record<'planner' | 'builder' | 'evaluator' | 'finish', NativeRolePick> = {
+    planner: { provider: 'claude', account: '', model: '' },
+    builder: { provider: 'claude', account: '', model: '' },
+    evaluator: { provider: 'claude', account: '', model: '' },
+    finish: { provider: 'claude', account: '', model: '' },
+  };
+  const [nativeRoles, setNativeRoles] = useState<Record<'planner' | 'builder' | 'evaluator' | 'finish', NativeRolePick>>(nativeRoleDefault);
+  const [nativeCheck, setNativeCheck] = useState<{ supported: boolean; platform: string; providers: Array<{ provider: string; executable: string | null; available: boolean }>; accounts: Array<{ id: string; provider: string; model: string | null }>; reasons: string[] } | null>(null);
+  const [nativePlanPath, setNativePlanPath] = useState('');
+  const [allowUnattended, setAllowUnattended] = useState(false);
 
   const load = async () => { if (!window.manager) return; const [t, w] = await Promise.all([window.manager.tasksGet(), window.manager.workspaceGet()]); setTasksState(t); setWs(w); };
   useEffect(() => { void load(); }, []);
@@ -2172,6 +2183,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     const st = await window.manager.orchestrationStatus(true);
     setOrchStatus(st); setOrchCli(st.cliPath ?? ''); setOrchStateRoot(st.stateRoot);
     setOrchLive(await window.manager.orchestrationLiveCheck());
+    setNativeCheck(await window.manager.orchestrationNativeCheck());
     if (st.available) await refreshOrch();
   };
   const saveOrchSettings = async () => {
@@ -2230,6 +2242,37 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
       else setOrchMsg(`live 실행 실패: ${r.error === 'live-requires-posix-manager' ? '이 Manager 빌드(Windows)에서는 엔진이 live 실행을 허용하지 않습니다(POSIX 필요)' : r.error ?? ''}`);
     } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
   };
+  const nativeWorkspace = () => ws?.projects.find((p) => p.id === sel?.projectId)?.primaryPath ?? '';
+  const nativeRolePayload = () => Object.fromEntries(Object.entries(nativeRoles).map(([role, v]) => [role, { provider: v.provider, account: v.account || null, model: v.model || null }]));
+  const planNative = async () => {
+    if (!window.manager || !sel) return;
+    const workspace = nativeWorkspace();
+    if (!workspace) { setOrchMsg('Workspace 프로젝트의 실제 기준 경로가 필요합니다.'); return; }
+    setBusy(true);
+    try {
+      const r = await window.manager.orchestrationNativePlan({ project: sel.projectId, workspace, roles: nativeRolePayload(), allowUnattended, timeoutMs: 300000 });
+      if (r.ok && r.configPath) { setNativePlanPath(r.configPath); setOrchMsg(`실행 계획 파일을 만들었습니다(아직 AI 실행 안 됨): ${r.configPath}`); }
+      else setOrchMsg(`계획 생성 실패: ${r.error ?? ''}`);
+    } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const startNative = async () => {
+    if (!window.manager || !sel) return;
+    const workspace = nativeWorkspace();
+    if (!workspace) { setOrchMsg('Workspace 프로젝트의 실제 기준 경로가 필요합니다.'); return; }
+    if (!orchGoal.trim()) { setOrchMsg('작업 목표를 입력하세요.'); return; }
+    if (!window.confirm(`선택한 프로젝트에서 실제 AI Worker를 시작합니다.\n\n경로: ${workspace}\nProvider: ${Object.entries(nativeRoles).map(([r, v]) => `${r}=${v.provider}`).join(', ')}\n\n실제 모델 사용량이 발생할 수 있습니다. 계속할까요?`)) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.orchestrationStartNative({ project: sel.projectId, workspace, goal: orchGoal.trim(), roles: nativeRolePayload(), allowUnattended, timeoutMs: 300000 });
+      if (r.ok) {
+        if (r.taskId) await saveOrchLinkValue(sel.id, r.taskId);
+        setOrchJobId(r.jobId ?? ''); setOrchJobView(null); setNativePlanPath(r.configPath ?? '');
+        setOrchMsg(`실제 Worker 실행을 시작했습니다 · engine task ${r.taskId ?? '?'} · job ${r.jobId ?? '?'}. 결과는 엔진 기록과 Handoff로 확인하세요.`);
+        await refreshOrch();
+      } else setOrchMsg(`실행 실패: ${r.error ?? ''}`);
+    } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const updateNativeRole = (role: keyof typeof nativeRoles, patch: Partial<NativeRolePick>) => setNativeRoles((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }));
   const openWorkspace = async (projectId: string) => {
     if (!window.manager) return;
     try { const r = await window.manager.workspaceOpen(projectId); setMsg(r.ok ? `Workspace 폴더: ${r.path}` : `폴더를 열지 못했습니다: ${r.error ?? ''}`); } catch (e) { setMsg(friendlyError(e)); }
@@ -2284,7 +2327,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="tasks-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '수동 등록 (외부에서 시작한 작업)'}</button><button className="back" data-testid="tasks-orchestration-toggle" onClick={() => setShowOrch((v) => !v)} style={{ marginLeft: 6 }}>{showOrch ? 'Orchestration 닫기' : 'Orchestration (선택 확장)'}</button></div>
     {showOrch && <div className="card" data-testid="orchestration-panel">
       <div className="row"><strong>Orchestration</strong><span>기존 harness 엔진 CLI 연동 · 새 엔진 아님</span></div>
-      <div className="sub">실행·중지·결정은 기존 runtime(`harness`)를 호출합니다. mock provider는 모델 호출 없이 완료되고, live provider는 엔진의 사용자 결정 게이트에서 멈춥니다(이 브리지는 자동 승인하지 않습니다).</div>
+      <div className="sub">`실제 Worker 실행`은 기존 Controller/Worker/Store/Handoff로 선택한 프로젝트에서 Claude/Codex/OpenCode CLI를 직접 시작합니다. Mock/기존 run은 모델 호출 없이/기존 human 게이트로 동작합니다.</div>
       {orchStatus && <div className="note" data-testid="orchestration-status">{orchStatus.available ? `사용 가능 · ${orchStatus.source} · ${orchStatus.provider}` : `사용 불가(${orchStatus.error ?? 'unknown'}) · CLI 경로를 지정하세요`}</div>}
       <details className="advanced"><summary>고급 설정 · CLI 경로 / State / JSON</summary>
         <label className="field-label">Runtime CLI 경로 (비우면 자동 탐지)</label>
@@ -2308,8 +2351,24 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
         <div className="row"><button className="back" data-testid="orch-link-project" disabled={busy || !orchStatus?.available} onClick={() => { void linkOrchProject(); }}>이 프로젝트를 Orchestration에 연결</button></div>
         <label className="field-label">실행 목표 (명시적 요청)</label>
         <textarea className="input" data-testid="orch-goal" value={orchGoal} onChange={(e) => setOrchGoal(e.target.value)} placeholder="예: 테스트 실패 원인을 분석하고 수정" />
-        <div className="row"><select className="input" data-testid="orch-provider" value={orchProvider} onChange={(e) => setOrchProvider(e.target.value)} style={{ width: 150 }}>{['mock', 'claude', 'codex', 'opencode'].map((p) => <option key={p} value={p}>{p}</option>)}</select><button className="btn primary" data-testid="orch-start" disabled={busy || !orchStatus?.available || !orchGoal.trim()} onClick={() => { void startOrch(); }} style={{ marginLeft: 6 }}>실행 시작</button></div>
-        <div className="sub">mock: 모델 호출 없이 엔진 완료. claude/codex/opencode: 엔진 human decision 게이트에서 멈추며 이 화면이 자동 승인/유료 호출하지 않습니다.</div>
+        <div className="section-label">역할별 Native 실행 계획 · 실제 프로젝트</div>
+        {nativeCheck && <div className="note" data-testid="orchestration-native-check">{nativeCheck.supported ? nativeCheck.providers.map((p) => `${p.provider}:${p.available ? '준비' : '없음'}`).join(' · ') : '실행 가능한 Provider CLI가 없습니다'} · 계정 프로필 {nativeCheck.accounts.length}개{nativeCheck.reasons.length ? ` · ${nativeCheck.reasons.slice(0, 2).join(' · ')}` : ''}</div>}
+        {(['planner', 'builder', 'evaluator', 'finish'] as const).map((role) => <div className="row" key={role} style={{ gap: 4, flexWrap: 'wrap' }}>
+          <span style={{ width: 72 }}>{role}</span>
+          <select className="input" data-testid={`native-role-${role}-provider`} value={nativeRoles[role].provider} onChange={(e) => updateNativeRole(role, { provider: e.target.value, account: '' })} style={{ width: 110 }}>{['claude', 'codex', 'opencode'].map((p) => <option key={p} value={p}>{p}</option>)}</select>
+          <select className="input" data-testid={`native-role-${role}-account`} value={nativeRoles[role].account} onChange={(e) => updateNativeRole(role, { account: e.target.value })} style={{ width: 150 }}>
+            <option value="">기존 인증 상속</option>
+            {(nativeCheck?.accounts ?? []).filter((a) => a.provider === nativeRoles[role].provider).map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}
+          </select>
+          <input className="input" data-testid={`native-role-${role}-model`} value={nativeRoles[role].model} onChange={(e) => updateNativeRole(role, { model: e.target.value })} placeholder="모델(기본값)" style={{ width: 150 }} />
+        </div>)}
+        <label className="note" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" data-testid="orch-native-unattended" checked={allowUnattended} onChange={(e) => setAllowUnattended(e.target.checked)} /> 무인 실행 허용(Claude 권한 프롬프트 생략, 위험)</label>
+        <div className="row"><button className="back" data-testid="orch-native-plan" disabled={busy || !nativeCheck?.supported} onClick={() => { void planNative(); }}>실행 계획 확인(실행 안 함)</button><button className="btn primary" data-testid="orch-native-start" disabled={busy || !nativeCheck?.supported || !orchGoal.trim()} onClick={() => { void startNative(); }} style={{ marginLeft: 6 }}>실제 Worker 실행</button></div>
+        {nativePlanPath && <div className="path" data-testid="orch-native-config">{nativePlanPath}</div>}
+        <details className="advanced"><summary>Mock / 기존 run (모델 호출 없음)</summary>
+        <div className="row"><select className="input" data-testid="orch-provider" value={orchProvider} onChange={(e) => setOrchProvider(e.target.value)} style={{ width: 150 }}>{['mock', 'claude', 'codex', 'opencode'].map((p) => <option key={p} value={p}>{p}</option>)}</select><button className="btn" data-testid="orch-start" disabled={busy || !orchStatus?.available || !orchGoal.trim()} onClick={() => { void startOrch(); }} style={{ marginLeft: 6 }}>실행 시작</button></div>
+        <div className="sub">mock: 모델 호출 없이 엔진 완료. claude/codex/opencode: 엔진 human decision 게이트에서 멈추며 자동 승인/유료 호출하지 않습니다.</div>
+        </details>
       </> : <div className="note">Task를 선택하면 해당 Workspace 프로젝트로 Orchestration을 연결·실행할 수 있습니다.</div>}
       {(orchJobId || orchJobView) && <div className="note" data-testid="orch-job">{orchJobView ? `job ${orchJobId} · ${orchJobView.state}${orchJobView.code === null ? '' : ` · exit ${orchJobView.code}`}` : `job ${orchJobId} · 시작 중`}<pre className="path" style={{ maxHeight: 140, overflow: 'auto', marginTop: 4 }}>{((orchJobView?.stderrTail ?? '') + (orchJobView?.stdoutTail ?? '')).slice(-1600) || '출력 없음'}</pre></div>}
       {orchOverview && <><div className="section-label">엔진 상태</div><pre className="path" data-testid="orch-overview" style={{ maxHeight: 180, overflow: 'auto' }}>{JSON.stringify(orchOverview, null, 2)}</pre></>}
@@ -2319,8 +2378,8 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
       {orchWorkers.map((w, wi) => { const o = w as Record<string, unknown>; return <div className="row" key={String(o.id) + wi}><span className="path" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{String(o.role)} · {String(o.provider)} · {String(o.state)}{o.outcome ? `/${String(o.outcome)}` : ''}</span><span>task {String(o.task).slice(0, 12)} · parent {String(o.parentId || '-').slice(0, 12)} · {String(o.session ?? '세션 없음').slice(0, 30)}</span><span><button className="back" data-testid={`orch-pause-${wi}`} disabled={busy} onClick={() => { void controlOrch('pause', String(o.task)); }}>pause</button><button className="back" data-testid={`orch-resume-${wi}`} disabled={busy} onClick={() => { void controlOrch('resume', String(o.task)); }} style={{ marginLeft: 4 }}>resume</button><button className="back" data-testid={`orch-cancel-${wi}`} disabled={busy} onClick={() => { void controlOrch('cancel', String(o.task)); }} style={{ marginLeft: 4 }}>cancel</button><button className="back" data-testid={`orch-link-task-${wi}`} disabled={busy || !sel} onClick={() => { if (sel) void saveOrchLinkValue(sel.id, String(o.task)); }} style={{ marginLeft: 4 }}>이 Task에 연결</button></span></div>; })}
       {orchTree && <details className="advanced"><summary>부모·자식/의존 관계(tree)</summary><pre className="path" data-testid="orch-tree">{JSON.stringify(orchTree, null, 2)}</pre></details>}
       {orchDelivery && <details className="advanced"><summary>결과·Handoff(delivery)</summary><pre className="path" data-testid="orch-delivery">{JSON.stringify(orchDelivery, null, 2)}</pre></details>}
-      <div className="note" data-testid="orchestration-capabilities">지원: 표준 워크플로우, 역할, 작업단위 Provider, 비동기 실행·진행 조회, pause/resume/cancel, 사용자 결정, 실행·Worker·관계·delivery 조회, Workspace project 연결, Task↔engine task 연결, POSIX에서 기존 isolated live config 실행.</div>
-      <div className="note" data-testid="orchestration-unsupported">미지원/미검증: 역할별 Model/Account GUI override, 임의 그래프 편집, config 자동 생성, Windows Manager에서 live 실행(POSIX 필요), Worker 로그 실시간 스트리밍, 상시 감시. 이 Windows 빌드의 실제 AI 실행은 NOT_TESTED.</div>
+      <div className="note" data-testid="orchestration-capabilities">지원: 표준 워크플로우, 역할별 Provider/Account/Model 계획, 실제 프로젝트 Native 실행(Claude/Codex/OpenCode), 비동기 진행·tail, pause/resume/cancel, 결정, 실행·Worker·관계·delivery 조회, Workspace 연결, Task↔engine task 연결, POSIX isolated 테스트 계약.</div>
+      <div className="note" data-testid="orchestration-unsupported">미지원/미검증: 임의 그래프 편집, config 자동 verifier 생성, Worker 로그 실시간 스트리밍, 상시 감시. 실제 AI 실행 성공·세션 재개는 사용자가 명시적으로 실행해 확인해야 하며 이 빌드에서는 NOT_TESTED.</div>
       <label className="field-label" htmlFor="task-orch-id">현재 Task에 연결된 Orchestration 작업 ID</label>
       <input id="task-orch-id" className="input" data-testid="task-orch-id" value={orchTaskId} onChange={(e) => setOrchTaskId(e.target.value)} placeholder="engine task id" />
       {sel && <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="task-orch-save" disabled={busy} onClick={() => { void saveOrchLink(sel.id); }}>연결 저장</button></div>}

@@ -6,6 +6,8 @@ import { invariant, type Task, type Handoff } from './types.js';
 
 export type Executor=(task:Task, signal:AbortSignal)=>Promise<Handoff>;
 const mockExecutors=new WeakSet<Executor>();
+const nativeExecutors=new WeakSet<Executor>();
+export function markNativeExecutor(execute:Executor){nativeExecutors.add(execute);return execute;}
 export function mockExecutor(options:{delayMs?:number; failOnce?:boolean; human?:boolean}={}):Executor {
   const failures=new Set<string>();
   const execute:Executor=async(t,signal)=>{
@@ -72,7 +74,7 @@ export class Controller {
   private async work(t:Task,signal:AbortSignal) {
     try {
       // Real provider mutation is intentionally gated until process-tree containment is verified.
-      invariant(t.provider==='mock'||(this.options.isolatedProviders?.includes(t.provider)&&!mockExecutors.has(this.execute)),'live provider execution requires explicit isolated executor; use isolated probe instead');
+      invariant(t.provider==='mock'||((this.options.isolatedProviders?.includes(t.provider)||nativeExecutors.has(this.execute))&&!mockExecutors.has(this.execute)),'live provider execution requires explicit isolated executor; use isolated probe instead');
       let prepared=t;
       const answers=this.store.db.prepare('SELECT payload,answer,actor FROM decisions WHERE task=? AND answer IS NOT NULL ORDER BY at,rowid').all(t.id)
         .map(row=>({question:JSON.parse(String(row.payload)).problem,answer:row.answer,actor:row.actor}));

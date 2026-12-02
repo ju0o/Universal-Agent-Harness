@@ -16,7 +16,7 @@ export class Store {
         role TEXT NOT NULL DEFAULT 'planner', state TEXT NOT NULL DEFAULT 'ready', provider TEXT NOT NULL,
         attempt INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL, failures INTEGER NOT NULL DEFAULT 0, last_failure TEXT,
         budget REAL NOT NULL, spent REAL NOT NULL DEFAULT 0, reserve REAL NOT NULL DEFAULT 0,
-        lease TEXT, owner TEXT, expires INTEGER, control TEXT NOT NULL DEFAULT 'run', session TEXT);
+        lease TEXT, owner TEXT, expires INTEGER, control TEXT NOT NULL DEFAULT 'run', session TEXT, plan TEXT);
       CREATE TABLE IF NOT EXISTS dependencies(task TEXT REFERENCES tasks(id), dependency TEXT REFERENCES tasks(id), PRIMARY KEY(task,dependency));
       CREATE TABLE IF NOT EXISTS results(lease TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(id), payload TEXT NOT NULL, acknowledged INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(id), payload TEXT NOT NULL, answer TEXT, actor TEXT, at INTEGER);
@@ -25,6 +25,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, payload TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0, error TEXT);
       CREATE TABLE IF NOT EXISTS controller(id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL, expires INTEGER NOT NULL);`);
     this.db.exec('CREATE TABLE IF NOT EXISTS sync_lock(id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL, expires INTEGER NOT NULL)');
+    const columns = this.db.prepare('PRAGMA table_info(tasks)').all() as Array<{name: string}>;
+    if (!columns.some((c) => c.name === 'plan')) this.db.exec('ALTER TABLE tasks ADD COLUMN plan TEXT');
   }
   close() { this.db.close(); }
   tx<T>(fn: () => T): T { this.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); this.db.exec('COMMIT'); return r; } catch (e) { this.db.exec('ROLLBACK'); throw e; } }
@@ -35,15 +37,34 @@ export class Store {
     if (board) invariant(/^https:\/\/github\.com\/(users|orgs)\/[^/]+\/projects\/\d+$/.test(board), 'invalid board URL');
     this.db.prepare('INSERT INTO projects(id,root,priority,slots,board) VALUES(?,?,?,?,?)').run(id, realpathSync(root), priority, slots, board);
   }
-  add(input: {id: string; project: string; issue: string; prompt: string; provider?: Provider; dependencies?: string[]; budget?: number; maxAttempts?: number}) {
+  add(input: {id: string; project: string; issue: string; prompt: string; provider?: Provider; dependencies?: string[]; budget?: number; maxAttempts?: number; plan?: import('./types.js').ExecutionPlan}) {
     invariant(/^[a-zA-Z0-9_-]+$/.test(input.id), 'invalid task id');
     invariant(/^(mock:[a-zA-Z0-9_/-]+|https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/[1-9]\d*)$/.test(input.issue), 'invalid canonical issue');
     const provider = input.provider ?? 'mock', budget = input.budget ?? 1, attempts = input.maxAttempts ?? 12;
     invariant(['mock','codex','claude','opencode'].includes(provider), 'invalid provider');
     invariant(Number.isFinite(budget) && budget > 0 && Number.isInteger(attempts) && attempts > 0, 'invalid limits');
+    if (input.plan !== undefined) {
+      const plan = input.plan as unknown;
+      invariant(plan && typeof plan === 'object' && !Array.isArray(plan), 'invalid execution plan');
+      const roles = (plan as {roles?: unknown}).roles;
+      if (roles !== undefined) {
+        invariant(roles && typeof roles === 'object' && !Array.isArray(roles), 'invalid role plan');
+        for (const [role, entry] of Object.entries(roles)) {
+          invariant(['planner','builder','evaluator','finish','pm'].includes(role), 'invalid plan role');
+          invariant(entry && typeof entry === 'object' && !Array.isArray(entry), 'invalid role selection');
+          const selection = entry as {provider?: unknown; account?: unknown; model?: unknown};
+          invariant(typeof selection.provider === 'string' && ['mock','codex','claude','opencode'].includes(selection.provider), 'invalid plan provider');
+          invariant(selection.account === undefined || selection.account === null || (typeof selection.account === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(selection.account)), 'invalid plan account');
+          invariant(selection.model === undefined || selection.model === null || (typeof selection.model === 'string' && selection.model.length > 0 && selection.model.length <= 200 && !/[\0\r\n]/.test(selection.model)), 'invalid plan model');
+        }
+      }
+      const timeout = (plan as {timeoutMs?: unknown}).timeoutMs;
+      invariant(timeout === undefined || (Number.isInteger(timeout) && (timeout as number) >= 30_000 && (timeout as number) <= 300_000), 'invalid plan timeout');
+      invariant((plan as {allowUnattended?: unknown}).allowUnattended === undefined || typeof (plan as {allowUnattended?: unknown}).allowUnattended === 'boolean', 'invalid unattended flag');
+    }
     this.tx(() => {
       const issue=input.issue.startsWith('https:')?input.issue.toLowerCase():input.issue;
-      this.db.prepare('INSERT INTO tasks(id,project,issue,prompt,provider,budget,max_attempts) VALUES(?,?,?,?,?,?,?)').run(input.id,input.project,issue,input.prompt,provider,budget,attempts);
+      this.db.prepare('INSERT INTO tasks(id,project,issue,prompt,provider,budget,max_attempts,plan) VALUES(?,?,?,?,?,?,?,?)').run(input.id,input.project,issue,input.prompt,provider,budget,attempts,input.plan===undefined?null:JSON.stringify(input.plan));
       for (const dep of input.dependencies ?? []) { invariant(dep !== input.id, 'self dependency'); this.db.prepare('INSERT INTO dependencies VALUES(?,?)').run(input.id,dep); }
       this.event(input.id,'created',input);
     });

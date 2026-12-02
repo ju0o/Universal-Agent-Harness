@@ -321,6 +321,9 @@ declare global {
     orchestrationLiveCheck: () => Promise<{ supported: boolean; posix: boolean; wsl: boolean; reasons: string[] }>;
     orchestrationLiveTemplate: (project: string, root: string) => Promise<{ ok: boolean; error?: string; config?: unknown }>;
     orchestrationStartLive: (project: string, configPath: string) => Promise<{ ok: boolean; error?: string; jobId?: string }>;
+    orchestrationNativeCheck: () => Promise<{ supported: boolean; platform: string; providers: Array<{ provider: string; executable: string | null; available: boolean }>; accounts: Array<{ id: string; provider: string; model: string | null }>; reasons: string[] }>;
+    orchestrationNativePlan: (input: { project: string; workspace: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number }) => Promise<{ ok: boolean; error?: string; configPath?: string; config?: unknown }>;
+    orchestrationStartNative: (input: { project: string; workspace: string; goal: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number }) => Promise<{ ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

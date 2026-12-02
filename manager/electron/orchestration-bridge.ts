@@ -244,3 +244,154 @@ export function orchestrationLiveConfigTemplate(project: string, root: string): 
     },
   };
 }
+
+// ---- native user-project execution (engine `run-native` contract) ----
+export interface NativeRoleInput { provider: string; account?: string | null; model?: string | null }
+export interface NativeRolePlan { provider: string; account: string | null; model: string | null }
+export type NativeRoles = Record<string, NativeRolePlan>;
+const NATIVE_ROLES = ['planner', 'builder', 'evaluator', 'finish'] as const;
+const REAL_PROVIDERS = new Set(['claude', 'codex', 'opencode']);
+
+function providerExecutable(provider: string): string | null {
+  const line = resolveExecutable(provider);
+  if (!line) return null;
+  if (process.platform === 'win32' && !line.toLowerCase().endsWith('.exe')) {
+    if (provider === 'opencode') {
+      const native = join(line, '..', 'node_modules', 'opencode-ai', 'bin', 'opencode.exe');
+      if (existsSync(native)) return native;
+    }
+    return null;
+  }
+  return line;
+}
+
+export interface NativeCheck {
+  supported: boolean;
+  platform: string;
+  providers: Array<{ provider: string; executable: string | null; available: boolean }>;
+  accounts: Array<{ id: string; provider: string; model: string | null }>;
+  reasons: string[];
+}
+export function orchestrationNativeCheck(): NativeCheck {
+  const providers = [...REAL_PROVIDERS].map((provider) => {
+    const executable = providerExecutable(provider);
+    return { provider, executable, available: executable !== null };
+  });
+  const reasons: string[] = [];
+  for (const p of providers) if (!p.available) reasons.push(`${p.provider}-executable-not-found`);
+  const accounts = readAccountProfiles();
+  if (!accounts.length) reasons.push('no-registered-account-profiles; inherited local CLI auth will be used');
+  return { supported: providers.some((p) => p.available), platform: process.platform, providers, accounts, reasons };
+}
+function readAccountProfiles(): Array<{ id: string; provider: string; model: string | null }> {
+  const root = process.env.UAH_HOME?.trim() || join(process.env.USERPROFILE || process.env.HOME || '', '.local', 'share', 'uah');
+  try {
+    const raw = JSON.parse(readFileSync(join(root, 'accounts', 'registry.json'), 'utf8')) as { profiles?: unknown };
+    if (!Array.isArray(raw.profiles)) return [];
+    return raw.profiles.flatMap((p) => {
+      if (!p || typeof p !== 'object') return [];
+      const o = p as Record<string, unknown>;
+      if (typeof o.id !== 'string' || typeof o.provider !== 'string') return [];
+      if (!REAL_PROVIDERS.has(o.provider)) return [];
+      return [{ id: o.id.slice(0, 64), provider: o.provider, model: typeof o.model === 'string' ? o.model.slice(0, 200) : null }];
+    });
+  } catch { return []; }
+}
+
+function normalizeRoles(input: unknown): { roles: NativeRoles } | { error: string } {
+  const source = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const roles: NativeRoles = {};
+  for (const role of NATIVE_ROLES) {
+    const raw = source[role];
+    if (raw === undefined) continue;
+    if (!raw || typeof raw !== 'object') return { error: `role-${role}-invalid` };
+    const o = raw as Record<string, unknown>;
+    const provider = typeof o.provider === 'string' ? o.provider.trim() : '';
+    if (!REAL_PROVIDERS.has(provider)) return { error: `role-${role}-provider-invalid` };
+    const account = typeof o.account === 'string' && o.account.trim() ? o.account.trim() : null;
+    if (account && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(account)) return { error: `role-${role}-account-invalid` };
+    const model = typeof o.model === 'string' && o.model.trim() ? o.model.trim() : null;
+    if (model && (model.length > 200 || /[\0\r\n]/.test(model))) return { error: `role-${role}-model-invalid` };
+    roles[role] = { provider, account, model };
+  }
+  if (!Object.keys(roles).length) return { error: 'at-least-one-role-required' };
+  return { roles };
+}
+
+export interface NativeStartInput {
+  project: string;
+  workspace: string;
+  goal: string;
+  roles?: Record<string, NativeRoleInput>;
+  allowUnattended?: boolean;
+  timeoutMs?: number;
+}
+export function orchestrationStartNative(input: NativeStartInput): { ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string } {
+  const project = input.project.trim(), workspace = input.workspace.trim(), goal = input.goal.trim();
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(project)) return { ok: false, error: 'project-invalid' };
+  if (!workspace || !existsSync(workspace)) return { ok: false, error: 'workspace-not-found' };
+  if (!goal) return { ok: false, error: 'goal-required' };
+  if (goal.length > 2000) return { ok: false, error: 'goal-too-long' };
+  const normalized = normalizeRoles(input.roles);
+  if ('error' in normalized) return { ok: false, error: normalized.error };
+  const roles = normalized.roles;
+  const timeoutMs = input.timeoutMs === undefined ? 300_000 : Math.max(30_000, Math.min(300_000, Math.round(input.timeoutMs)));
+  const state = stateRootFor(project);
+
+  const linked = runCli(['project-add', project, workspace, '1', '0'], project);
+  if (!linked.ok) {
+    const status = orchestrationOverview(project);
+    const projects = status.ok && status.data && typeof status.data === 'object' ? (status.data as { projects?: Array<{ id?: string; root?: string }> }).projects : undefined;
+    const existing = projects?.find((p) => p.id === project);
+    if (!existing) return { ok: false, error: linked.error ? `project-link-failed:${linked.error}` : 'project-link-failed' };
+  }
+  const first = roles.planner?.provider ?? roles.builder?.provider ?? Object.values(roles)[0].provider;
+  const taskId = 'task-' + randomUUID();
+  const taskPath = join(state, `native-task-${randomUUID()}.json`);
+  writeFileSync(taskPath, JSON.stringify({
+    id: taskId,
+    project,
+    issue: `mock:native/${taskId}`,
+    prompt: goal,
+    provider: first,
+    budget: 1,
+    maxAttempts: 12,
+    plan: { roles, allowUnattended: input.allowUnattended === true, timeoutMs },
+  }, null, 2), 'utf8');
+  const added = runCli(['task-add', taskPath], project);
+  if (!added.ok) return { ok: false, error: added.error ?? `task-add-failed-${added.code ?? '?'}` };
+  const configPath = join(state, `native-run-${randomUUID()}.json`);
+  writeFileSync(configPath, JSON.stringify({
+    mode: 'native',
+    workspaces: { [project]: workspace },
+    controlRoot: join(state, 'control'),
+    slots: 1,
+    waitForDecisionsMs: 0,
+    roles,
+    allowUnattended: input.allowUnattended === true,
+    timeoutMs,
+  }, null, 2), 'utf8');
+  const job = spawnJob(['run-native', configPath], project);
+  if (!job.ok) return { ok: false, error: job.error, taskId, configPath };
+  return { ok: true, taskId, jobId: job.jobId, configPath };
+}
+/** Write the exact engine config without starting anything (dry run). */
+export function orchestrationNativePlan(project: string, workspace: string, rolesInput: unknown, allowUnattended = false, timeoutMs = 300_000): { ok: boolean; error?: string; configPath?: string; config?: unknown } {
+  if (!project.trim() || !workspace.trim()) return { ok: false, error: 'project-and-workspace-required' };
+  if (!existsSync(workspace)) return { ok: false, error: 'workspace-not-found' };
+  const normalized = normalizeRoles(rolesInput);
+  if ('error' in normalized) return { ok: false, error: normalized.error };
+  const config = {
+    mode: 'native',
+    workspaces: { [project]: workspace },
+    controlRoot: join(stateRootFor(project), 'control'),
+    slots: 1,
+    waitForDecisionsMs: 0,
+    roles: normalized.roles,
+    allowUnattended: allowUnattended === true,
+    timeoutMs: Math.max(30_000, Math.min(300_000, Math.round(timeoutMs))),
+  };
+  const configPath = join(stateRootFor(project), `native-run-${randomUUID()}.json`);
+  writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+  return { ok: true, configPath, config };
+}

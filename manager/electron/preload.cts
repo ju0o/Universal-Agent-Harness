@@ -73,6 +73,9 @@ contextBridge.exposeInMainWorld('manager', {
   orchestrationLiveCheck: () => ipcRenderer.invoke('manager:orchestration-live-check'),
   orchestrationLiveTemplate: (project: string, root: string) => ipcRenderer.invoke('manager:orchestration-live-template', project, root),
   orchestrationStartLive: (project: string, configPath: string) => ipcRenderer.invoke('manager:orchestration-start-live', project, configPath),
+  orchestrationNativeCheck: () => ipcRenderer.invoke('manager:orchestration-native-check'),
+  orchestrationNativePlan: (input: unknown) => ipcRenderer.invoke('manager:orchestration-native-plan', input),
+  orchestrationStartNative: (input: unknown) => ipcRenderer.invoke('manager:orchestration-start-native', input),
   improvementHistory: () => ipcRenderer.invoke('manager:improvement-history'),
   improvementSave: (input: unknown) => ipcRenderer.invoke('manager:improvement-save', input),
 });
