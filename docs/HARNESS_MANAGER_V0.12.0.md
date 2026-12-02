@@ -59,4 +59,4 @@ Registry/ws CLI/Native CLI/tmux/사용자 인증 보존. 자체 터미널·상�
 
 ## 9. 코드·Portable 대응
 
-Portable `manager/release/Harness-Manager-0.12.0-portable.exe` (215,751,081 bytes, SHA-256 `78B41B08AC90184268D025A83B4CB75EB627CA0B49AEDBC5BB94A5BEF7EB66A3`), `--smoke-gui` 종료 코드 0. 코드 커밋 SHA는 이 커밋 후 provenance 커밋에서 기록한다. V0.11.2 이하 Portable은 보존한다.
+Portable `manager/release/Harness-Manager-0.12.0-portable.exe` (215,751,081 bytes, SHA-256 `78B41B08AC90184268D025A83B4CB75EB627CA0B49AEDBC5BB94A5BEF7EB66A3`), `--smoke-gui` 종료 코드 0. 코드 커밋 `c34bdeeb7687c35dd410f0562cafe6aa01cb1317`. V0.11.2 이하 Portable은 보존한다.
