@@ -36,6 +36,7 @@ export interface Task {
   endedAt: string | null;
   lastCheckedAt: string | null;
   liveState: 'alive' | 'not-found' | 'unknown' | null;
+  orchestrationTaskId: string | null;
   ownership: TaskOwnership;
   result: string | null;
   handoff: string | null;
@@ -89,6 +90,7 @@ export function normalizeTask(raw: unknown): Task | null {
     endedAt: asNullableString(r.endedAt),
     lastCheckedAt: asNullableString(r.lastCheckedAt),
     liveState: r.liveState === 'alive' || r.liveState === 'not-found' || r.liveState === 'unknown' ? r.liveState : null,
+    orchestrationTaskId: asNullableString(r.orchestrationTaskId),
     ownership: normOwnership(r.ownership),
     result: asNullableString(r.result),
     handoff: asNullableString(r.handoff),
@@ -119,6 +121,7 @@ export interface CreateTaskInput {
   nativeSession?: string | null;
   tmuxSession?: string | null;
   tmuxPane?: string | null;
+  orchestrationTaskId?: string | null;
   ownership?: Partial<TaskOwnership>;
 }
 
@@ -137,7 +140,7 @@ export function createTask(input: CreateTaskInput, now = new Date().toISOString(
       host: (input.host ?? '').slice(0, 80), provider: (input.provider ?? 'manual').slice(0, 40),
       accountId: input.accountId ? input.accountId.slice(0, 2048) : null,
       nativeSession: input.nativeSession ?? null, tmuxSession: input.tmuxSession ?? null, tmuxPane: input.tmuxPane ?? null,
-      startedAt: status === 'registered' ? null : now, endedAt: status === 'completed' ? now : null, lastCheckedAt: null, liveState: null,
+      startedAt: status === 'registered' ? null : now, endedAt: status === 'completed' ? now : null, lastCheckedAt: null, liveState: null, orchestrationTaskId: input.orchestrationTaskId ?? null,
       ownership: {
         processes: input.ownership?.processes ?? [], worktreePath: input.ownership?.worktreePath ?? input.worktreePath ?? null,
         tempAssets: input.ownership?.tempAssets ?? [], tmuxSession: input.ownership?.tmuxSession ?? input.tmuxSession ?? null,
@@ -155,7 +158,7 @@ export function applyCreate(raw: Record<string, unknown>, task: Task): { ok: tru
   return { ok: true, data: { ...raw, schema_version: typeof raw.schema_version === 'number' ? raw.schema_version : 1, tasks: [...list, task] } };
 }
 
-const PATCHABLE: (keyof Task)[] = ['title', 'role', 'status', 'projectId', 'workspacePath', 'worktreePath', 'host', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'startedAt', 'endedAt', 'lastCheckedAt', 'liveState', 'ownership', 'result', 'handoff'];
+const PATCHABLE: (keyof Task)[] = ['title', 'role', 'status', 'projectId', 'workspacePath', 'worktreePath', 'host', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'startedAt', 'endedAt', 'lastCheckedAt', 'liveState', 'orchestrationTaskId', 'ownership', 'result', 'handoff'];
 
 export function applyUpdate(raw: Record<string, unknown>, id: string, patch: Partial<Task>, now = new Date().toISOString()): { ok: true; data: Record<string, unknown>; task: Task } | { ok: false; error: string } {
   const list = Array.isArray(raw.tasks) ? raw.tasks as unknown[] : [];

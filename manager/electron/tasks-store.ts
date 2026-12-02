@@ -103,7 +103,7 @@ export function createTaskRecord(input: CreateTaskInput & { expectedHash?: strin
   return locked.ok ? locked.value : { ok: false, error: locked.error };
 }
 
-const PATCH_FIELDS = ['title', 'role', 'status', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'lastCheckedAt', 'liveState', 'ownership', 'result', 'handoff'] as const;
+const PATCH_FIELDS = ['title', 'role', 'status', 'provider', 'accountId', 'nativeSession', 'tmuxSession', 'tmuxPane', 'lastCheckedAt', 'liveState', 'orchestrationTaskId', 'ownership', 'result', 'handoff'] as const;
 
 export function updateTaskRecord(id: string, patch: Partial<Task> & { expectedHash?: string }): { ok: boolean; error?: string; task?: Task; state?: TasksState } {
   const { root } = resolveRoot();

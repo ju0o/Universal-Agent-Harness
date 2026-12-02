@@ -1295,8 +1295,8 @@ export async function workspaceTest(outDir: string): Promise<UiTestReport> {
   try {
     await waitFor(win, 'ai-claude');
     await click(win, 'ai-claude');
-    await waitFor(win, 'tab-workspace', 20000);
-    await click(win, 'tab-workspace');
+    await waitFor(win, 'nav-workspace', 20000);
+    await click(win, 'nav-workspace');
     await waitFor(win, 'workspace-panel', 15000);
     step('workspace-open-tab', true, 'Workspace tab opens and reads the existing Registry (no separate DB)');
     const summary = await text(win, 'workspace-summary');
@@ -1407,8 +1407,8 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
   try {
     await waitFor(win, 'ai-claude');
     await click(win, 'ai-claude');
-    await waitFor(win, 'tab-tasks', 20000);
-    await click(win, 'tab-tasks');
+    await waitFor(win, 'nav-tasks', 20000);
+    await click(win, 'nav-tasks');
     await waitFor(win, 'tasks-panel', 15000);
     step('tasks-open-tab', true, 'Tasks tab opens against the existing Registry root');
 
@@ -1450,6 +1450,23 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     const ids = new Set(data.tasks.map((t) => t.id));
     if (ids.size !== 2) throw new Error('task ids collided');
     step('tasks-multiple', true, 'two tasks on one project have distinct ids and ownership');
+
+    // Optional Orchestration area: reuse existing engine definition (read-only) + link a Task.
+    await click(win, 'tasks-orchestration-toggle');
+    await waitFor(win, 'orchestration-panel', 8000);
+    const capText = await text(win, 'orchestration-capabilities');
+    const unsupported = await text(win, 'orchestration-unsupported');
+    if (!capText.includes('planner') || !capText.includes('decisions')) throw new Error('orchestration capabilities not shown');
+    if (!unsupported.includes('미지원')) throw new Error('orchestration unsupported list not shown');
+    await win.webContents.executeJavaScript(setVal('[data-testid="task-orch-id"]', 'task-ext-1'));
+    await click(win, 'task-orch-save');
+    await new Promise((r) => setTimeout(r, 900));
+    data = readTasks();
+    if (!data.tasks.some((t) => t.orchestrationTaskId === 'task-ext-1')) {
+      const st = await text(win, 'tasks-status-msg').catch(() => 'no-msg');
+      throw new Error(`task orchestration link not saved; ids=${JSON.stringify(data.tasks.map((t) => t.orchestrationTaskId))} msg=${st.slice(0, 120)}`);
+    }
+    step('tasks-orchestration', true, 'existing workflow/roles/capabilities shown; unsupported marked; task links an existing orchestration id');
 
     // Complete with result + handoff.
     await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-${id1}"]').click()`);
@@ -1573,8 +1590,8 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
   try {
     await waitFor(win, 'ai-claude');
     await click(win, 'ai-claude');
-    await waitFor(win, 'tab-maintenance', 20000);
-    await click(win, 'tab-maintenance');
+    await waitFor(win, 'nav-maintenance', 20000);
+    await click(win, 'nav-maintenance');
     await waitFor(win, 'maintenance-panel', 15000);
     await new Promise((r) => setTimeout(r, 800));
     step('maintenance-open-tab', true, 'Maintenance tab previews completed-task resources');
@@ -1623,7 +1640,7 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
     step('maintenance-execute-scoped', true, 'removes only selected task A resources; task B, dirty worktree, and outside temp preserved; partial recorded');
 
     // Task -> Maintenance link.
-    await click(win, 'tab-tasks');
+    await click(win, 'nav-tasks');
     await waitFor(win, 'tasks-panel', 10000);
     await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-taskA"]').click()`);
     await waitFor(win, 'task-open-maintenance', 8000);

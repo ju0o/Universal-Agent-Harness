@@ -43,6 +43,17 @@ Orchestration: 기존 독립 자산에 선택 연결. Workspace와 Tasks는 이�
 
 완료 기준: 로컬 W1–W4는 기존 Registry 연동, 실제 조회·열기, Git/세션 상태 구분, 수동 Task 연결, 소유권 기반 정리의 격리 검증과 읽기 전용 실사용 확인을 갖춘다. 보호 프로젝트·진행 중 작업·미병합 및 고유 자료를 보존한다. 실제 사용자 피드백과 지원 범위에 따라 V1.0 출시를 별도로 판단한다.
 
+## V0.12 제품 구조 확정 — 4개 섹션 (2026-12-02)
+
+메인 메뉴는 **Harness · Workspace · Tasks · Maintenance** 네 가지로 고정한다. 기존 Compact UI와 디자인 방향을 유지하고, 중복 메뉴(별도 Projects 탭, 별도 실행환경 메뉴)를 통합한다.
+
+- **Harness**: 기존 Inspector·Advisor·Improvement·Experience Loop와 무료 번역을 유지한다. 하위 보기(기능·탐색 범위·상태·Advisor·개선)로 구성한다. AI는 기존 사용자 계정/Native CLI로만 실행하며, 사용자가 명시적으로 요청할 때만 사용량을 쓴다. Claude Code·Codex·OpenCode의 실제 지원 범위를 구분하고, 별도 유료 API·인증을 강제하지 않는다. 로컬 번역 엔진과 Advisor는 별개다.
+- **Workspace**: 기존 ws Registry/CLI 정본을 사용하는 프로젝트 조회·검색·등록·경로·Git 상태/관계. SSH/원격 관리는 범위 밖이다.
+- **Tasks**: 단일 Agent 작업을 기본으로 하고, **기존 Universal-Agent-Harness Orchestration 자산**(Controller·Worker·역할·실행 기록·tmux, #33)을 선택적 영역으로 재사용한다. 새 실행 엔진을 만들지 않는다. 이 GUI는 기존 워크플로우/역할/지원 범위 확인과 기존 Task↔Orchestration 기록 연결을 제공하고, 실행·중지·개입은 기존 `harness` CLI에서 수행한다. 엔진이 실제 지원하지 않는 기능(GUI 실행 제어, 임의 그래프 편집 등)은 지원으로 표시하지 않는다.
+- **Maintenance**: W4 구현 유지. 완료 Task 소유 자원의 정리 후보·이력, 보호/Archive 표시. 소유권·안전이 확인되지 않은 자원은 조회 전용.
+
+**SSH/Devices 제외:** 제품은 각 컴퓨터에 독립 설치해 쓰는 로컬 도구다. SSH 원격 연결·원격 컴퓨터 관리(구 W5 #44 범위)를 제품 범위에서 제외한다. Windows Native·WSL·macOS·Linux 로컬 환경 지원은 유지한다. 사용자의 SSH 설정·인증·기존 원격 연결은 변경하지 않으며, 기존 SSH 구현 자산은 Git 이력에 보존한다. W5 #44는 다중 호스트 원격 관리에서 제외한다.
+
 ## V0.5 — Harness Inspector
 
 기존 8개 기능(Context / Memory / Skills / Hooks / Roles / Rules / Tools / Settings)과 대시보드를 유지한다. 선택한 단일 호스트·공급자·계정·프로젝트의 정적으로 발견한 자산을 분석해 다음을 설명한다.

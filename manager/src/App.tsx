@@ -407,6 +407,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'claude', tab: 'home' });
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [targets, setTargets] = useState<ExecutionTarget[]>([]);
+  // SSH/remote host management is out of product scope. Keep local runtimes only
+  // (Windows Native, WSL, WSL→Windows wrapper). SSH code stays in git history.
+  const setLocalTargets = (list: ExecutionTarget[]) => setTargets(list.filter((t) => t.kind !== 'ssh-native'));
   const [targetId, setTargetId] = useState('windows-native');
   const [wslDistributions, setWslDistributions] = useState<WslDistribution[]>([]);
   const [wslDistribution, setWslDistribution] = useState('');
@@ -438,7 +441,7 @@ export default function App() {
 
   useEffect(() => {
     if (!window.manager) return;
-    window.manager.targets().then((list) => { setTargets(list); if (!list.some((target) => target.id === targetId)) setTargetId('windows-native'); }).catch((e) => setTargetError(String(e).slice(0, 200)));
+    window.manager.targets().then((list) => { setLocalTargets(list); if (!list.some((target) => target.id === targetId)) setTargetId('windows-native'); }).catch((e) => setTargetError(String(e).slice(0, 200)));
     window.manager.wslDistributions().then((list) => { setWslDistributions(list); const preferred = list.find((d) => /UAH-Ubuntu-24\.04/i.test(d.name)) ?? list.find((d) => !/docker-desktop/i.test(d.name)) ?? list[0]; if (preferred) setWslDistribution(preferred.name); }).catch((e) => setTargetError(String(e).slice(0, 200)));
   }, []);
 
@@ -450,7 +453,7 @@ export default function App() {
     setTargetBusy(true); setTargetError('');
     try {
       const next = await window.manager.registerWslHome(wslDistribution, browse ? undefined : wslHomeInput.trim());
-      setTargets(next);
+      setLocalTargets(next);
       const added = next.find((target) => target.kind === 'wsl' && target.distribution?.toLowerCase() === wslDistribution.toLowerCase() && (!wslHomeInput || target.homePath.toLowerCase() === wslHomeInput.trim().toLowerCase()));
       if (added) changeTarget(added.id);
     } catch (e) { setTargetError(String(e).slice(0, 240)); }
@@ -460,7 +463,7 @@ export default function App() {
   const unregisterWslTarget = async () => {
     if (!window.manager || targetId === 'windows-native') return;
     setTargetBusy(true); setTargetError('');
-    try { setTargets(await window.manager.unregisterWslHome(targetId)); changeTarget('windows-native'); }
+    try { setLocalTargets(await window.manager.unregisterWslHome(targetId)); changeTarget('windows-native'); }
     catch (e) { setTargetError(friendlyError(e)); }
     finally { setTargetBusy(false); }
   };
@@ -468,21 +471,21 @@ export default function App() {
   const addSshHost = async () => {
     if (!window.manager || !sshAliasInput.trim()) return;
     setTargetBusy(true); setTargetError('');
-    try { const next = await window.manager.addSshHost(sshAliasInput.trim(), sshLabelInput.trim()); setTargets(next); const added = next.find((x) => x.sshAlias?.toLowerCase() === sshAliasInput.trim().toLowerCase()); if (added) changeTarget(added.id); }
+    try { const next = await window.manager.addSshHost(sshAliasInput.trim(), sshLabelInput.trim()); setLocalTargets(next); const added = next.find((x) => x.sshAlias?.toLowerCase() === sshAliasInput.trim().toLowerCase()); if (added) changeTarget(added.id); }
     catch (e) { setTargetError(String(e).includes('ssh-alias-not-found') ? '기존 SSH 설정에서 별칭을 찾지 못했습니다.' : String(e).slice(0, 240)); }
     finally { setTargetBusy(false); }
   };
   const checkSshHost = async (id = targetId) => {
     if (!window.manager) return;
     setTargetBusy(true); setTargetError('');
-    try { const next = await window.manager.checkSshHost(id); setTargets(next); }
+    try { const next = await window.manager.checkSshHost(id); setLocalTargets(next); }
     catch (e) { setTargetError(String(e).slice(0, 240)); }
     finally { setTargetBusy(false); }
   };
   const removeSshHost = async (id = targetId) => {
     if (!window.manager) return;
     setTargetBusy(true); setTargetError('');
-    try { setTargets(await window.manager.removeSshHost(id)); changeTarget('windows-native'); }
+    try { setLocalTargets(await window.manager.removeSshHost(id)); changeTarget('windows-native'); }
     catch (e) { setTargetError(String(e).slice(0, 240)); }
     finally { setTargetBusy(false); }
   };
@@ -558,19 +561,15 @@ export default function App() {
   if (screen.name === 'select') {
     return (
       <div className="app">
-        <div className="header"><button className="back" data-testid="btn-environment-back" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>← 뒤로</button><h1>실행 환경 관리</h1></div>
+        <div className="header"><button className="back" data-testid="btn-environment-back" onClick={() => setScreen({ name: 'claude', tab: 'home' })}>← 뒤로</button><h1>로컬 환경 관리</h1></div>
         <div className="card" data-testid="execution-target-picker">
-          <div className="title">실행 환경</div>
+          <div className="title">로컬 실행 환경</div>
           <select className="input" data-testid="execution-target-select" value={targetId} onChange={(e) => changeTarget(e.target.value)}>
             {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
             {!targets.length && <option value="windows-native">Windows Native</option>}
           </select>
-          {targets.find((target) => target.id === targetId)?.kind === 'ssh-native' && <><button className="btn" data-testid="btn-ssh-check" disabled={targetBusy} onClick={() => checkSshHost()}>SSH 연결 확인</button><button className="back" data-testid="btn-ssh-remove" disabled={targetBusy} onClick={() => removeSshHost()}>목록에서 제거</button></>}
           {['wsl','wsl-windows-wrapper'].includes(targets.find((target) => target.id === targetId)?.kind ?? '') && <button className="back" data-testid="btn-wsl-unregister" disabled={targetBusy} onClick={unregisterWslTarget}>이 WSL 연결 해제</button>}
-          <div className="sub" style={{ marginTop: 12 }}>기존 OpenSSH 설정의 Host 별칭을 등록합니다. 새 서버나 백그라운드 서비스는 만들지 않습니다.</div>
-          <input className="input" data-testid="ssh-alias-input" placeholder="기존 SSH 별칭 (예: mac)" value={sshAliasInput} onChange={(e) => setSshAliasInput(e.target.value)} />
-          <input className="input" data-testid="ssh-label-input" placeholder="표시 이름 (선택)" value={sshLabelInput} onChange={(e) => setSshLabelInput(e.target.value)} />
-          <button className="btn" data-testid="btn-ssh-add" disabled={targetBusy || !sshAliasInput.trim()} onClick={addSshHost}>SSH 환경 등록</button>
+          <div className="sub" style={{ marginTop: 12 }}>이 컴퓨터의 로컬 환경(Windows Native, WSL Native, WSL→Windows 래퍼)만 관리합니다. 원격 SSH 접속·원격 컴퓨터 관리는 제품 범위에서 제외하며 기존 SSH 설정은 변경하지 않습니다.</div>
           {wslDistributions.length > 0 && <>
           <div className="sub" style={{ marginTop: 8 }}>WSL Native 홈과 감지된 WSL → Windows CLI 래퍼를 별도 환경으로 연결합니다.</div>
             <select className="input" data-testid="wsl-distro-select" value={wslDistribution} onChange={(e) => setWslDistribution(e.target.value)}>
@@ -628,13 +627,22 @@ export default function App() {
       {targetError && <div className="error" data-testid="target-error">{targetError}</div>}
       <div className="workspace-heading">
         <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}{currentTarget?.kind === 'ssh-native' ? ` · ${currentTarget.connectionState ?? '연결 상태 미확인'}` : ''}</div></div>
-        <button className="icon-button" data-testid="btn-back-ai" aria-label="실행 환경 관리" title="실행 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
+        <button className="icon-button" data-testid="btn-back-ai" aria-label="로컬 환경 관리" title="로컬 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
-      <div className="tabs">
-        {([['home', '기능'], ['projects', '프로젝트'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['maintenance', 'Maintenance'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
-          <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
-        ))}
+      <div className="tabs" data-testid="primary-nav">
+        {([['home', 'Harness'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['maintenance', 'Maintenance']] as const).map(([k, label]) => {
+          const harnessTab = tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve';
+          const active = k === 'home' ? harnessTab : tab === k;
+          return <div key={k} className={`tab${active ? ' active' : ''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>;
+        })}
       </div>
+      {(tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
+        <div className="tabs" data-testid="harness-nav">
+          {([['home', '기능'], ['projects', '탐색 범위'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
+            <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
+          ))}
+        </div>
+      )}
       {scan?.provider === 'codex' && (
         <div className="card" data-testid="codex-profile-picker">
           <div className="title">Codex 설정 환경 선택</div>
@@ -2075,10 +2083,12 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
   const [result, setResult] = useState('');
   const [handoff, setHandoff] = useState('');
   const [owned, setOwned] = useState('');
+  const [showOrch, setShowOrch] = useState(false);
+  const [orchTaskId, setOrchTaskId] = useState('');
 
   const load = async () => { if (!window.manager) return; const [t, w] = await Promise.all([window.manager.tasksGet(), window.manager.workspaceGet()]); setTasksState(t); setWs(w); };
   useEffect(() => { void load(); }, []);
-  useEffect(() => { const t = tasksState?.tasks.find((x) => x.id === selected); setResult(t?.result ?? ''); setHandoff(t?.handoff ?? ''); setOwned(''); }, [selected, tasksState]);
+  useEffect(() => { const t = tasksState?.tasks.find((x) => x.id === selected); setResult(t?.result ?? ''); setHandoff(t?.handoff ?? ''); setOwned(''); setOrchTaskId(t?.orchestrationTaskId ?? ''); }, [selected, tasksState]);
 
   const reloadTasks = async () => { if (window.manager) setTasksState(await window.manager.tasksGet()); };
   const create = async () => {
@@ -2114,6 +2124,15 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     if (!window.manager) return;
     try { const r = await window.manager.taskOwned(id); setOwned(JSON.stringify(r, null, 2)); } catch { setOwned(''); }
   };
+  const saveOrchLink = async (id: string) => {
+    if (!window.manager) return;
+    setBusy(true);
+    try {
+      const r = await window.manager.taskUpdate(id, { orchestrationTaskId: orchTaskId.trim() });
+      if (r.ok) { setTasksState(r.state ?? null); setMsg(orchTaskId.trim() ? '기존 Orchestration 실행 기록 ID를 연결했습니다.' : 'Orchestration 연결을 해제했습니다.'); }
+      else setMsg(`연결 저장 실패: ${r.error ?? ''}`);
+    } catch (e) { setMsg(`연결 저장 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
+  };
   const openWorkspace = async (projectId: string) => {
     if (!window.manager) return;
     try { const r = await window.manager.workspaceOpen(projectId); setMsg(r.ok ? `Workspace 폴더: ${r.path}` : `폴더를 열지 못했습니다: ${r.error ?? ''}`); } catch (e) { setMsg(friendlyError(e)); }
@@ -2148,7 +2167,27 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
         {TASK_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
       </select>
     </div>
-    <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="tasks-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '수동 등록 (외부에서 시작한 작업)'}</button></div>
+    <div className="row" style={{ marginTop: 6 }}><button className="back" data-testid="tasks-register-toggle" onClick={() => setShowRegister((v) => !v)}>{showRegister ? '등록 닫기' : '수동 등록 (외부에서 시작한 작업)'}</button><button className="back" data-testid="tasks-orchestration-toggle" onClick={() => setShowOrch((v) => !v)} style={{ marginLeft: 6 }}>{showOrch ? 'Orchestration 닫기' : 'Orchestration (선택 확장)'}</button></div>
+    {showOrch && <div className="card" data-testid="orchestration-panel">
+      <div className="row"><strong>Orchestration</strong><span>기존 Universal-Agent-Harness 엔진 재사용 · 새 엔진 아님</span></div>
+      <div className="sub">기존 Orchestration CLI(`harness`)의 고정 워크플로우입니다. 실행·중지·개입은 기존 CLI에서 수행하고, 이 화면은 정의·역할·지원 범위 확인과 기존 Task 연결만 합니다.</div>
+      <div className="row"><span>워크플로우</span><span>planner → builder → evaluator → finish (고정)</span></div>
+      <div className="row"><span>실패 경로</span><span>builder / planner / pm · 동일 실패 한도 3</span></div>
+      <div className="row"><span>역할</span><span>planner 완료기준·의존성 / builder 구현·검증 / evaluator 독립 확인 / finish 인계·정리 / pm 반복실패 재검토</span></div>
+      <div className="section-label">기존 엔진 지원 범위</div>
+      <div className="note" data-testid="orchestration-capabilities">
+        지원(CLI): 고정 워크플로우, 역할(planner/builder/evaluator/finish/pm), Provider·Account·Model 프로필(`accounts`), 의존성·예산이 있는 task(`task-add`), 실행/Worker 기록(`workers`·`tree`·`sessions`), 사용자 개입·결정(`decisions`·`decide`), 일시정지·재개·취소(`pause`/`resume`/`cancel`), Handoff·Delivery(`delivery`), tmux panel/attach, Workspace project 연결(`project-add`).
+      </div>
+      <div className="note" data-testid="orchestration-unsupported">
+        미지원(이 GUI에서 표시하지 않음): Manager에서 Orchestration 실행 시작/중지/개입 제어, 임의 커스텀 그래프 편집, 부모·자식 임의 그래프 작성, GUI 내 Worker 로그 실시간 스트리밍. 이런 기능을 지원하는 것처럼 표시하지 않습니다.
+      </div>
+      <div className="note">실행 예(기존 CLI): `harness project-add &lt;id&gt; &lt;root&gt;`, `harness task-add &lt;json&gt;`, `harness run`, `harness stop &lt;task&gt;`, `harness decide &lt;id&gt; &lt;choice&gt; &lt;actor&gt;`.</div>
+      {sel ? <>
+        <label className="field-label" htmlFor="task-orch-id">이 Task에 연결할 기존 Orchestration 작업 ID</label>
+        <input id="task-orch-id" className="input" data-testid="task-orch-id" value={orchTaskId} onChange={(e) => setOrchTaskId(e.target.value)} placeholder="예: task-xxxx (기존 실행 기록 ID)" />
+        <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="task-orch-save" disabled={busy} onClick={() => { void saveOrchLink(sel.id); }}>연결 저장</button><span className="sub" style={{ marginLeft: 8 }}>Workspace: {sel.workspacePath}</span></div>
+      </> : <div className="note">Task를 선택하면 기존 Orchestration 작업 ID를 연결할 수 있습니다.</div>}
+    </div>}
     {showRegister && <div className="card" data-testid="tasks-register-form">
       <div className="sub">외부 터미널에서 직접 시작한 Agent를 기존 Workspace 프로젝트에 연결합니다. 세션 정보는 검증 전까지 '등록됨(요청)'으로 둡니다.</div>
       <input className="input" data-testid="tasks-register-title" placeholder="작업명 (필수)" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} style={{ marginTop: 6 }} />
@@ -2181,6 +2220,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
       <div className="row"><strong>{sel.title}</strong><span>{sel.id} · {TASK_STATUS_LABEL[sel.status] ?? sel.status}</span></div>
       <div className="row"><span>프로젝트/경로</span><span className="path">{sel.projectId} · {sel.workspacePath}</span></div>
       <div className="row"><span>Host/Provider/Account</span><span>{sel.host || '-'} · {sel.provider}{sel.accountId ? ` · ${sel.accountId}` : ''}</span></div>
+      <div className="row"><span>Orchestration</span><span>{sel.orchestrationTaskId ? `연결됨 · ${sel.orchestrationTaskId}` : '연결 없음 (단일 Agent)'}</span></div>
       <div className="row"><span>세션</span><span>native {sel.nativeSession ?? '-'} · tmux {sel.tmuxSession ?? '-'}{sel.tmuxPane ? `/${sel.tmuxPane}` : ''}</span></div>
       <div className="row"><span>시각</span><span>시작 {sel.startedAt ? new Date(sel.startedAt).toLocaleString() : '-'} · 종료 {sel.endedAt ? new Date(sel.endedAt).toLocaleString() : '-'} · 확인 {sel.lastCheckedAt ? new Date(sel.lastCheckedAt).toLocaleString() : '-'}</span></div>
       <div className="row"><span>소유 프로세스</span><span>{sel.ownership.processes.length ? sel.ownership.processes.map((p) => `pid ${p.pid}${p.verified ? ' ✓' : ''}`).join(', ') : '없음'}</span></div>

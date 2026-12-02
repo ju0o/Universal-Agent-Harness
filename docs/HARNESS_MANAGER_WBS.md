@@ -12,9 +12,9 @@ V0.9.3 번역 엔진 후보(코드 `6afccba`, provenance `effaa38`)와 실행 �
 | V0.10 W2 | #41 | Git 실시간 상태, Clone/Common dir/Worktree 관계, 보호·Archive·기록과 실측 분리 |
 | V0.11 W3 | #42 | 수동/자동 Task 등록, Agent/Host/Session/Workspace 소유권 연결 |
 | V0.11 W4 | #43 | 기존 Janitor·종료 규칙 재사용, 정리 후보·사용자 실행·이력 |
-| V0.12 W5 (선택 확장) | #44 | 기존 Devices/SSH 기반 호스트별 Workspace 관리; Mac/ASUS 정리와 독립 진행 |
+| V0.12 W5 (제외) | #44 | SSH 원격·다중 호스트 원격 관리는 V0.12 제품 범위에서 제외. 각 컴퓨터 독립 설치/사용. SSH 자산은 Git 이력 보존 |
 
-위 버전 배치는 계획이며 로컬 핵심 W1–W4를 우선한다. W5, Shared Environment #32 및 Orchestration #33는 선택 확장이다. 제품은 개별 호스트에서 독립 작동하고 원격 호스트 장애는 로컬 진행을 차단하지 않는다. V1.0 출시와 병합·공개 전환은 별도 판단이다.
+위 버전 배치는 계획이며 로컬 핵심 W1–W4를 우선한다. V0.12에서 W5(SSH/다중 호스트 원격 관리)는 제품 범위에서 제외한다. Shared Environment #32는 선택 확장, Orchestration #33은 Tasks의 선택적 영역으로 기존 엔진을 재사용한다. 제품은 각 컴퓨터에 독립 설치해 사용한다. V1.0 출시와 병합·공개 전환은 별도 판단이다.
 
 ### 실행 기준
 
@@ -40,6 +40,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [V0.11.2 기록](HARNESS_MANAGER_V0.11.2.md). 신규 기능 없이 정리 안전 결함만 수정: ①임시 자료는 경로 범위가 아니라 Task temp root 내부(realpath, symlink/junction, 프로젝트/temp 루트/.git/타 프로젝트 이탈 거부)일 때만 소유 인정 ②보호/Archive를 worktree·프로세스·temp 전체에 적용 ③다른 활성 Task가 공유하는 자원 보존 ④clean+pushed를 merged로 간주하지 않고 `merge-base --is-ancestor` + ignored0으로만 안전, 미병합/미확인은 조회·검토 전용 ⑤프로세스 종료는 Host+기록 시작시각±1.5초+실행파일 정확 일치만(2분 허용·명령 부분일치 금지), 불가는 보존 ⑥공통 락을 RMW 전체에 적용하고 stale 10분 ⑦실행 직전 비후보/변경 항목을 사유와 함께 결과 기록. 검증: `npm test` 195/195, `--maintenance-test` 4단계(병합된 A만 정리·B/dirty/비-task-temp/protected 보존·부분 완료), `--workspace-test`/`--tasks-test` 회귀, 실제 Registry 읽기 전용. NOT_TESTED: 대화형 터미널/tmux 사람 대상·WSL 통합·Windows junction fixture. 신규 개발 종료, 실제 사용 피드백 대기. 병합·공개·V1.0 없음.
 
+### V0.12.0 Product Integration — 2026-12-02 (V0.12.0)
+
+[V0.12.0 기록](HARNESS_MANAGER_V0.12.0.md). 메인 메뉴를 **Harness·Workspace·Tasks·Maintenance** 4개 섹션으로 확정하고 중복 메뉴(별도 Projects, 실행환경)를 통합. SSH/원격 컴퓨터 관리를 제품 범위에서 제외하고(W5 #44 제외, 로컬 Windows/WSL/macOS/Linux 유지, SSH 자산 Git 이력 보존), UI에서 SSH 타깃/등록을 숨김. Tasks에 **기존 Orchestration 자산 재사용** 선택 영역 추가: 고정 워크플로우(planner→builder→evaluator→finish)·역할·지원/미지원 범위 표시, 기존 Task↔Orchestration 기록 ID 연결(저장). 실행·중지·개입은 기존 harness CLI에서 수행하며 GUI 실행 제어는 미지원으로 표시. Maintenance/Harness 기존 기능 유지. 검증: `npm test` 195/195, `--workspace-test` 10단계, `--tasks-test` 8단계(Orchestration 연결 포함), `--maintenance-test` 4단계, build. 미지원: GUI Orchestration 실행·중지·개입, 임의 그래프 편집, Worker 로그 스트리밍.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.
@@ -55,7 +59,7 @@ V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/iss
 | V0.9.3 선택형 번역 엔진 | RC-01 / #39 | Local AI(무료 오프라인 ONNX)·My AI(기존 인증)·Disabled 3택. 설정 저장, 캐시에 엔진·모델 버전 스코프, Local 모델 설치(호환성·용량 안내·다운로드·SHA-256 무결성·실행 테스트·제거·유휴 메모리 해제), 코드·경로·설정 보존. 모델은 Portable에 미포함. 병합·공개 전환은 별도 승인. | P0 |
 | V0.10 Workspace | W1 #40 / W2 #41 | Registry/ws 인수 및 실제 프로젝트 조회·검색·열기, Git·Clone·Worktree 상태 구분 | P0 |
 | V0.11 Tasks & Maintenance | W3 #42 / W4 #43 | 수동 Task 및 Session·Workspace 소유권 등록과 기존 Janitor 정리 연결 | P1 |
-| V0.12 Devices Workspace (선택) | W5 #44 | Mac/ASUS 호스트별 Registry 및 Native 환경 연결, MainPC와 독립 | 선택 |
+| V0.12 Devices Workspace (제외) | W5 #44 | SSH/다중 호스트 원격 관리는 제외. 로컬 Windows/WSL/macOS/Linux만 지원. 각 컴퓨터 독립 설치 | 제외 |
 | V1.0 Local-first Harness Manager | HM-11 / 신규 Issue 연결 예정 | 기존 Harness 핵심 흐름과 로컬 W1–W4 실제 사용 검증. 다중 호스트·공유·Orchestration은 출시 필수 아님. | 출시 기준 |
 | Optional Extensions | #32 Shared Environment, #33 Orchestration | 기존 기능·자산을 보존하며 선택 확장으로 재분류. V1.0 출시 의존성에서 제외. V0.4 SSH 원격 관리도 이 선택 확장군에 포함. | 선택 |
 

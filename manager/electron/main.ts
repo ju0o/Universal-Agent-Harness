@@ -490,6 +490,7 @@ ipcMain.handle('manager:task-create', async (_e, input: unknown) => {
     tmuxSession: typeof v.tmuxSession === 'string' ? v.tmuxSession.slice(0, 40) : null,
     tmuxPane: typeof v.tmuxPane === 'string' ? v.tmuxPane.slice(0, 40) : null,
     nativeSession: typeof v.nativeSession === 'string' ? v.nativeSession.slice(0, 120) : null,
+    orchestrationTaskId: typeof v.orchestrationTaskId === 'string' ? v.orchestrationTaskId.slice(0, 120) : null,
     expectedHash: typeof v.expectedHash === 'string' ? v.expectedHash.slice(0, 128) : undefined,
   });
 });
@@ -501,6 +502,7 @@ ipcMain.handle('manager:task-update', async (_e, id: unknown, patch: unknown) =>
     ...(typeof p.status === 'string' ? { status: p.status as never } : {}),
     ...(typeof p.result === 'string' ? { result: p.result.slice(0, 8000) } : {}),
     ...(typeof p.handoff === 'string' ? { handoff: p.handoff.slice(0, 8000) } : {}),
+    ...(typeof p.orchestrationTaskId === 'string' ? { orchestrationTaskId: p.orchestrationTaskId.slice(0, 120) } : {}),
     ...(typeof p.expectedHash === 'string' ? { expectedHash: p.expectedHash.slice(0, 128) } : {}),
   });
 });

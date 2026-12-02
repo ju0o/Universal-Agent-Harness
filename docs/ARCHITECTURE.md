@@ -60,6 +60,10 @@ flowchart TD
 - W1 읽기 전용 실제 Registry 확인을 시작으로 W2 Git, W3 Task, W4 Maintenance를 구현한다. W5는 호스트별 기존 SSH 경로에서 독립 검증하며 원격 장애가 로컬 작업을 차단하지 않는다. 미설치 Registry/CLI는 안내하며 기본 Harness는 정상 동작한다.
 - 개인 Registry·실제 경로·인증/세션 원문은 제품에 번들하거나 GitHub에 올리지 않는다. 익명화 fixture와 실제 로컬 검증 기록을 분리한다.
 
+### V0.12 제품 경계와 Orchestration 재사용
+
+메인 UI는 Harness·Workspace·Tasks·Maintenance 4개 섹션이다. SSH/원격 컴퓨터 관리는 제품 범위에서 제외하며(로컬 Windows/WSL/macOS/Linux만 유지), SSH 자산은 Git 이력에 보존하고 UI에서 노출하지 않는다. Tasks의 선택적 Orchestration 영역은 기존 `runtime/` 엔진(Controller·Worker·역할·Store·tmux)과 `workflows/standard.json`, `agents/roles.json`의 계약을 **재사용·조회**하며 새 실행 엔진을 만들지 않는다. 이 GUI는 워크플로우/역할/지원 범위 표시와 기존 Task↔Orchestration 기록 연결만 하고, 실행·중지·개입은 기존 `harness` CLI가 담당한다. GUI가 실제로 지원하지 않는 제어는 지원으로 표시하지 않는다.
+
 ## 이전 Orchestration 아키텍처 기록
 
 다음 내용은 별도 협업 도구의 기존 구현/검증 근거로 남긴다. 현재 Harness Manager의 로컬 설정 관리 구조나 V1.0 완료 조건으로 해석하지 않는다.

@@ -102,6 +102,7 @@ export interface TaskDto {
   startedAt: string | null;
   endedAt: string | null;
   lastCheckedAt: string | null;
+  orchestrationTaskId: string | null;
   ownership: { processes: { pid: number; startedAt?: string; command?: string; verified?: boolean }[]; worktreePath: string | null; tempAssets: string[]; tmuxSession: string | null; tmuxPane: string | null };
   result: string | null;
   handoff: string | null;
@@ -286,8 +287,8 @@ declare global {
     workspaceJournal: (tail?: number) => Promise<string[]>;
     tasksGet: () => Promise<TasksStateDto>;
     tasksList: (filter?: { query?: string; projectId?: string; host?: string; provider?: string; status?: string }) => Promise<TaskDto[]>;
-    taskCreate: (input: { title: string; role?: string; projectId: string; workspacePath: string; worktreePath?: string | null; host?: string; provider?: string; accountId?: string | null; status?: string; tmuxSession?: string | null; tmuxPane?: string | null; nativeSession?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
-    taskUpdate: (id: string, patch: { title?: string; role?: string; status?: string; result?: string; handoff?: string; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
+    taskCreate: (input: { title: string; role?: string; projectId: string; workspacePath: string; worktreePath?: string | null; host?: string; provider?: string; accountId?: string | null; status?: string; tmuxSession?: string | null; tmuxPane?: string | null; nativeSession?: string | null; orchestrationTaskId?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
+    taskUpdate: (id: string, patch: { title?: string; role?: string; status?: string; result?: string; handoff?: string; orchestrationTaskId?: string; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskComplete: (id: string, input: { result?: string | null; handoff?: string | null; expectedHash?: string }) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskVerify: (id: string) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto; evidence?: { processes: unknown[]; tmux: string } }>;
     taskLinkProcess: (id: string, pid: number) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
