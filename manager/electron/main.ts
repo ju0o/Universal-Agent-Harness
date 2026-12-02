@@ -28,7 +28,7 @@ import { disposeLocalModel, installLocalModel, localStatus, readLocalState, remo
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
-import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationLinkProject, orchestrationOverview, orchestrationStart, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
+import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -538,18 +538,22 @@ ipcMain.handle('manager:orchestration-settings-set', async (_e, input: unknown) 
 ipcMain.handle('manager:orchestration-overview', async (_e, project: unknown) => orchestrationOverview(typeof project === 'string' && project ? project.slice(0, 120) : undefined));
 ipcMain.handle('manager:orchestration-workers', async (_e, project: unknown) => orchestrationWorkers(typeof project === 'string' && project ? project.slice(0, 120) : undefined));
 ipcMain.handle('manager:orchestration-tree', async (_e, project: unknown) => orchestrationTree(typeof project === 'string' ? project.slice(0, 120) : ''));
-ipcMain.handle('manager:orchestration-decisions', async () => orchestrationDecisions());
-ipcMain.handle('manager:orchestration-delivery', async (_e, task: unknown) => orchestrationDelivery(typeof task === 'string' && task ? task.slice(0, 120) : undefined));
+ipcMain.handle('manager:orchestration-decisions', async (_e, project: unknown) => orchestrationDecisions(typeof project === 'string' && project ? project.slice(0, 120) : undefined));
+ipcMain.handle('manager:orchestration-delivery', async (_e, project: unknown, task: unknown) => orchestrationDelivery(typeof project === 'string' && project ? project.slice(0, 120) : undefined, typeof task === 'string' && task ? task.slice(0, 120) : undefined));
 ipcMain.handle('manager:orchestration-link-project', async (_e, input: unknown) => {
   const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
   return orchestrationLinkProject(typeof v.projectId === 'string' ? v.projectId.slice(0, 120) : '', typeof v.root === 'string' ? v.root.slice(0, 2048) : '', typeof v.slots === 'number' ? v.slots : 1, typeof v.priority === 'number' ? v.priority : 0);
 });
-ipcMain.handle('manager:orchestration-control', async (_e, action: unknown, id: unknown) => orchestrationControl(action === 'pause' || action === 'resume' || action === 'cancel' ? action : 'pause', typeof id === 'string' ? id.slice(0, 120) : ''));
-ipcMain.handle('manager:orchestration-decide', async (_e, id: unknown, choice: unknown, actor: unknown) => orchestrationDecide(typeof id === 'string' ? id.slice(0, 120) : '', typeof choice === 'string' ? choice : '', typeof actor === 'string' ? actor : 'manager-gui'));
+ipcMain.handle('manager:orchestration-control', async (_e, project: unknown, action: unknown, id: unknown) => orchestrationControl(typeof project === 'string' && project ? project.slice(0, 120) : '', action === 'pause' || action === 'resume' || action === 'cancel' ? action : 'pause', typeof id === 'string' ? id.slice(0, 120) : ''));
+ipcMain.handle('manager:orchestration-decide', async (_e, project: unknown, id: unknown, choice: unknown, actor: unknown) => orchestrationDecide(typeof project === 'string' && project ? project.slice(0, 120) : '', typeof id === 'string' ? id.slice(0, 120) : '', typeof choice === 'string' ? choice : '', typeof actor === 'string' ? actor : 'manager-gui'));
 ipcMain.handle('manager:orchestration-start', async (_e, input: unknown) => {
   const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
   return orchestrationStart({ project: typeof v.project === 'string' ? v.project : '', provider: typeof v.provider === 'string' ? v.provider : '', goal: typeof v.goal === 'string' ? v.goal : '' });
 });
+ipcMain.handle('manager:orchestration-job', async (_e, jobId: unknown) => orchestrationJob(typeof jobId === 'string' ? jobId.slice(0, 80) : ''));
+ipcMain.handle('manager:orchestration-live-check', async () => orchestrationLiveCheck());
+ipcMain.handle('manager:orchestration-live-template', async (_e, project: unknown, root: unknown) => orchestrationLiveConfigTemplate(typeof project === 'string' ? project.slice(0, 120) : '', typeof root === 'string' ? root.slice(0, 2048) : ''));
+ipcMain.handle('manager:orchestration-start-live', async (_e, project: unknown, configPath: unknown) => orchestrationStartLive(typeof project === 'string' ? project.slice(0, 120) : '', typeof configPath === 'string' ? configPath.slice(0, 2048) : ''));
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };

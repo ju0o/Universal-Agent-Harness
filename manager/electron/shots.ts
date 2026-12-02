@@ -1472,34 +1472,53 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     await win.webContents.executeJavaScript(setVal('[data-testid="orch-goal"]', 'mock integration goal'));
     await win.webContents.executeJavaScript(setVal('[data-testid="orch-provider"]', 'mock'));
     await click(win, 'orch-start');
-    await new Promise((r) => setTimeout(r, 3000));
-    const ovText = await text(win, 'orch-overview').catch(() => '');
+    let ovText = '';
+    let jobText = '';
+    for (let i = 0; i < 25; i++) {
+      await new Promise((r) => setTimeout(r, 800));
+      jobText = await text(win, 'orch-job').catch(() => '');
+      ovText = await text(win, 'orch-overview').catch(() => '');
+      if (ovText.includes('"state": "done"') || ovText.includes('"state":"done"')) break;
+    }
+    if (!jobText.includes('exited')) throw new Error(`async orchestration job did not exit: ${jobText.slice(0, 120)}`);
     if (!ovText.includes('"state": "done"') && !ovText.includes('"state":"done"')) throw new Error(`mock orchestration did not complete: ${ovText.slice(0, 160)}`);
     await waitFor(win, 'orch-link-task-0', 12000);
     await click(win, 'orch-link-task-0');
     await new Promise((r) => setTimeout(r, 900));
     data = readTasks();
     if (!data.tasks.some((t) => typeof t.orchestrationTaskId === 'string' && (t.orchestrationTaskId as string).startsWith('task-'))) throw new Error('engine task not linked to Task');
-    step('orchestration-start-link', true, 'runtime available; Workspace project linked; mock run completed; engine task linked to Task');
+    step('orchestration-start-link', true, 'runtime available; Workspace project linked; async mock job exited with done; engine task linked to Task');
+
+    // Live path is exposed only through the existing POSIX isolated contract; this Windows build must refuse it.
+    const liveCheckRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationLiveCheck().then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const liveCheck = JSON.parse(liveCheckRaw) as { supported: boolean; posix: boolean; reasons: string[] };
+    if (process.platform === 'win32') {
+      if (liveCheck.supported || liveCheck.posix || !liveCheck.reasons.length) throw new Error('Windows live check should be unsupported with reasons');
+      const liveStartRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationStartLive('alpha', 'C:/no/such/config.json').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+      if (!liveStartRaw.includes('live-requires-posix-manager')) throw new Error(`Windows live start should be refused: ${liveStartRaw.slice(0, 120)}`);
+      step('orchestration-live-guard', true, 'Windows Manager reports live unsupported (POSIX required) and refuses start-live');
+    } else {
+      step('orchestration-live-guard', true, `POSIX host: live check supported=${String(liveCheck.supported)}`);
+    }
 
     // Live provider stops at the engine human gate; decide + cancel through the bridge.
     const liveRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationStart({ project: 'alpha', provider: 'claude', goal: 'gated live task' }).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     if (liveRaw.startsWith('ERR:')) throw new Error(`live start bridge failed: ${liveRaw.slice(0, 120)}`);
-    const decRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecisions().then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const decRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecisions('alpha').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     const dec = JSON.parse(decRaw) as { ok: boolean; data?: Array<{ id: string; payload: string }> };
     if (!dec.ok || !dec.data || !dec.data.length) throw new Error('no human decision recorded for live provider');
     const decision = dec.data[0];
     let choice = '원인 확인 후 재시도';
     try { const p = JSON.parse(decision.payload) as { options?: string[] }; if (p.options?.length) choice = p.options[0]; } catch { /* default */ }
-    const decideRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecide(${JSON.stringify(decision.id)}, ${JSON.stringify(choice)}, 'fixture').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const decideRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationDecide('alpha', ${JSON.stringify(decision.id)}, ${JSON.stringify(choice)}, 'fixture').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     if (decideRaw.startsWith('ERR:')) throw new Error(`decide failed: ${decideRaw.slice(0, 100)}`);
-    const liveTask = JSON.parse(liveRaw) as { taskId?: string };
-    if (!liveTask.taskId) throw new Error('live start returned no task id');
-    const cancelRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationControl('cancel', ${JSON.stringify(liveTask.taskId)}).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    const liveTask = JSON.parse(liveRaw) as { taskId?: string; jobId?: string };
+    if (!liveTask.taskId || !liveTask.jobId) throw new Error('live start returned no task/job id');
+    const cancelRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationControl('alpha', 'cancel', ${JSON.stringify(liveTask.taskId)}).then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     if (cancelRaw.startsWith('ERR:')) throw new Error(`cancel failed: ${cancelRaw.slice(0, 100)}`);
     const ov2 = await win.webContents.executeJavaScript(`window.manager.orchestrationOverview('alpha').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
     if (!ov2.includes('"cancelled"')) throw new Error(`cancelled state not observed: ${ov2.slice(0, 160)}`);
-    step('orchestration-decide-control', true, 'live provider stops at human gate; decide + cancel recorded via existing engine');
+    step('orchestration-decide-control', true, 'live provider stops at human gate; project-scoped decide + cancel recorded via existing engine');
 
     // Complete with result + handoff.
     await win.webContents.executeJavaScript(`document.querySelector('[data-testid="task-row-${id1}"]').click()`);

@@ -48,6 +48,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [V0.12.1 기록](HARNESS_MANAGER_V0.12.1.md). 기존 `runtime/cli.ts`를 CLI로 실제 호출(새 엔진 아님): 가용성 확인(cli/state/node), Workspace 프로젝트 `project-add` 연결, Provider 선택 후 명시적 실행 시작(`task`+`run`; mock은 모델 호출 없이 `done`, live는 human 게이트에서 정지), `status`/`workers`/`tree`/`decisions`/`delivery` 조회, `decide`·`pause`/`resume`/`cancel` 연결, 엔진 task id를 Task에 저장. 패키지에 `dist/rules/agents/skills/workflows`를 `resources/orchestration`으로 번들하고 시스템 node 또는 Electron-as-node(`node:sqlite`)로 실행. 검증: `npm test` 195/195, `--tasks-test` 9단계(runtime 가용성·연결·mock done·engine↔Task 연결·claude human 게이트 decide+cancel), workspace 10/maintenance 4 회귀, 패키지 CLI `help` exit 0 + mock `done`. 미지원: 작업별 Model/Account GUI 선택, 임의 그래프 편집, live 자동 승인/유료 실행, Worker 로그 스트리밍, 상시 감시. NOT_TESTED: 실제 live provider 완료·세션 재개, WSL/tmux 사람 대상 연결. 병합·공개·V1.0 없음.
 
+### V0.12.2 Live Orchestration Completion — 2026-12-02 (V0.12.2)
+
+[V0.12.2 기록](HARNESS_MANAGER_V0.12.2.md). V0.12.1 브리지를 비동기 실행으로 보완하고 **기존 isolated live 계약 경로**를 노출. `run`을 spawn job으로 실행해 `orchestrationJob`으로 종료 코드·tail을 폴링하고, 프로젝트별 state(`stateRoot/projects/<project>`)로 큐를 분리. decisions/delivery/control/decide를 project 범위로 조회·제어. `orchestrationLiveCheck`(POSIX/WSL/사유)와 `orchestrationStartLive`가 기존 `start <config>`를 검증 후 실행하며, Windows Manager는 `live-requires-posix-manager`로 거부. 엔진 decision을 `실행기 미연결(AI 실행 안 됨)`과 `사용자 승인 대기`로 구분 표시하고 자동 승인은 하지 않음. UI는 기본 흐름(연결→목표→Provider→실행→진행)과 고급 설정(CLI/State), Live 접힘으로 정리. 검증: `npm test` 195/195, `--tasks-test` 10단계(비동기 job exited + mock done, Windows live 거부 사유, claude human 게이트 decide+cancel), workspace/maintenance 회귀. NOT_TESTED: 실제 claude/codex/opencode AI 완료, POSIX live `start` 성공·세션 재개. 병합·공개·V1.0 없음.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.
