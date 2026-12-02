@@ -32,4 +32,4 @@
 
 ## 코드·Portable 대응
 
-Portable `manager/release/Harness-Manager-0.11.2-portable.exe` (215,747,210 bytes, SHA-256 `9C11A2C229E20BA01C08F1BC2EB475B306565211B4A204756D16DB1EFE3ACA51`), `--smoke-gui` 종료 코드 0. 코드 커밋 `584b97e1e452d0ea32c41742c97490d4524057be`. V0.11.1·0.11.0·0.10.x·0.9.3 Portable은 보존한다.
+Portable `manager/release/Harness-Manager-0.11.2-portable.exe` (215,747,211 bytes, SHA-256 `8F1CECD77802AE899531404B5FDCDFB1792F09BEF5AE4A35DEC42CB832705414`), `--smoke-gui` 종료 코드 0. 코드 커밋 `69b57a70193d2212d06017ee0e65d660c9dfab74`(workspace RMW 락 누락분 보완 포함). 이전 0.11.2 빌드는 `release/backup/`에 보존. V0.11.1·0.11.0·0.10.x·0.9.3 Portable도 보존한다.
