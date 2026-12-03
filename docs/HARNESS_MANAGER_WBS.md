@@ -1,5 +1,17 @@
 # Harness Manager WBS
 
+## DOGFOODING 동결 및 후속 배포 로드맵 (2026-12-03)
+
+기준: V0.13.2 코드 `2653ae2`, provenance `e32d91a`, 최종 기록 `b3c6da1`. 개인 실사용 동결. 자율 개발·반복 QA·신규 빌드는 중단하며 아래 항목은 **BACKLOG / 계획 전용**이다. 사용자 별도 지시 시에만 착수한다.
+
+| WBS | Issue | 범위 | 선행 | 상태 |
+|---|---|---|---|---|
+| CB-01 | [#45](https://github.com/ju0o/Universal-Agent-Harness/issues/45) | 초기 환경 탐지/선택, 공존 정책, 설정·계정 경계 | 별도 착수 승인 | BACKLOG |
+| CB-02 | [#46](https://github.com/ju0o/Universal-Agent-Harness/issues/46) | Native CLI/tmux/Orca/Herdr 실제 호환성, 외부 자원 보호, 발견 결함 최소 수정 | CB-01 정책 | BACKLOG |
+| CB-03 | [#47](https://github.com/ju0o/Universal-Agent-Harness/issues/47) | 클린 Windows 배포 검증, 라이선스/서명/설치·복구, 제한 베타 및 피드백 | CB-01/02 합격 | BACKLOG |
+
+잠정 버전: V0.14.0 Closed Beta(3~5명) → V0.15.0 Public Beta → V1.0. 버전·출시일·공개는 별도 결정하며 기존 V0.13.2 산출물은 보존한다. Mac/Linux 배포는 각 Native 환경 실제 패키지 검증 이후 별도로 판단한다. 기존 Project 6에 CB-01~03을 BACKLOG로 연결할 때 중복 카드를 만들지 않는다. 이번 계획 등록에서는 보드 변경 미수행.
+
 Master Epic #27. 제품 정의: [HARNESS_MANAGER_PRD.md](HARNESS_MANAGER_PRD.md).
 
 ## Workspace 통합 — 승인된 후속 범위 (2026-12-01)

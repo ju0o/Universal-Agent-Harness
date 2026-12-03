@@ -1,5 +1,15 @@
 # Harness Manager — 제품 정의 (2026-12-01)
 
+## 2026-12-03 후속 제품 결정 — 공존과 배포 준비 (계획 전용)
+
+현재 V0.13.2(코드 `2653ae2`, provenance `e32d91a`)는 개인 실사용 DOGFOODING 기준으로 동결한다. 아래 이전 로드맵의 SSH/원격 Devices 확장 설명은 역사 기록이며 현재 제품 범위가 아니다. Harness, AI Advisor, Workspace, Tasks, Maintenance 및 선택 Orchestration은 유지한다.
+
+Harness Manager는 기존 AI 개발 환경을 대체하도록 강제하지 않는다. Native CLI, tmux, Orca, Herdr, 기타 도구를 제거하지 않고 함께 사용한다. 최초 설정에서 기존 환경을 읽기 전용 탐지/복수 선택하고 공존(기본), Manager 중심, 분석·설정 전용 모드를 제공하는 것을 계획한다. 탐지된 환경과 실제 검증된 호환성은 구분한다. 선택 변경은 언제든 가능하며 별도 도구나 계정 생성은 강제하지 않는다.
+
+외부 도구의 세션·작업·Worktree·인증·설정은 기본 보존한다. 제어/정리는 증명된 자체 소유 자원에 한하며 알 수 없는 소유권은 조회 전용이다. 동시 설정 변경과 Hook/MCP 중복 후보는 근거와 diff로 알리고, 자동 덮어쓰기·삭제·프로세스 종료를 하지 않는다. 분석·설정 전용 모드는 실제 실행/정리 경로도 차단한다.
+
+후속 계획: [CB-01 #45](https://github.com/ju0o/Universal-Agent-Harness/issues/45), [CB-02 #46](https://github.com/ju0o/Universal-Agent-Harness/issues/46), [CB-03 #47](https://github.com/ju0o/Universal-Agent-Harness/issues/47). 개인 실사용 → 제한 비공개 베타(3~5명 제안) → 공개 베타 → 정식 출시. 버전/일정은 잠정이며 실제 호환성·클린 환경·재배포 권리·보호/복구 검증 후 별도 승인한다. 지금은 계획만 등록하고 구현·반복 QA·배포는 시작하지 않는다.
+
 **현재 제품 방향 정본.** [Master Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), 구현은 [Draft PR #35](https://github.com/ju0o/Universal-Agent-Harness/pull/35)에서 이어간다. V0.5부터는 여러 컴퓨터를 연결하는 일보다 사용자가 자기 컴퓨터의 AI 업무 환경을 정확히 이해하고 개선하는 일을 우선한다. 단일 컴퓨터·단일 계정에서도 제품 핵심 가치를 제공한다. 기존 Passive/Active 설계와 구현 증거는 보존 자산이며 이 PRD의 완료 증거와 분리한다.
 
 ## 제품 목표 및 Master Roadmap
