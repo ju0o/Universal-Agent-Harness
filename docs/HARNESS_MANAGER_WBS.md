@@ -64,6 +64,10 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 [V0.13.1 기록](HARNESS_MANAGER_V0.13.1.md). V0.13.0 실제 Claude E2E 보존. P0-01: Experience Loop가 완료 Task를 무조건 포함하지 않고 사용자가 불러온 뒤 체크한 Task만 분석. Advisor Claude 직접/Codex·OpenCode 수동 경계 유지, 실제 Advisor E2E는 NOT_TESTED. P0-02: Native 시작 시 Manager Task 생성·`orchestrationTaskId` 연결, 종료 시 엔진 `task-record`로 상태/result/handoff/process 동기화(새 DB 없음), 실행 중 확인된 PID만 소유권 기록. 실제 Manager-연결 AI 실행은 NOT_TESTED. P0-03: Manager 종료가 외부 Agent를 죽이지 않도록 quit kill 제거, job `jobs.json`/로그 영속화·재연결, 프로젝트당 중복 실행 거부, `tasks:[id]`로 선택 Task만 실행(단위 테스트). P1: Claude 경로 유지, Codex/OpenCode 실제 E2E·WSL·POSIX·세션 재개 NOT_TESTED, 고급 JSON 유지, WSL 탐색 캐시. 검증: manager 199/199, runtime 178 pass/0 fail/35 skip, native 6/6, tasks 12·workspace 10·maintenance 4 pass. 성능은 측정값만 기록. 병합·공개·V1.0 없음.
 
+### V0.13.2 Remaining Stabilization — 2026-12-03 (V0.13.2)
+
+[V0.13.2 기록](HARNESS_MANAGER_V0.13.2.md). V0.13.1 보존. AI Advisor: Codex `exec --sandbox read-only --ignore-user-config`·OpenCode `run --pure` + permission deny 직접 분석 adapter와 Provider/Model UI 연결, Claude 기존 safe-mode 경로 유지. 실제 모델 분석 E2E는 NOT_TESTED(최소 승인 계획 별도). 수명주기: `--lifecycle-test` 3/3(저장 job 재연결, 외부 프로세스 비종료, 종료 후 exited 조정). 측정: unpacked smoke 3,606ms / Portable smoke 23,752ms(추출 약 20.1초 차이), Idle 328.3MB 기준선, Windows CLI 6종 확인, WSL Ubuntu/tmux 3.4 확인(실행 NOT_TESTED), Local AI RAM NOT_TESTED. 검증: manager 201/201, runtime 178 pass/0 fail/35 skip, tasks 12·workspace 10·maintenance 4 pass. 남은 사용자 검증 8개 단일 목록. 병합·공개·V1.0 없음.
+
 ## Master Roadmap — Local-first (2026-12-01)
 
 V0.5 Inspector는 [Epic #27](https://github.com/ju0o/Universal-Agent-Harness/issues/27), [Issue #36](https://github.com/ju0o/Universal-Agent-Harness/issues/36), PR #35에 연결한다. V0.6 실행 안전 실험은 [Issue #37](https://github.com/ju0o/Universal-Agent-Harness/issues/37)에서 추적한다. 아래 기존 버전별 구현·검증 증거는 변경하지 않고 보존한다.

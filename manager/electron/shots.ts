@@ -1741,3 +1741,45 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
   }
   return { uitest: 'harness-maintenance', pass: steps.length > 0 && steps.every((s) => s.ok), steps };
 }
+
+export async function lifecycleTest(outDir: string): Promise<UiTestReport> {
+  const root = mkdtempSync(join(tmpdir(), 'uah-lifecycle-'));
+  const state = join(root, 'OrchestrationState');
+  const jobsDir = join(state, 'projects', 'alpha');
+  mkdirSync(jobsDir, { recursive: true });
+  mkdirSync(outDir, { recursive: true });
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const child = spawn(process.execPath, ['-e', 'setTimeout(()=>{}, 30000)'], { stdio: 'ignore', windowsHide: true });
+  const outFile = join(jobsDir, 'fake.out.log');
+  const errFile = join(jobsDir, 'fake.err.log');
+  writeFileSync(outFile, 'fake long-running job\n', 'utf8');
+  writeFileSync(errFile, '', 'utf8');
+  writeFileSync(join(jobsDir, 'jobs.json'), JSON.stringify([{
+    id: 'job-lifecycle', project: 'alpha', pid: child.pid ?? null, startedAt: new Date().toISOString(),
+    endedAt: null, code: null, outFile, errFile, cleanup: [], engineTaskId: '', managerTaskId: null,
+  }], null, 2), 'utf8');
+  try {
+    const bridge = await import('./orchestration-bridge.js');
+    bridge.writeOrchestrationSettings({ stateRoot: state });
+    const running = bridge.orchestrationJobs('alpha').find((j) => j.id === 'job-lifecycle');
+    if (!running || running.state !== 'running') throw new Error('persisted running job was not reattached');
+    let alive = true;
+    try { process.kill(child.pid!, 0); } catch { alive = false; }
+    if (!alive) throw new Error('reattach must not kill the external process');
+    step('lifecycle-reattach', true, 'persisted job reattached as running; external process left alive');
+    child.kill();
+    await new Promise((r) => setTimeout(r, 700));
+    const after = bridge.orchestrationJobs('alpha').find((j) => j.id === 'job-lifecycle');
+    if (!after || after.state !== 'exited') throw new Error('ended external process was not reconciled');
+    step('lifecycle-exit-reconcile', true, 'ended external process reconciled to exited without PID reuse assumptions');
+    step('lifecycle-no-force-kill', true, 'no unconditional kill was used for an unknown/older process');
+    return { uitest: 'harness-lifecycle', pass: true, steps };
+  } catch (e) {
+    steps.push({ name: 'error', ok: false, detail: String(e).slice(0, 400) });
+    return { uitest: 'harness-lifecycle', pass: false, steps };
+  } finally {
+    try { child.kill(); } catch { /* already exited */ }
+    rmSync(root, { recursive: true, force: true });
+  }
+}

@@ -9,7 +9,7 @@ import { homedir, tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, maintenanceTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, lifecycleTest, maintenanceTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -21,7 +21,7 @@ import { remoteFileOperation, remoteRawPath, remoteRequest, scanRemote } from '.
 import { parseAdvisorReport, parseAdvisorDraftResult, type AdvisorCheck, type AdvisorProvider, type AdvisorReport } from './advisor.js';
 import { buildAdvisorPayload, buildDraftPrompt, scrubAdvisorText, type AdvisorSource } from './advisor-shared.js';
 import { buildTranslationPrompt, buildExplainPrompt, translationCacheKey, lookupTranslationCache, pruneTranslationCache, TRANSLATION_MAX_INPUT_CHARS, TRANSLATION_MAX_OUTPUT_CHARS, type TranslationCacheEntry, type TranslationLang, type TranslationMode } from './translation.js';
-import { cancelAdvisorRun, runClaudeAdvisor } from './advisor-runtime.js';
+import { advisorCli, cancelAdvisorRun, runClaudeAdvisor, runExternalAdvisor } from './advisor-runtime.js';
 import type { ImprovementProposal } from './improvement.js';
 import { coerceEngine, engineCacheScope, parseEngineSettings, type EngineSettings, type TranslationEngine } from './engines.js';
 import { disposeLocalModel, installLocalModel, localStatus, readLocalState, removeLocalModel, runLocalSelfTest, translateDocumentLocal } from './local-mt.js';
@@ -34,7 +34,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 // Automated UI fixtures can isolate Electron's profile registry and other app
 // metadata from the user's real Manager installation.
-const fixtureFlag = process.argv.findIndex((a) => /^--(?:improvement|translation|local-mt(?:-install|-dispose)?|inspector|tasks|workspace|maintenance|advisor|ui|mcp|hook|memory|codex-agent|open-code-mcp|remote-host)-test$/.test(a));
+const fixtureFlag = process.argv.findIndex((a) => /^--(?:improvement|translation|local-mt(?:-install|-dispose)?|inspector|lifecycle|tasks|workspace|maintenance|advisor|ui|mcp|hook|memory|codex-agent|open-code-mcp|remote-host)-test$/.test(a));
 if (!process.env.UAH_TEST_USERDATA && fixtureFlag >= 0) {
   const out = process.argv[fixtureFlag + 1];
   process.env.UAH_TEST_USERDATA = join(out && !out.startsWith('--') ? dirname(out) : tmpdir(), `uah-fixture-userdata-${process.pid}`);
@@ -371,9 +371,17 @@ ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
   const sources = safeAdvisorSources(value.sources);
   const payload = buildAdvisorPayload({ provider: safe.provider, check: safe.check, sources, includeMemory: value.includeMemory === true });
   if (payload.content.length > 64_000 || payload.sourceIds.length === 0) throw new Error('advisor-payload-empty-or-too-large');
-  if (safe.provider !== 'claude') throw new Error('advisor-manual-only-for-selected-provider');
-  const cli = scanClaude(homedir()).cli;
-  const result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt: payload.content, check: safe.check });
+  const model = typeof value.model === 'string' && value.model.trim() ? value.model.trim().slice(0, 200) : null;
+  if (model && /[\0\r\n]/.test(model)) throw new Error('advisor-model-invalid');
+  let result: { stdout: string; stderr: string };
+  if (safe.provider === 'claude') {
+    const cli = scanClaude(homedir()).cli;
+    result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt: payload.content, check: safe.check });
+  } else {
+    const cliPath = advisorCli(safe.provider);
+    if (!cliPath) throw new Error(`advisor-manual-only:${safe.provider}-cli-not-found`);
+    result = await runExternalAdvisor({ runId: value.runId, provider: safe.provider, cliPath, prompt: payload.content, model });
+  }
   const report = parseAdvisorReport(result.stdout, { ...safe, sourceIds: payload.sourceIds, mode: 'direct' });
   saveAdvisorReport(report);
   return report;
@@ -819,6 +827,12 @@ if (process.argv.includes('--scan-test')) {
   openCodeMcpTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'opencode-mcp-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ opencodeMcpTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--lifecycle-test')) {
+  const i = process.argv.indexOf('--lifecycle-test');
+  lifecycleTest(process.argv[i + 1] ?? join(here, '..', 'lifecycle-test-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ lifecycleTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--memory-test')) {
   const i = process.argv.indexOf('--memory-test');

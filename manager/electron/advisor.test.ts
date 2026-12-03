@@ -155,3 +155,31 @@ describe('Claude Advisor restricted command plan', () => {
     assert.deepEqual([...(selected as Set<string>)], ['b.md']);
   });
 });
+
+describe('Codex/OpenCode direct advisor adapters', () => {
+  it('builds analysis-only invocations', async () => {
+    const { externalAdvisorArgs } = await import('./advisor-runtime.js');
+    const codex = externalAdvisorArgs('codex', 'gpt-5');
+    assert.ok(codex.includes('--sandbox') && codex.includes('read-only'));
+    assert.ok(codex.includes('--ignore-user-config'));
+    assert.ok(codex.includes('--model'));
+    const oc = externalAdvisorArgs('opencode', 'p/m');
+    assert.ok(oc.includes('--pure'));
+    assert.ok(oc.includes('--model'));
+  });
+  it('extracts the final report text from provider JSONL', async () => {
+    const { extractFinal } = await import('./advisor-runtime.js');
+    const codex = extractFinal('codex', [
+      JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'A' } }),
+      JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 3, output_tokens: 4 } }),
+    ].join('\n'));
+    assert.equal(codex.text, 'A');
+    assert.equal(codex.inputTokens, 3);
+    const oc = extractFinal('opencode', [
+      JSON.stringify({ type: 'text', part: { messageID: 'm1', text: 'B' } }),
+      JSON.stringify({ type: 'step_finish', part: { tokens: { input: 5, output: 6 } } }),
+    ].join('\n'));
+    assert.equal(oc.text, 'B');
+    assert.equal(oc.outputTokens, 6);
+  });
+});

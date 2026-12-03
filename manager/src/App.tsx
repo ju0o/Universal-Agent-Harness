@@ -905,6 +905,7 @@ function advisorFileSupported(file: ScannedFile) {
 
 function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSources, onConsumeExtras, onImprove }: { scan: ClaudeScan; provider: AdvisorProvider; targetId: string; codexHome: string; targetKind: ExecutionTarget['kind']; extraSources?: AdvisorSource[]; onConsumeExtras?: () => void; onImprove?: (report: AdvisorReport, sources: AdvisorSource[], meta: { provider: AdvisorProvider; codexHome: string; targetId: string }) => void }) {
   const [check, setCheck] = useState<AdvisorCheck>('full');
+  const [advisorModel, setAdvisorModel] = useState('');
   const [includeMemory, setIncludeMemory] = useState(false);
   const [sources, setSources] = useState<AdvisorSource[]>([]);
   const [payload, setPayload] = useState<AdvisorPayload | null>(null);
@@ -919,7 +920,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
   // Sources actually used per report id. History entries from previous sessions
   // have no bound sources and are served read-only (no improvement linking).
   const [boundSources, setBoundSources] = useState<Record<string, AdvisorSource[]>>({});
-  const canRunDirect = provider === 'claude' && targetId === 'windows-native' && targetKind === 'windows' && scan.cli.found === true;
+  const canRunDirect = targetId === 'windows-native' && targetKind === 'windows' && scan.cli.found === true;
 
   useEffect(() => { window.manager?.advisorHistory().then(setHistory).catch(() => setHistory([])); }, []);
   useEffect(() => { setSources([]); setPayload(null); setReport(null); setConfirmSend(false); setStatus(''); setBoundSources({}); }, [scan, provider, targetId, codexHome]);
@@ -982,7 +983,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
     if (!payload || !confirmSend || !window.manager || !canRunDirect) return;
     const runId = crypto.randomUUID(); setActiveRunId(runId); setBusy(true); setStatus('기존 CLI 인증과 관리 정책을 확인한 뒤 직접 점검합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
     try {
-      const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory' });
+      const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory', ...(advisorModel.trim() ? { model: advisorModel.trim() } : {}) } as never);
       setReport(next); setHistory(await window.manager.advisorHistory());
       setBoundSources((prev) => ({ ...prev, [next.id]: sources }));
       setStatus('점검 결과를 기록했습니다. 제안은 자동 적용되지 않습니다.');
@@ -1022,8 +1023,9 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
       {ADVISOR_CHECKS.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
     </select>
     {check !== 'memory' && <label className="advisor-memory-toggle"><input type="checkbox" data-testid="advisor-include-memory" checked={includeMemory} onChange={(event) => { setIncludeMemory(event.target.checked); setPayload(null); setConfirmSend(false); }} /> Memory 파일 포함 (기본 제외)</label>}
-    <div className="row"><span>선택 환경 · {scan.runtime.label}</span><span>{canRunDirect ? 'Claude 직접 실행 후보' : '수동 실행'}</span></div>
-    <div className="note">직접 실행 전 인증과 관리 정책을 확인합니다. Safe mode에서도 관리자가 설정한 정책 Hook은 적용될 수 있어, 정책 출처를 확인하지 못하면 직접 실행을 막습니다.</div>
+    <div className="row"><span>선택 환경 · {scan.runtime.label}</span><span>{canRunDirect ? `${provider} 직접 실행 후보` : '수동 실행'}</span></div>
+    {(provider === 'codex' || provider === 'opencode') && <div className="row"><input className="input" data-testid="advisor-model" value={advisorModel} onChange={(event) => setAdvisorModel(event.target.value)} placeholder={`${provider} 모델(선택, 미지정 시 기존 기본값)`} /></div>}
+    <div className="note">직접 실행 전 인증과 관리 정책을 확인합니다. Claude safe mode와 Codex read-only sandbox/OpenCode 권한 차단을 사용하며, 정책을 확인하지 못하면 직접 실행을 막습니다. 자료에 없는 파일을 수정하지 않습니다.</div>
     <div className="row"><button className="btn" data-testid="advisor-prepare" disabled={busy} onClick={prepare}>{busy ? '처리 중…' : '분석 자료 미리보기'}</button>{busy && activeRunId && <button className="back" data-testid="advisor-cancel" onClick={cancel}>취소</button>}</div>
     {extraSources && extraSources.length > 0 && <div className="note" data-testid="advisor-extras">경험 분석에서 받은 자료 {extraSources.length}개가 미리보기에 함께 포함됩니다. <button className="back" data-testid="advisor-extras-clear" onClick={() => { if (onConsumeExtras) onConsumeExtras(); }}>제외</button></div>}
     {payload && <>
@@ -1034,7 +1036,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
       </details>
       <label className="advisor-confirm"><input type="checkbox" data-testid="advisor-confirm-send" checked={confirmSend} onChange={(event) => setConfirmSend(event.target.checked)} /> 위 자료를 선택한 기존 AI로 보내도 됩니다. 구독/사용량이 소비될 수 있음을 확인했습니다.</label>
       <div className="row">
-        {canRunDirect && <button className="btn primary" data-testid="advisor-run-direct" disabled={busy || !confirmSend || payload.sourceCount === 0} onClick={runDirect}>Claude로 직접 점검</button>}
+        {canRunDirect && <button className="btn primary" data-testid="advisor-run-direct" disabled={busy || !confirmSend || payload.sourceCount === 0} onClick={runDirect}>{provider === 'claude' ? 'Claude' : provider === 'codex' ? 'Codex' : 'OpenCode'}로 직접 점검</button>}
         <button className="btn" data-testid="advisor-copy-prompt" disabled={busy || !confirmSend || payload.sourceCount === 0} onClick={copyPrompt}>수동 점검 프롬프트 복사</button>
       </div>
       <label className="field-label" htmlFor="advisor-result-input">기존 AI의 공통 형식 JSON 결과 가져오기</label>

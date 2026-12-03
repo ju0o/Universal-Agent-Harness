@@ -25,10 +25,10 @@ function commandFor(cliPath: string, args: string[]) {
   return { command: cliPath, args };
 }
 
-function runCaptured(input: { id: string; command: string; args: string[]; cwd: string; timeoutMs: number; stdin?: string }): Promise<{ status: number | null; stdout: string; stderr: string }> {
+function runCaptured(input: { id: string; command: string; args: string[]; cwd: string; timeoutMs: number; stdin?: string; env?: NodeJS.ProcessEnv }): Promise<{ status: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const invocation = commandFor(input.command, input.args);
-    const child = spawn(invocation.command, invocation.args, { cwd: input.cwd, windowsHide: true, env: process.env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(invocation.command, invocation.args, { cwd: input.cwd, windowsHide: true, env: { ...process.env, ...input.env }, stdio: ['pipe', 'pipe', 'pipe'] });
     child.stdout?.setEncoding('utf8');
     child.stderr?.setEncoding('utf8');
     activeRuns.set(input.id, child);
@@ -159,3 +159,78 @@ export async function runClaudeAdvisor(input: { runId: string; targetId: string;
     rmSync(tempDir, { recursive: true, force: true });
   }
 }
+
+// ---- Codex / OpenCode direct analysis (analysis-only, temp cwd) ----
+function directCli(provider: 'codex' | 'opencode'): string | null {
+  const tool = process.platform === 'win32' ? 'where.exe' : 'which';
+  const probe = spawnSync(tool, [provider], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+  const lines = (probe.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const exe = lines.find((line) => process.platform !== 'win32' || line.toLowerCase().endsWith('.exe'));
+  if (exe) return exe;
+  if (provider === 'opencode' && process.platform === 'win32') {
+    for (const line of lines) {
+      const native = join(line, '..', 'node_modules', 'opencode-ai', 'bin', 'opencode.exe');
+      if (existsSync(native)) return native;
+    }
+  }
+  return null;
+}
+
+export function externalAdvisorArgs(provider: 'codex' | 'opencode', model: string | null): string[] {
+  if (provider === 'codex') return ['exec', '--json', '--ignore-user-config', '--ignore-rules', '--sandbox', 'read-only', '--skip-git-repo-check', ...(model ? ['--model', model] : []), '-'];
+  return ['run', '--pure', '--format', 'json', ...(model ? ['--model', model] : []), '-'];
+}
+
+export function extractFinal(provider: 'codex' | 'opencode', raw: string): { text: string; inputTokens?: number; outputTokens?: number } {
+  let text = '', messageId = '';
+  let inputTokens: number | undefined, outputTokens: number | undefined;
+  for (const line of raw.split(/\r?\n/).filter(Boolean)) {
+    let event: Record<string, unknown>;
+    try { event = JSON.parse(line) as Record<string, unknown>; } catch { continue; }
+    if (provider === 'codex') {
+      const item = event.item as Record<string, unknown> | undefined;
+      if (event.type === 'item.completed' && item?.type === 'agent_message' && typeof item.text === 'string') text = item.text;
+      if (event.type === 'turn.completed') {
+        const usage = event.usage as Record<string, unknown> | undefined;
+        if (typeof usage?.input_tokens === 'number') inputTokens = usage.input_tokens;
+        if (typeof usage?.output_tokens === 'number') outputTokens = usage.output_tokens;
+      }
+    } else {
+      const part = event.part as Record<string, unknown> | undefined;
+      if (event.type === 'text' && typeof part?.text === 'string') {
+        const id = String(part.messageID ?? '');
+        if (id !== messageId) { text = ''; messageId = id; }
+        text += part.text;
+      }
+      if (event.type === 'step_finish') {
+        const tokens = part?.tokens as Record<string, unknown> | undefined;
+        if (typeof tokens?.input === 'number') inputTokens = tokens.input;
+        if (typeof tokens?.output === 'number') outputTokens = tokens.output;
+      }
+    }
+  }
+  return { text: text.trim(), inputTokens, outputTokens };
+}
+
+export async function runExternalAdvisor(input: { runId: string; provider: 'codex' | 'opencode'; cliPath: string; prompt: string; model: string | null }): Promise<AdvisorRuntimeResult> {
+  if (input.prompt.length > 64_000) throw new Error('advisor-payload-too-large');
+  if (activeRuns.has(input.runId)) throw new Error('advisor-run-already-active');
+  const tempDir = mkdtempSync(join(tmpdir(), 'harness-advisor-'));
+  try {
+    if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
+    const result = await runCaptured({ id: input.runId, command: input.cliPath, args: externalAdvisorArgs(input.provider, input.model), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt, env: input.provider === 'opencode' ? { OPENCODE_PERMISSION: '{"*":"deny"}' } : undefined });
+    if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
+    if (result.status !== 0) throw new Error(`advisor-${input.provider}-exit-nonzero`);
+    const parsed = extractFinal(input.provider, result.stdout);
+    if (!parsed.text) throw new Error(`advisor-${input.provider}-empty-result`);
+    return {
+      stdout: JSON.stringify({ type: 'result', is_error: false, result: parsed.text, usage: { input_tokens: parsed.inputTokens, output_tokens: parsed.outputTokens } }),
+      stderr: result.stderr,
+    };
+  } finally {
+    cancelledRuns.delete(input.runId);
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+export function advisorCli(provider: 'codex' | 'opencode'): string | null { return directCli(provider); }
