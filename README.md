@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 최신 Portable 후보는 manager/release/Harness-Manager-0.13.2-portable.exe입니다 (215,914,485 bytes, SHA-256 A280960C5039A48604C28FB777567225ABC99F3DCA8C8E918EAC3A111452DCDB). 일상 사용용 unpacked는 manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,130,888 bytes, SHA-256 A2167ADBFAE122782E6F690804FEBCA4E5E903DC2D9F18320D2A0F9BFE7AF54A)입니다. V0.13.2는 Codex 다중 CODEX_HOME·Provider/Model 일치, 실제 두 Manager 프로세스 재시작 수명주기 검증, 실제 첫 화면 측정(443ms unpacked/18.7s Portable), unpacked 배포를 반영한 후보입니다. 실제 Advisor 모델 E2E, Manager-연결 AI, WSL 실제 실행, Local AI RAM은 NOT_TESTED입니다. 이전 0.9.x~0.13.1 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 manager/release/Harness-Manager-0.13.2-portable.exe입니다 (215,915,287 bytes, SHA-256 6100369F1C0FA0FC2DB295A9B8581EB98E9919D85019390B590AE02F94F3E9F4). 일상 사용용 unpacked는 manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,131,662 bytes, SHA-256 BE53B20EAE692F2D8E012864D0569B3537686E7773F117BBC5BA7F67991E3EA5)입니다. V0.13.2는 Codex 다중 CODEX_HOME·Provider/Model 일치, 실제 두 Manager 프로세스 재시작 수명주기 검증, 실제 첫 화면 측정(443ms unpacked/18.7s Portable), unpacked 배포를 반영한 후보입니다. 실제 Advisor 모델 E2E, Manager-연결 AI, WSL 실제 실행, Local AI RAM은 NOT_TESTED입니다. 이전 0.9.x~0.13.1 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager

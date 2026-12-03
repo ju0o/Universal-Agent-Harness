@@ -7,7 +7,7 @@
 - Claude 직접 실행은 기존 safe-mode/정책 검사 경로를 유지한다.
 - **Codex 직접 분석** 추가: 기존 인증을 사용하는 `codex exec --json --sandbox read-only --ignore-user-config --ignore-rules`로 임시 디렉터리에서만 실행한다. 프로젝트/설정 파일을 수정하지 않는다.
 - **Codex 다중 프로필**: 선택한 `CODEX_HOME`을 실행 환경에 그대로 전달하고, 경로는 존재·개행/길이 검증 후에만 사용한다. 다른 프로필로 자동 전환하지 않는다.
-- **OpenCode 직접 분석** 추가: `opencode run --pure --format json`로 임시 디렉터리에서 실행한다. `OPENCODE_PERMISSION` deny 환경은 실제 실행에서 승인 대기로 멈춰 제거했고, `--pure`(플러그인 비활성) + 임시 cwd로 분석 전용 범위를 제한한다. 기존 인증을 사용하며 모델을 선택할 수 있다.
+- **OpenCode 직접 분석** 추가: `opencode run --pure --agent advisor --format json`로 임시 디렉터리에서 실행한다. 전용 advisor agent 설정으로 write/edit/bash/webfetch/patch를 비활성화했고, 실제로 write 시도가 거부되고 파일이 생성되지 않음을 확인했다. 읽기 도구는 남을 수 있으나 수정·명령·네트워크 도구는 차단된다. `OPENCODE_PERMISSION` deny 환경은 승인 대기로 멈춰 사용하지 않는다.
 - 실행 전 `--version`으로 CLI 자체를 확인하고, Provider/Model/AccountHome을 실제 인자/환경에 연결했다. Claude는 `--model`을 전달한다. 실패 시 기존 수동 프롬프트/가져오기 경로를 그대로 사용할 수 있다.
 - Provider/Model 입력을 UI와 실행 인자에 연결했다. Account는 현재 `기존 인증 상속`만 사용하며, Advisor에서 등록 account profile을 선택하는 경로는 미구현이다.
 - 분석 대상/전송 자료 미리보기/동의 체크는 기존 경로를 유지한다. 분석 결과는 기존 `parseAdvisorReport` 형식으로 변환해 저장하며, 승인·적용·복구는 기존 Improvement 경로를 그대로 쓴다.
@@ -35,7 +35,8 @@
 | Idle 10초 (V0.13.1 기준선) | CPU 0.08초, WS 328.3MB, 4 프로세스 | 측정 후 잔류 0 |
 | Local AI 번역 전후 RAM | NOT_TESTED | 이 환경에 모델이 설치되어 있지 않음(설치 후 검증 항목) |
 | Windows CLI | node 22.22.2, git 2.55.0, gh 2.92.0, codex 0.172.0, claude 2.1.332, opencode 1.19.6 | `doctor` |
-| WSL/tmux | UAH-Ubuntu-24.04, tmux 3.4 | systemd user session 경고 관측. 실제 WSL 프로젝트/tmux 실행은 NOT_TESTED |
+| WSL/tmux | UAH-Ubuntu-24.04, tmux 3.4 | 실제 새 세션 `uah-hm-closeout-…`을 열어 pane cwd가 `/home/uah/src/…`임을 확인하고 해당 세션만 종료. 기존 세션 없음 확인 |
+| Local AI | 설치 13.3초, 번역 성공(한국어+코드 보존), 피크 RAM 660.6MB, dispose 파일 잠금 해제, 제거 후 디렉터리 없음 | 격리 userData에서 검증 후 모델 제거. 실제 사용자 모델은 미설치 상태 유지 |
 
 - 내부 JSON/CLI/State는 고급 접힘 영역 유지. 오류/부분 결과 표시는 V0.13.1 수정 유지.
 - 첫 화면은 unpacked 443ms/FCP 544ms, Portable 18,733ms로 실측했다. Local AI RAM과 WSL 실제 실행은 검증하지 않았으므로 최적화 완료로 주장하지 않는다.
@@ -44,32 +45,33 @@
 
 | 항목 | 결과 |
 |---|---|
-| manager `npm test` | 201/201 |
+| manager `npm test` | 202/202 |
 | runtime tests | 178 pass / 0 fail / 35 platform skip |
 | `--lifecycle-test` | 3/3 pass (재연결, 외부 프로세스 보존, 종료 조정) |
 | `--lifecycle-restart-test` | 2/2 pass (실제 두 Manager 프로세스) |
 | `--improvement-test` | 11단계 pass (승인 전 적용 차단, 적용/백업/복구, 승인 무효화) |
 | 실제 Advisor 분석 | Claude/Codex(team CODEX_HOME)/OpenCode 성공, 스키마 검증 통과 |
+| OpenCode 권한 경계 | advisor agent로 write/edit/bash/webfetch/patch 비활성, write 시도 거부·파일 미생성 확인 |
 | 실제 Manager-연결 Native | Claude 4역할 완료, Manager 종료 후 지속, 재실행 재연결, Task completed+Handoff, `node --test` 6 pass |
+| Maintenance 연결 | 완료 Manager Task `orch-f9f950fa-c28`이 preview `registeredTaskIds`에 포함, release 후 정리 후보 0 |
+| Local AI | 설치/한국어 번역/코드 보존/피크 RAM 660.6MB/dispose 해제/제거 확인(격리 userData, 모델 제거) |
+| WSL/tmux | 실제 새 tmux 세션 pane cwd `/home/uah/src/…` 확인 후 해당 세션만 종료 |
 | `--tasks-test` | 12단계 pass |
 | `--workspace-test` / `--maintenance-test` | 10 / 4단계 pass |
-| V0.13.0 Claude Native E2E | 보존: `done`, 4 roles, `node --test` exit 0(3 pass) |
 
 ## 5. 남은 실제 사용자 검증 목록 (단일 목록)
 
-1. Local AI 모델 설치 후 번역 전후 RAM, 해제 후 파일 잠금/메모리 확인(현재 미설치).
-2. WSL UAH-Ubuntu-24.04에서 실제 프로젝트 열기와 tmux 세션 1회(경로/배포판 확인).
-3. 실제 Advisor 결과를 실제 하네스 파일에 적용/복구하는 전체 UI 흐름 1회(분석은 완료, 적용은 합성 fixture로 검증).
-4. 실제 Portable 첫 화면을 사용자 체감 기준으로 재확인(측정값: unpacked 443ms/FCP 544ms, Portable 18.7s).
+1. 실제 사용자 하네스 파일에 실제 Advisor 결과를 연결해 Diff→승인→적용→복구 GUI 흐름 1회(실제 분석과 적용/복구 자동 검증은 완료, 실제 파일 적용은 사용자 선택 필요).
+2. Portable 첫 화면을 사용자 체감 기준으로 재확인(측정값: unpacked 443ms/FCP 544ms, Portable 18.7s).
 
 ## 6. 최소 AI 통합 검증 계획 (승인 후 실행 완료)
 
 - Advisor Claude 1회, Codex 1회(사용 가능한 `CODEX_HOME`), OpenCode 1회.
 - Manager-연결 Claude Native 1 task(4역할) + Manager 종료/재실행 재연결 + Handoff 동기화.
 - 추가 모델 호출 없이 lifecycle/improvement/UI 회귀.
-
 ## 7. Portable
 
-manager/release/Harness-Manager-0.13.2-portable.exe (215,914,485 bytes, SHA-256 A280960C5039A48604C28FB777567225ABC99F3DCA8C8E918EAC3A111452DCDB), --smoke-gui exit 0. 코드 커밋 c290c0d56883e17c747b347d256ce2d31e6833eb. 이전 Portable은 보존한다.
+manager/release/Harness-Manager-0.13.2-portable.exe (215,915,287 bytes, SHA-256 6100369F1C0FA0FC2DB295A9B8581EB98E9919D85019390B590AE02F94F3E9F4), --smoke-gui exit 0. 코드 커밋 c290c0d56883e17c747b347d256ce2d31e6833eb. 이전 Portable은 보존한다.
 
-일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,130,888 bytes, SHA-256 A2167ADBFAE122782E6F690804FEBCA4E5E903DC2D9F18320D2A0F9BFE7AF54A). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
+일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,131,662 bytes, SHA-256 BE53B20EAE692F2D8E012864D0569B3537686E7773F117BBC5BA7F67991E3EA5). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
+

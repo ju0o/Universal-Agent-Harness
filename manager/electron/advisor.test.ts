@@ -183,3 +183,13 @@ describe('Codex/OpenCode direct advisor adapters', () => {
     assert.equal(oc.outputTokens, 6);
   });
 });
+
+describe('OpenCode advisor execution boundary', () => {
+  it('uses the restricted advisor agent and disables write/edit/bash/network tools', async () => {
+    const { externalAdvisorArgs, OPENCODE_ADVISOR_CONFIG } = await import('./advisor-runtime.js');
+    const args = externalAdvisorArgs('opencode', 'p/m', 'prompt');
+    assert.ok(args.includes('--agent') && args.includes('advisor'));
+    const config = JSON.parse(OPENCODE_ADVISOR_CONFIG) as { agent: { advisor: { tools: Record<string, boolean> } } };
+    for (const tool of ['write', 'edit', 'bash', 'webfetch', 'patch']) assert.equal(config.agent.advisor.tools[tool], false, tool);
+  });
+});

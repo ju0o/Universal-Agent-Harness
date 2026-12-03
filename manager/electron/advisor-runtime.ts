@@ -176,9 +176,17 @@ function directCli(provider: 'codex' | 'opencode'): string | null {
   return null;
 }
 
+export const OPENCODE_ADVISOR_CONFIG = JSON.stringify({
+  agent: {
+    advisor: {
+      description: 'read-only harness advisor',
+      tools: { write: false, edit: false, bash: false, webfetch: false, patch: false },
+    },
+  },
+});
 export function externalAdvisorArgs(provider: 'codex' | 'opencode', model: string | null, prompt = ''): string[] {
   if (provider === 'codex') return ['exec', '--json', '--ignore-user-config', '--ignore-rules', '--sandbox', 'read-only', '--skip-git-repo-check', ...(model ? ['--model', model] : []), '-'];
-  return ['run', '--pure', '--format', 'json', ...(model ? ['--model', model] : []), prompt];
+  return ['run', '--pure', '--agent', 'advisor', '--format', 'json', ...(model ? ['--model', model] : []), prompt];
 }
 
 export function extractFinal(provider: 'codex' | 'opencode', raw: string): { text: string; inputTokens?: number; outputTokens?: number } {
@@ -218,6 +226,7 @@ export async function runExternalAdvisor(input: { runId: string; provider: 'code
   const tempDir = mkdtempSync(join(tmpdir(), 'harness-advisor-'));
   const env: NodeJS.ProcessEnv = {
     ...(input.provider === 'codex' && input.accountHome ? { CODEX_HOME: input.accountHome } : {}),
+    ...(input.provider === 'opencode' ? { OPENCODE_CONFIG_CONTENT: OPENCODE_ADVISOR_CONFIG } : {}),
   };
   try {
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');

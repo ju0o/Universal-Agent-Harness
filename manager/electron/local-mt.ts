@@ -3,7 +3,7 @@
 // runtime is not installed. Never touches user harness files.
 import { app } from 'electron';
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, renameSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, renameSync, writeFileSync, copyFileSync, statSync, cpSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   LOCAL_MODEL_MANIFEST, validateLocalSampleOutput, targetTokenizerFiles,
@@ -172,13 +172,18 @@ export function installLocalModel(): Promise<LocalStatus> {
         }
       }
       writeState(tmp, recorded);
-      // Self-test the downloaded tree in place; the current install is untouched.
-      testRuntime = await createRuntime(tmp);
+      // Self-test a disposable copy. ONNX keeps Windows handles on loaded files,
+      // so the activation tree itself must never be loaded by this process.
+      const testDir = tmp + '-selftest';
+      rmSync(testDir, { recursive: true, force: true });
+      cpSync(tmp, testDir, { recursive: true });
+      testRuntime = await createRuntime(testDir);
       const selfText = await translateChunkWith(testRuntime, MANIFEST.sample.input);
       const verdict = validateLocalSampleOutput(selfText, MANIFEST);
       if (!verdict.ok) throw new Error(`self-test-failed:${verdict.reason}`);
       await disposeRuntime(testRuntime);
       testRuntime = null;
+      rmSync(testDir, { recursive: true, force: true });
       // Release any handles from the running install before swapping directories.
       await disposeLocalModel();
       commitInstall(tmp, root);
@@ -186,6 +191,7 @@ export function installLocalModel(): Promise<LocalStatus> {
       return localStatus();
     } catch (e) {
       if (testRuntime) await disposeRuntime(testRuntime);
+      rmSync(tmp + '-selftest', { recursive: true, force: true });
       rmSync(tmp, { recursive: true, force: true });
       throw e;
     }

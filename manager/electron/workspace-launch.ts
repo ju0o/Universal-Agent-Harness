@@ -87,10 +87,13 @@ export function runLaunchPlan(plan: LaunchPlan): Promise<LaunchResult> {
     const done = (r: LaunchResult) => { if (!settled) { settled = true; resolve(r); } };
     let child: ReturnType<typeof spawn>;
     try {
-      const stat = statSync(plan.cwd);
-      if (!stat.isDirectory()) { done({ ok: false, plan, error: 'cwd-not-directory' }); return; }
+      const hostCwd = process.platform === 'win32' && plan.shell === 'posix' ? process.cwd() : plan.cwd;
+      if (!(process.platform === 'win32' && plan.shell === 'posix')) {
+        const stat = statSync(plan.cwd);
+        if (!stat.isDirectory()) { done({ ok: false, plan, error: 'cwd-not-directory' }); return; }
+      }
       child = spawn(plan.command, plan.args, {
-        cwd: plan.cwd,
+        cwd: hostCwd,
         env: { ...process.env, ...plan.env },
         detached: true,
         stdio: 'ignore',
