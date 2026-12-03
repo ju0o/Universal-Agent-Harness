@@ -9,7 +9,7 @@ import { homedir, tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
-import { codexAgentTest, hookTest, improvementTest, inspectorTest, lifecycleTest, maintenanceTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
+import { codexAgentTest, hookTest, improvementTest, inspectorTest, lifecycleRestartTest, lifecycleResume, lifecycleStart, lifecycleTest, maintenanceTest, mcpTest, memoryTest, openCodeMcpTest, remoteHostTest, shotTour, tasksTest, translationTest, uiTest, workspaceTest } from './shots.js';
 import { readManaged, writeManaged, createManaged, deleteManaged, listBackups, restoreBackup } from './files.js';
 import { buildPolicy, checkEdit, checkCreate, checkDelete, type EditPolicy } from './policy.js';
 import { currentProviderConfigHome } from './environment.js';
@@ -31,10 +31,11 @@ import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
 import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationJobs, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const APP_START = Date.now();
 
 // Automated UI fixtures can isolate Electron's profile registry and other app
 // metadata from the user's real Manager installation.
-const fixtureFlag = process.argv.findIndex((a) => /^--(?:improvement|translation|local-mt(?:-install|-dispose)?|inspector|lifecycle|tasks|workspace|maintenance|advisor|ui|mcp|hook|memory|codex-agent|open-code-mcp|remote-host)-test$/.test(a));
+const fixtureFlag = process.argv.findIndex((a) => /^--(?:improvement|translation|local-mt(?:-install|-dispose)?|inspector|lifecycle(?:-restart)?|tasks|workspace|maintenance|advisor|ui|mcp|hook|memory|codex-agent|open-code-mcp|remote-host)-test$/.test(a));
 if (!process.env.UAH_TEST_USERDATA && fixtureFlag >= 0) {
   const out = process.argv[fixtureFlag + 1];
   process.env.UAH_TEST_USERDATA = join(out && !out.startsWith('--') ? dirname(out) : tmpdir(), `uah-fixture-userdata-${process.pid}`);
@@ -373,14 +374,16 @@ ipcMain.handle('manager:advisor-run', async (_e, input: unknown) => {
   if (payload.content.length > 64_000 || payload.sourceIds.length === 0) throw new Error('advisor-payload-empty-or-too-large');
   const model = typeof value.model === 'string' && value.model.trim() ? value.model.trim().slice(0, 200) : null;
   if (model && /[\0\r\n]/.test(model)) throw new Error('advisor-model-invalid');
+  const accountHome = typeof value.accountHome === 'string' && value.accountHome.trim() ? value.accountHome.trim() : null;
+  if (accountHome && (/[\0\r\n]/.test(accountHome) || accountHome.length > 1024 || !existsSync(accountHome))) throw new Error('advisor-account-home-invalid');
   let result: { stdout: string; stderr: string };
   if (safe.provider === 'claude') {
     const cli = scanClaude(homedir()).cli;
-    result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt: payload.content, check: safe.check });
+    result = await runClaudeAdvisor({ runId: value.runId, targetId: 'windows-native', cliPath: cli.path, prompt: payload.content, check: safe.check, model });
   } else {
     const cliPath = advisorCli(safe.provider);
     if (!cliPath) throw new Error(`advisor-manual-only:${safe.provider}-cli-not-found`);
-    result = await runExternalAdvisor({ runId: value.runId, provider: safe.provider, cliPath, prompt: payload.content, model });
+    result = await runExternalAdvisor({ runId: value.runId, provider: safe.provider, cliPath, prompt: payload.content, model, accountHome: safe.provider === 'codex' ? accountHome : null });
   }
   const report = parseAdvisorReport(result.stdout, { ...safe, sourceIds: payload.sourceIds, mode: 'direct' });
   saveAdvisorReport(report);
@@ -827,6 +830,47 @@ if (process.argv.includes('--scan-test')) {
   openCodeMcpTest(process.argv[i + 1], process.argv[i + 2] ?? join(here, '..', 'opencode-mcp-test-out')).then(
     (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
     (e) => { console.error(JSON.stringify({ opencodeMcpTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--startup-measure')) {
+  app.whenReady().then(async () => {
+    try {
+      let windowReady = 0, loadDone = 0;
+      const win = new BrowserWindow({
+        width: 650, height: 690, minWidth: 560, maxWidth: 920, show: false,
+        backgroundColor: '#0e0e11', title: 'Harness Manager', autoHideMenuBar: true,
+        webPreferences: { preload: join(here, 'preload.cjs') },
+      });
+      win.once('ready-to-show', () => { windowReady = Date.now() - APP_START; win.show(); });
+      const loaded = new Promise<void>((resolve) => win.webContents.once('did-finish-load', () => { loadDone = Date.now() - APP_START; resolve(); }));
+      await win.loadFile(join(here, '..', '..', 'dist-ui', 'index.html'));
+      await loaded;
+      await new Promise((r) => setTimeout(r, 600));
+      const paint = await win.webContents.executeJavaScript(`JSON.stringify({ paint: performance.getEntriesByType('paint').map((e) => ({ name: e.name, startTime: Math.round(e.startTime) })), dom: Math.round(performance.now()) })`);
+      console.log(JSON.stringify({ startupMeasure: true, readyToShowMs: windowReady, loadFinishMs: loadDone, renderer: JSON.parse(paint) }));
+      win.destroy();
+      app.exit(0);
+    } catch (e) {
+      console.error(JSON.stringify({ startupMeasure: false, error: String(e).slice(0, 400) }));
+      app.exit(1);
+    }
+  });
+} else if (process.argv.includes('--lifecycle-restart-test')) {
+  const i = process.argv.indexOf('--lifecycle-restart-test');
+  lifecycleRestartTest(process.argv[i + 1] ?? join(here, '..', 'lifecycle-restart-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ lifecycleRestartTest: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--lifecycle-start')) {
+  const i = process.argv.indexOf('--lifecycle-start');
+  lifecycleStart(process.argv[i + 1] ?? join(here, '..', 'lifecycle-start-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(0); },
+    (e) => { console.error(JSON.stringify({ lifecycleStart: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
+  );
+} else if (process.argv.includes('--lifecycle-resume')) {
+  const i = process.argv.indexOf('--lifecycle-resume');
+  lifecycleResume(process.argv[i + 1] ?? join(here, '..', 'lifecycle-resume-out')).then(
+    (rep) => { console.log(JSON.stringify(rep)); process.exit(rep.pass ? 0 : 1); },
+    (e) => { console.error(JSON.stringify({ lifecycleResume: 'failed', error: String(e).slice(0, 500) })); process.exit(1); },
   );
 } else if (process.argv.includes('--lifecycle-test')) {
   const i = process.argv.indexOf('--lifecycle-test');

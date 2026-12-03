@@ -1783,3 +1783,82 @@ export async function lifecycleTest(outDir: string): Promise<UiTestReport> {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+type LifecycleMarker = { root: string; state: string; jobId: string; pid: number };
+
+export async function lifecycleStart(outDir: string): Promise<UiTestReport> {
+  const root = outDir;
+  const state = join(root, 'state');
+  const jobsDir = join(state, 'projects', 'alpha');
+  mkdirSync(jobsDir, { recursive: true });
+  const child = spawn(process.execPath, ['-e', 'setTimeout(()=>{}, 120000)'], { stdio: 'ignore', windowsHide: true, detached: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
+  child.unref();
+  const outFile = join(jobsDir, 'restart.out.log');
+  const errFile = join(jobsDir, 'restart.err.log');
+  writeFileSync(outFile, 'restart lifecycle long-running job\n', 'utf8');
+  writeFileSync(errFile, '', 'utf8');
+  writeFileSync(join(jobsDir, 'jobs.json'), JSON.stringify([{
+    id: 'job-restart', project: 'alpha', pid: child.pid ?? null, startedAt: new Date().toISOString(),
+    endedAt: null, code: null, outFile, errFile, cleanup: [], engineTaskId: '', managerTaskId: null,
+  }], null, 2), 'utf8');
+  writeFileSync(join(root, 'restart-marker.json'), JSON.stringify({ root, state, jobId: 'job-restart', pid: child.pid ?? 0 } satisfies LifecycleMarker, null, 2), 'utf8');
+  return { uitest: 'harness-lifecycle-start', pass: true, steps: [{ name: 'start', ok: true, detail: `external pid ${child.pid} started; Manager exiting` }] };
+}
+
+export async function lifecycleResume(outDir: string): Promise<UiTestReport> {
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  const marker = JSON.parse(readFileSync(join(outDir, 'restart-marker.json'), 'utf8')) as LifecycleMarker;
+  try {
+    const bridge = await import('./orchestration-bridge.js');
+    bridge.writeOrchestrationSettings({ stateRoot: marker.state });
+    const running = bridge.orchestrationJobs('alpha').find((j) => j.id === marker.jobId);
+    if (!running || running.state !== 'running') throw new Error('restarted Manager did not reattach the running job');
+    let alive = true;
+    try { process.kill(marker.pid, 0); } catch { alive = false; }
+    if (!alive) throw new Error('external process did not survive the first Manager exit');
+    step('restart-reattach', true, 'new Manager process reattached the persisted running job');
+    step('external-survives-exit', true, 'external process stayed alive across Manager process exit');
+    process.kill(marker.pid);
+    await new Promise((r) => setTimeout(r, 700));
+    const after = bridge.orchestrationJobs('alpha').find((j) => j.id === marker.jobId);
+    if (!after || after.state !== 'exited') throw new Error('ended external process was not reconciled after restart');
+    step('restart-exit-reconcile', true, 'restarted Manager reconciled the recorded process to exited');
+    return { uitest: 'harness-lifecycle-resume', pass: true, steps };
+  } catch (e) {
+    steps.push({ name: 'error', ok: false, detail: String(e).slice(0, 400) });
+    return { uitest: 'harness-lifecycle-resume', pass: false, steps };
+  }
+}
+
+export async function lifecycleRestartTest(outDir: string): Promise<UiTestReport> {
+  const root = outDir;
+  mkdirSync(root, { recursive: true });
+  const env = { ...process.env, UAH_TEST_USERDATA: join(root, 'userdata') };
+  const runChild = (mode: '--lifecycle-start' | '--lifecycle-resume') => new Promise<number | null>((resolve, reject) => {
+    const child = spawn(process.execPath, [app.getAppPath(), mode, root], { env, windowsHide: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('exit', (code) => resolve(code));
+  });
+  const steps: UiTestReport['steps'] = [];
+  const step = (name: string, ok: boolean, detail?: string) => steps.push({ name, ok, detail });
+  let marker: LifecycleMarker | null = null;
+  try {
+    const first = await runChild('--lifecycle-start');
+    if (first !== 0) throw new Error(`first Manager process exited ${String(first)}`);
+    marker = JSON.parse(readFileSync(join(root, 'restart-marker.json'), 'utf8')) as LifecycleMarker;
+    let alive = true;
+    try { process.kill(marker.pid, 0); } catch { alive = false; }
+    if (!alive) throw new Error('external process was terminated when the first Manager process exited');
+    step('manager-exit-preserves-agent', true, 'external process alive after first Manager process exited');
+    const second = await runChild('--lifecycle-resume');
+    if (second !== 0) throw new Error(`second Manager process exited ${String(second)}`);
+    step('manager-restart-reattach', true, 'second Manager process reattached and reconciled the persisted job');
+    return { uitest: 'harness-lifecycle-restart', pass: true, steps };
+  } catch (e) {
+    steps.push({ name: 'error', ok: false, detail: String(e).slice(0, 400) });
+    return { uitest: 'harness-lifecycle-restart', pass: false, steps };
+  } finally {
+    if (marker) { try { process.kill(marker.pid); } catch { /* already gone */ } }
+  }
+}

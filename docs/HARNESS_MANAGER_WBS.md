@@ -66,7 +66,7 @@ W1(#40) → W2(#41) → W3(#42) → W4(#43), W5(#44)는 독립 선택 확장. W1
 
 ### V0.13.2 Remaining Stabilization — 2026-12-03 (V0.13.2)
 
-[V0.13.2 기록](HARNESS_MANAGER_V0.13.2.md). V0.13.1 보존. AI Advisor: Codex `exec --sandbox read-only --ignore-user-config`·OpenCode `run --pure` + permission deny 직접 분석 adapter와 Provider/Model UI 연결, Claude 기존 safe-mode 경로 유지. 실제 모델 분석 E2E는 NOT_TESTED(최소 승인 계획 별도). 수명주기: `--lifecycle-test` 3/3(저장 job 재연결, 외부 프로세스 비종료, 종료 후 exited 조정). 측정: unpacked smoke 3,606ms / Portable smoke 23,752ms(추출 약 20.1초 차이), Idle 328.3MB 기준선, Windows CLI 6종 확인, WSL Ubuntu/tmux 3.4 확인(실행 NOT_TESTED), Local AI RAM NOT_TESTED. 검증: manager 201/201, runtime 178 pass/0 fail/35 skip, tasks 12·workspace 10·maintenance 4 pass. 남은 사용자 검증 8개 단일 목록. 병합·공개·V1.0 없음.
+[V0.13.2 기록](HARNESS_MANAGER_V0.13.2.md). V0.13.1 보존. AI Advisor: Codex `exec --sandbox read-only --ignore-user-config`·OpenCode `run --pure` + permission deny 직접 분석 adapter와 Provider/Model UI 연결, Claude 기존 safe-mode 경로 유지. 실제 모델 분석 E2E는 NOT_TESTED(최소 승인 계획 별도). 수명주기: `--lifecycle-test` 3/3(저장 job 재연결, 외부 프로세스 비종료, 종료 후 exited 조정). 측정: unpacked smoke 3,606ms / Portable smoke 23,752ms(추출 약 20.1초 차이), Idle 328.3MB 기준선, Windows CLI 6종 확인, WSL Ubuntu/tmux 3.4 확인(실행 NOT_TESTED), Local AI RAM NOT_TESTED. 검증: manager 201/201, runtime 178 pass/0 fail/35 skip, tasks 12·workspace 10·maintenance 4 pass. 남은 사용자 검증 8개 단일 목록. 보완: Codex 다중 CODEX_HOME 전달, Claude --model, CLI --version preflight, **실제 두 Manager 프로세스 재시작** --lifecycle-restart-test 2/2, 실제 첫 화면 unpacked 443ms/FCP 544ms·Portable 18.7s, unpacked zip 배포. 병합·공개·V1.0 없음.
 
 ## Master Roadmap — Local-first (2026-12-01)
 

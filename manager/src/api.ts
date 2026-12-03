@@ -271,7 +271,7 @@ declare global {
       delete: (path: string, expectedHash: string) => Promise<{ backup: string }>;
       backups: (path: string) => Promise<string[]>;
       restore: (path: string, backup: string, expectedHash?: string) => Promise<{ hash: string }>;
-    advisorRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; sources: import('../electron/advisor-shared.js').AdvisorSource[]; includeMemory?: boolean; model?: string }) => Promise<import('../electron/advisor.js').AdvisorReport>;
+    advisorRun: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; sources: import('../electron/advisor-shared.js').AdvisorSource[]; includeMemory?: boolean; model?: string; accountHome?: string | null }) => Promise<import('../electron/advisor.js').AdvisorReport>;
     advisorCancel: (runId: string) => Promise<boolean>;
     advisorImport: (input: { raw: string; provider: import('../electron/advisor.js').AdvisorProvider; check: import('../electron/advisor.js').AdvisorCheck; sourceIds: string[] }) => Promise<import('../electron/advisor.js').AdvisorReport>;
     advisorHistory: () => Promise<import('../electron/advisor.js').AdvisorReport[]>;

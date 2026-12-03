@@ -983,7 +983,7 @@ function AdvisorPanel({ scan, provider, targetId, codexHome, targetKind, extraSo
     if (!payload || !confirmSend || !window.manager || !canRunDirect) return;
     const runId = crypto.randomUUID(); setActiveRunId(runId); setBusy(true); setStatus('기존 CLI 인증과 관리 정책을 확인한 뒤 직접 점검합니다. 구독 또는 모델 사용량이 소비될 수 있습니다.');
     try {
-      const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory', ...(advisorModel.trim() ? { model: advisorModel.trim() } : {}) } as never);
+      const next = await window.manager.advisorRun({ runId, targetId, provider, check, sources, includeMemory: includeMemory || check === 'memory', ...(advisorModel.trim() ? { model: advisorModel.trim() } : {}), ...(provider === 'codex' && codexHome ? { accountHome: codexHome } : {}) } as never);
       setReport(next); setHistory(await window.manager.advisorHistory());
       setBoundSources((prev) => ({ ...prev, [next.id]: sources }));
       setStatus('점검 결과를 기록했습니다. 제안은 자동 적용되지 않습니다.');

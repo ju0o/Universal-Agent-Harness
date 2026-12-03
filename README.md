@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.13.2-portable.exe`입니다 (215,910,171 bytes, SHA-256 `4CFDD2F2E288487787F1D40BE30222F2006651D7B5CA59B9BAAA973A8FFC2069`). V0.13.2는 V0.13.1을 보존하고 Codex/OpenCode Advisor 직접 분석 adapter, 수명주기 재연결 fixture, Portable/Idle 성능 실측, 남은 사용자 검증 목록을 반영한 후보입니다. 실제 Advisor 모델 E2E, Codex/OpenCode 실제 실행, WSL 실제 실행, Local AI RAM은 NOT_TESTED입니다. 이전 0.9.x~0.13.1 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 manager/release/Harness-Manager-0.13.2-portable.exe입니다 (215,908,000 bytes, SHA-256 94C277CDC6A8E2E08EC51087A50C83A08470BE711267FAD300F77A79A7132506). 일상 사용용 unpacked는 manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,130,784 bytes, SHA-256 BFF425869212E0B3DC0ACBD92865B10EAEEB72194DE42C63D666E3E15F148584)입니다. V0.13.2는 Codex 다중 CODEX_HOME·Provider/Model 일치, 실제 두 Manager 프로세스 재시작 수명주기 검증, 실제 첫 화면 측정(443ms unpacked/18.7s Portable), unpacked 배포를 반영한 후보입니다. 실제 Advisor 모델 E2E, Manager-연결 AI, WSL 실제 실행, Local AI RAM은 NOT_TESTED입니다. 이전 0.9.x~0.13.1 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager

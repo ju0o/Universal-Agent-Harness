@@ -63,7 +63,7 @@ function authIsClaudeSubscription(output: string, status: number | null) {
   } catch { return /logged in to claude\.ai/i.test(output) && !/not logged|expired|unauthenticated/i.test(output); }
 }
 
-export function claudeAdvisorArgs(_check: AdvisorCheck): string[] {
+export function claudeAdvisorArgs(_check: AdvisorCheck, model: string | null = null): string[] {
   // Verified against installed claude 2.1.332 --help: -p, --restricted,
   // --safe-mode, --strict-mcp-config, --disallowedTools, --permission-prompts,
   // --no-session-persistence and --output-format json are supported.
@@ -71,7 +71,7 @@ export function claudeAdvisorArgs(_check: AdvisorCheck): string[] {
   // tool denial + prompt size instead of an unsupported flag.
   // --bare is intentionally not used: it forces API-key auth and would not
   // reuse the existing claude.ai subscription login.
-  return ['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--tools', '', '--disallowedTools', '*', '--permission-prompts', 'none', '--no-session-persistence', '--output-format', 'json'];
+  return ['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--tools', '', '--disallowedTools', '*', '--permission-prompts', 'none', '--no-session-persistence', '--output-format', 'json', ...(model ? ['--model', model] : [])];
 }
 
 export function cancelAdvisorRun(runId: string): boolean {
@@ -125,7 +125,7 @@ export function claudeDoctorRemotePolicyClear(output: string): boolean {
   return /managed settings?\s*\(remote\)[^\r\n]*(?:not fetched|not available)[^\r\n]*(?:requires?\s+(?:an?\s+)?(?:enterprise|team)|subscription)/i.test(output);
 }
 
-export async function runClaudeAdvisor(input: { runId: string; targetId: string; cliPath: string | null; prompt: string; check: AdvisorCheck }): Promise<AdvisorRuntimeResult> {
+export async function runClaudeAdvisor(input: { runId: string; targetId: string; cliPath: string | null; prompt: string; check: AdvisorCheck; model?: string | null }): Promise<AdvisorRuntimeResult> {
   const gate = claudeAdvisorGate({ targetId: input.targetId, cliPath: input.cliPath, programFiles: process.env.ProgramFiles, programFilesX86: process.env['ProgramFiles(x86)'] });
   if (gate.mode !== 'direct') throw new Error(`advisor-manual-only:${gate.reason}`);
   if (input.prompt.length > 64_000) throw new Error('advisor-payload-too-large');
@@ -151,7 +151,7 @@ export async function runClaudeAdvisor(input: { runId: string; targetId: string;
     // preflight above also requires endpoint-managed, registry and remote
     // managed policies to be positively absent before a model request starts.
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
-    const result = await runCaptured({ id: input.runId, command: gate.cliPath, args: claudeAdvisorArgs(input.check), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt });
+    const result = await runCaptured({ id: input.runId, command: gate.cliPath, args: claudeAdvisorArgs(input.check, input.model ?? null), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt });
     if (result.status !== 0) throw new Error('advisor-cli-exit-nonzero');
     return result;
   } finally {
@@ -212,13 +212,21 @@ export function extractFinal(provider: 'codex' | 'opencode', raw: string): { tex
   return { text: text.trim(), inputTokens, outputTokens };
 }
 
-export async function runExternalAdvisor(input: { runId: string; provider: 'codex' | 'opencode'; cliPath: string; prompt: string; model: string | null }): Promise<AdvisorRuntimeResult> {
+export async function runExternalAdvisor(input: { runId: string; provider: 'codex' | 'opencode'; cliPath: string; prompt: string; model: string | null; accountHome?: string | null }): Promise<AdvisorRuntimeResult> {
   if (input.prompt.length > 64_000) throw new Error('advisor-payload-too-large');
   if (activeRuns.has(input.runId)) throw new Error('advisor-run-already-active');
   const tempDir = mkdtempSync(join(tmpdir(), 'harness-advisor-'));
+  const env: NodeJS.ProcessEnv = {
+    ...(input.provider === 'codex' && input.accountHome ? { CODEX_HOME: input.accountHome } : {}),
+    ...(input.provider === 'opencode' ? { OPENCODE_PERMISSION: '{"*":"deny"}' } : {}),
+  };
   try {
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
-    const result = await runCaptured({ id: input.runId, command: input.cliPath, args: externalAdvisorArgs(input.provider, input.model), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt, env: input.provider === 'opencode' ? { OPENCODE_PERMISSION: '{"*":"deny"}' } : undefined });
+    // Fail closed on an unusable CLI before any model request.
+    const version = await runCaptured({ id: `${input.runId}:version`, command: input.cliPath, args: ['--version'], cwd: tempDir, timeoutMs: 10_000, env });
+    if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
+    if (version.status !== 0) throw new Error(`advisor-${input.provider}-version-failed`);
+    const result = await runCaptured({ id: input.runId, command: input.cliPath, args: externalAdvisorArgs(input.provider, input.model), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt, env });
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
     if (result.status !== 0) throw new Error(`advisor-${input.provider}-exit-nonzero`);
     const parsed = extractFinal(input.provider, result.stdout);
