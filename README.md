@@ -15,6 +15,13 @@ npm install --no-audit --no-fund
 npm start
 ```
 
+### Unpacked 실행과 바로가기
+
+1. `Harness-Manager-0.13.2-unpacked-win-x64.zip`을 원하는 폴더(예: `C:\Users\user\HarnessManager`)에 압축 해제합니다.
+2. 폴더의 `Harness Manager.exe`를 우클릭 → `바로가기 만들기` → 바탕화면/시작 메뉴로 이동합니다.
+3. 바로가기 대상은 `"C:\Users\user\HarnessManager\Harness Manager.exe"`처럼 압축 해제한 실제 경로를 사용합니다. Portable은 매 실행 압축 해제가 필요하지만 Unpacked는 즉시 시작됩니다.
+4. 기존 Portable과 이전 버전 폴더는 삭제하지 않습니다.
+
 앱은 실행된 OS의 공식 설정 경로를 탐색하며 tmux나 AI CLI를 자동 실행하지 않습니다. 기존 CLI 환경의 계정 분리는 `docs/cli-environment/` 아래 ACCOUNTS, TMUX, QUICKSTART 및 HANDOFF 문서를 참고하세요.
 
 ## 번역 엔진 (Local AI / My AI / Disabled)
