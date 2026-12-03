@@ -209,9 +209,10 @@ function spawnJob(args: string[], project: string, cleanup: string[] = [], links
   const outFd = openSync(outFile, 'a'), errFd = openSync(errFile, 'a');
   let child: ReturnType<typeof spawn>;
   try {
-    child = spawn(ctx.exe, [ctx.cliPath, ...args], { env: { ...ctx.env, UAH_STATE: state }, windowsHide: true, stdio: ['ignore', outFd, errFd] });
+    child = spawn(ctx.exe, [ctx.cliPath, ...args], { env: { ...ctx.env, UAH_STATE: state }, windowsHide: true, detached: true, stdio: ['ignore', outFd, errFd] });
   } finally { closeSync(outFd); closeSync(errFd); }
   const job: Job = { id, project, pid: child.pid ?? null, child, startedAt: new Date().toISOString(), endedAt: null, code: null, outFile, errFile, cleanup, engineTaskId: links.engineTaskId, managerTaskId: links.managerTaskId, lastSync: 0 };
+  child.unref();
   child.once('exit', (code) => finish(job, code));
   child.once('error', () => finish(job, -1));
   jobs.set(id, job);

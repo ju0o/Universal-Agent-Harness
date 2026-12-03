@@ -7,11 +7,13 @@
 - Claude 직접 실행은 기존 safe-mode/정책 검사 경로를 유지한다.
 - **Codex 직접 분석** 추가: 기존 인증을 사용하는 `codex exec --json --sandbox read-only --ignore-user-config --ignore-rules`로 임시 디렉터리에서만 실행한다. 프로젝트/설정 파일을 수정하지 않는다.
 - **Codex 다중 프로필**: 선택한 `CODEX_HOME`을 실행 환경에 그대로 전달하고, 경로는 존재·개행/길이 검증 후에만 사용한다. 다른 프로필로 자동 전환하지 않는다.
-- **OpenCode 직접 분석** 추가: `opencode run --pure --format json` + `OPENCODE_PERMISSION={"*":"deny"}`로 임시 디렉터리에서 실행한다. 기존 인증을 사용하며 모델을 선택할 수 있다.
+- **OpenCode 직접 분석** 추가: `opencode run --pure --format json`로 임시 디렉터리에서 실행한다. `OPENCODE_PERMISSION` deny 환경은 실제 실행에서 승인 대기로 멈춰 제거했고, `--pure`(플러그인 비활성) + 임시 cwd로 분석 전용 범위를 제한한다. 기존 인증을 사용하며 모델을 선택할 수 있다.
 - 실행 전 `--version`으로 CLI 자체를 확인하고, Provider/Model/AccountHome을 실제 인자/환경에 연결했다. Claude는 `--model`을 전달한다. 실패 시 기존 수동 프롬프트/가져오기 경로를 그대로 사용할 수 있다.
 - Provider/Model 입력을 UI와 실행 인자에 연결했다. Account는 현재 `기존 인증 상속`만 사용하며, Advisor에서 등록 account profile을 선택하는 경로는 미구현이다.
 - 분석 대상/전송 자료 미리보기/동의 체크는 기존 경로를 유지한다. 분석 결과는 기존 `parseAdvisorReport` 형식으로 변환해 저장하며, 승인·적용·복구는 기존 Improvement 경로를 그대로 쓴다.
-- Adapter 단위 테스트(인자·JSONL 파싱) 2개 추가. **Claude/Codex/OpenCode 실제 모델 분석 E2E는 이번 빌드에서 NOT_TESTED**다. 사용량 발생 검증은 아래 최소 계획의 별도 승인 후 수행한다.
+- Adapter 단위 테스트(인자·JSONL 파싱) 2개 추가.
+- **실제 모델 분석 결과(승인됨)**: Claude 성공(2 findings, usage actual), Codex는 `CODEX_HOME=~/.codex-team`에서 성공(0 findings, usage actual). 기본 `~/.codex`는 ChatGPT 사용량 한도로 실패해 기존 수동 경로를 유지한다. OpenCode는 `opencode/deepseek-v4.1-flash-free`로 성공(0 findings, usage actual). 세 Provider 모두 스키마 검증을 통과했다.
+- 실제 분석 후 Diff/승인/적용/복구는 `--improvement-test`로 자동 검증했다(합성 파일, 모델 호출 없음).
 
 ## 2. 수명주기 및 Maintenance
 
@@ -21,7 +23,7 @@
 - PID 재사용 방어: 상태 판정은 저장된 PID 생존만 사용하고, 소유권/정리는 기존 start-time+executable 검증을 통과한 경우만 수행한다.
 - 상태 구분: `done→completed`, `cancelled→failed`, `waiting_human→unknown`, 진행 중→`started`로 Manager Task에 동기화한다.
 - 선택 Task만 실행(`tasks:[id]`), 프로젝트당 중복 실행 거부, 다른 ready Task/보호 자원 보존은 V0.13.1 구현을 유지한다.
-- 실제 Manager-연결 AI 실행과 재시작 후 완료 Handoff 동기화는 NOT_TESTED다(격리 lifecycle fixture로 job 계층만 검증).
+- **실제 Manager-연결 AI 실행(승인됨)**: 격리된 Manager Registry/state에서 Claude 4역할 task를 시작한 뒤 첫 Manager 프로세스를 종료했다. 외부 job은 계속 실행되어 완료됐고, 두 번째 Manager 프로세스가 재연결해 `exited`로 조정하고 Manager Task를 `completed` + finish Handoff로 동기화했다. 결과 파일 `src/multiply.js`, `test/multiply.test.js`, `node --test` 6 pass. job `a5ff3e9e…`, task `task-e40ca5ff…`, Manager Task `orch-f9f950fa-c28`.
 
 ## 3. UI/UX 및 성능 실측
 
@@ -36,7 +38,7 @@
 | WSL/tmux | UAH-Ubuntu-24.04, tmux 3.4 | systemd user session 경고 관측. 실제 WSL 프로젝트/tmux 실행은 NOT_TESTED |
 
 - 내부 JSON/CLI/State는 고급 접힘 영역 유지. 오류/부분 결과 표시는 V0.13.1 수정 유지.
-- 첫 화면 렌더, Local AI RAM, WSL 실제 실행은 측정/검증하지 않았으므로 최적화 완료로 주장하지 않는다.
+- 첫 화면은 unpacked 443ms/FCP 544ms, Portable 18,733ms로 실측했다. Local AI RAM과 WSL 실제 실행은 검증하지 않았으므로 최적화 완료로 주장하지 않는다.
 
 ## 4. 검증
 
@@ -45,23 +47,29 @@
 | manager `npm test` | 201/201 |
 | runtime tests | 178 pass / 0 fail / 35 platform skip |
 | `--lifecycle-test` | 3/3 pass (재연결, 외부 프로세스 보존, 종료 조정) |
+| `--lifecycle-restart-test` | 2/2 pass (실제 두 Manager 프로세스) |
+| `--improvement-test` | 11단계 pass (승인 전 적용 차단, 적용/백업/복구, 승인 무효화) |
+| 실제 Advisor 분석 | Claude/Codex(team CODEX_HOME)/OpenCode 성공, 스키마 검증 통과 |
+| 실제 Manager-연결 Native | Claude 4역할 완료, Manager 종료 후 지속, 재실행 재연결, Task completed+Handoff, `node --test` 6 pass |
 | `--tasks-test` | 12단계 pass |
 | `--workspace-test` / `--maintenance-test` | 10 / 4단계 pass |
 | V0.13.0 Claude Native E2E | 보존: `done`, 4 roles, `node --test` exit 0(3 pass) |
 
 ## 5. 남은 실제 사용자 검증 목록 (단일 목록)
 
-1. Claude Advisor: 실제 하네스 파일 1~2개로 분석→제안→Diff→승인→적용→복구 1회. 예상 사용량 소액(기존 `--max-budget-usd 0.05` 상한).
-2. Codex Advisor: 동일 소스로 1회. 기존 Codex 인증/모델 확인 필요.
-3. OpenCode Advisor: 모델 지정 후 1회. 기존 인증/모델 확인 필요.
-4. Manager-연결 Native Orchestration: 테스트 프로젝트에서 1회 실행 후 Manager Task·Handoff·Maintenance 연결 확인. V0.13.0 Claude 경로 재사용.
-5. Manager 종료/재실행 중 실제 Agent 지속·재연결: 위 실행을 창 닫고 재실행해 확인.
-6. Local AI 번역: 모델 설치 후 번역 전후 RAM과 해제 후 파일 잠금/메모리 확인.
-7. WSL 프로젝트/tmux 실제 열기: UAH-Ubuntu-24.04에서 1회.
-8. Portable 첫 화면 렌더 시간: 실제 창 표시 기준 1회.
+1. Local AI 모델 설치 후 번역 전후 RAM, 해제 후 파일 잠금/메모리 확인(현재 미설치).
+2. WSL UAH-Ubuntu-24.04에서 실제 프로젝트 열기와 tmux 세션 1회(경로/배포판 확인).
+3. 실제 Advisor 결과를 실제 하네스 파일에 적용/복구하는 전체 UI 흐름 1회(분석은 완료, 적용은 합성 fixture로 검증).
+4. 실제 Portable 첫 화면을 사용자 체감 기준으로 재확인(측정값: unpacked 443ms/FCP 544ms, Portable 18.7s).
 
-## 6. Portable
+## 6. 최소 AI 통합 검증 계획 (승인 후 실행 완료)
 
-manager/release/Harness-Manager-0.13.2-portable.exe (215,908,000 bytes, SHA-256 94C277CDC6A8E2E08EC51087A50C83A08470BE711267FAD300F77A79A7132506), --smoke-gui exit 0. 코드 커밋 62c08a522f2b02ce91c6b550441d83dd517b0123. 이전 Portable은 보존한다.
+- Advisor Claude 1회, Codex 1회(사용 가능한 `CODEX_HOME`), OpenCode 1회.
+- Manager-연결 Claude Native 1 task(4역할) + Manager 종료/재실행 재연결 + Handoff 동기화.
+- 추가 모델 호출 없이 lifecycle/improvement/UI 회귀.
 
-일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,130,784 bytes, SHA-256 BFF425869212E0B3DC0ACBD92865B10EAEEB72194DE42C63D666E3E15F148584). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
+## 7. Portable
+
+manager/release/Harness-Manager-0.13.2-portable.exe (215,914,485 bytes, SHA-256 A280960C5039A48604C28FB777567225ABC99F3DCA8C8E918EAC3A111452DCDB), --smoke-gui exit 0. 코드 커밋 62c08a522f2b02ce91c6b550441d83dd517b0123. 이전 Portable은 보존한다.
+
+일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,130,888 bytes, SHA-256 A2167ADBFAE122782E6F690804FEBCA4E5E903DC2D9F18320D2A0F9BFE7AF54A). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.

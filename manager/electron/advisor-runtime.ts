@@ -176,9 +176,9 @@ function directCli(provider: 'codex' | 'opencode'): string | null {
   return null;
 }
 
-export function externalAdvisorArgs(provider: 'codex' | 'opencode', model: string | null): string[] {
+export function externalAdvisorArgs(provider: 'codex' | 'opencode', model: string | null, prompt = ''): string[] {
   if (provider === 'codex') return ['exec', '--json', '--ignore-user-config', '--ignore-rules', '--sandbox', 'read-only', '--skip-git-repo-check', ...(model ? ['--model', model] : []), '-'];
-  return ['run', '--pure', '--format', 'json', ...(model ? ['--model', model] : []), '-'];
+  return ['run', '--pure', '--format', 'json', ...(model ? ['--model', model] : []), prompt];
 }
 
 export function extractFinal(provider: 'codex' | 'opencode', raw: string): { text: string; inputTokens?: number; outputTokens?: number } {
@@ -218,7 +218,6 @@ export async function runExternalAdvisor(input: { runId: string; provider: 'code
   const tempDir = mkdtempSync(join(tmpdir(), 'harness-advisor-'));
   const env: NodeJS.ProcessEnv = {
     ...(input.provider === 'codex' && input.accountHome ? { CODEX_HOME: input.accountHome } : {}),
-    ...(input.provider === 'opencode' ? { OPENCODE_PERMISSION: '{"*":"deny"}' } : {}),
   };
   try {
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
@@ -226,7 +225,7 @@ export async function runExternalAdvisor(input: { runId: string; provider: 'code
     const version = await runCaptured({ id: `${input.runId}:version`, command: input.cliPath, args: ['--version'], cwd: tempDir, timeoutMs: 10_000, env });
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
     if (version.status !== 0) throw new Error(`advisor-${input.provider}-version-failed`);
-    const result = await runCaptured({ id: input.runId, command: input.cliPath, args: externalAdvisorArgs(input.provider, input.model), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.prompt, env });
+    const result = await runCaptured({ id: input.runId, command: input.cliPath, args: externalAdvisorArgs(input.provider, input.model, input.prompt), cwd: tempDir, timeoutMs: ADVISOR_TIMEOUT_MS, stdin: input.provider === 'codex' ? input.prompt : '', env });
     if (cancelledRuns.has(input.runId)) throw new Error('advisor-run-cancelled');
     if (result.status !== 0) throw new Error(`advisor-${input.provider}-exit-nonzero`);
     const parsed = extractFinal(input.provider, result.stdout);
