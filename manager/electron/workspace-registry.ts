@@ -145,6 +145,7 @@ export function toNativePath(p: string | null, isWin: boolean): string {
   if (isWin) {
     const m = /^\/mnt\/([A-Za-z])\/(.*)$/.exec(s);
     if (m) return `${m[1].toUpperCase()}:\\${m[2].replace(/\//g, '\\')}`;
+    if (s.startsWith('//')) return s.replace(/\//g, '\\');
     if (s.startsWith('/')) return s;
     return s.replace(/\//g, '\\');
   }
@@ -155,6 +156,7 @@ export function toNativePath(p: string | null, isWin: boolean): string {
 
 export function isPosixInternalPath(p: string): boolean {
   const s = p.replace(/\\/g, '/');
+  if (s.startsWith('//')) return false;
   return s.startsWith('/home/') || s.startsWith('/mnt/wsl/') || (s.startsWith('/') && !s.startsWith('/mnt/'));
 }
 
@@ -184,6 +186,7 @@ export function computeSummary(rawProjects: unknown[], existing: unknown): Recor
     ...base,
     projects: rawProjects.length,
     protected: protectedCount,
+    protected_projects: protectedCount,
     by_status: byStatus,
     checkouts, worktrees, dirty_paths: dirty, unpushed_paths: unpushed,
   };

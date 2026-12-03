@@ -7,7 +7,7 @@
 
 ## Harness Manager 빠른 시작
 
-Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.12.3-portable.exe`입니다 (215,908,341 bytes, SHA-256 `74CAA5190A801E1B10B5A0F44B7FF236E27A1B429FF716728ADADC99BF3817E0`). V0.12.3은 실제 사용자 프로젝트용 Native Executor(`run-native`)를 추가해 역할별 Provider/Account/Model로 Claude/Codex/OpenCode CLI를 기존 인증·설정으로 실행하고 기존 Controller/Handoff/중지·재개·취소에 연결한 후보입니다. 실제 모델 호출 성공은 사용자가 명시적으로 검증해야 하며 이 빌드에서는 NOT_TESTED입니다. 이전 0.9.x·0.10.x·0.11.x·0.12.0~0.12.2 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
+Windows 개인용 최신 Portable 후보는 `manager/release/Harness-Manager-0.13.0-portable.exe`입니다 (215,906,483 bytes, SHA-256 `7EA26976340B2947E00455CC47900C3A61BFA350C40C787CD55E979ECEC80966`). V0.13.0은 실제 사용자 프로젝트에서 Claude planner→builder→evaluator→finish와 독립 `node --test` verifier를 실제 실행해 검증한 안정화 후보이며, Registry lock·WSL 경로·Task 소유권·Maintenance 안전·Local AI 수명주기를 보완했습니다. POSIX/WSL, Codex/OpenCode 실제 실행과 성능 정량 측정은 NOT_TESTED입니다. 이전 0.9.x·0.10.x·0.11.x·0.12.x 실행 파일은 보존했습니다. 코드를 개발 모드로 실행하려면 다음을 사용합니다. PR #35는 Draft이며 미병합·미배포입니다.
 
 ```powershell
 Set-Location manager

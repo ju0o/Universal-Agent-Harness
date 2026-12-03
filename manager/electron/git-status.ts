@@ -106,12 +106,13 @@ export function inspectGitPath(path: string): GitInfo {
     isLinkedWorktree: false, head: null, branch: null, upstream: null, ahead: 0, behind: 0,
     dirty: 0, untracked: 0, ignored: 0, stash: 0, statusClass: 'not-a-repo',
   };
-  if (!path || !existsSync(IS_WIN ? toNativePath(path, true) : path)) return { ...base, error: 'path-missing', statusClass: 'path-missing' };
+  const posixInternal = IS_WIN && isPosixInternalPath(path);
+  if (!path || (!posixInternal && !existsSync(IS_WIN ? toNativePath(path, true) : path))) return { ...base, error: 'path-missing', statusClass: 'path-missing' };
 
   // Windows GUI cannot run native git against WSL-internal POSIX paths; use `wsl git`.
   // `/mnt/<letter>/...` is converted to a native Windows path and uses git.exe.
-  const engine: 'git' | 'wsl-git' = IS_WIN && isPosixInternalPath(path) ? 'wsl-git' : 'git';
-  const gitCwd = IS_WIN ? toNativePath(path, true) : path;
+  const engine: 'git' | 'wsl-git' = posixInternal ? 'wsl-git' : 'git';
+  const gitCwd = posixInternal ? path : IS_WIN ? toNativePath(path, true) : path;
   const run = makeRunner(engine);
   const inside = run(gitCwd, ['rev-parse', '--is-inside-work-tree']);
   if (!inside.ok) {

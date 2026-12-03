@@ -5,7 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join, dirname, win32, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { scanClaude, scanSettingsLayers } from './scan.js';
 import { scanCodex, scanOpencode } from './providers.js';
@@ -28,12 +28,17 @@ import { disposeLocalModel, installLocalModel, localStatus, readLocalState, remo
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
-import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
+import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, shutdownOrchestrationJobs, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Automated UI fixtures can isolate Electron's profile registry and other app
 // metadata from the user's real Manager installation.
+const fixtureFlag = process.argv.findIndex((a) => /^--(?:improvement|translation|local-mt(?:-install|-dispose)?|inspector|tasks|workspace|maintenance|advisor|ui|mcp|hook|memory|codex-agent|open-code-mcp|remote-host)-test$/.test(a));
+if (!process.env.UAH_TEST_USERDATA && fixtureFlag >= 0) {
+  const out = process.argv[fixtureFlag + 1];
+  process.env.UAH_TEST_USERDATA = join(out && !out.startsWith('--') ? dirname(out) : tmpdir(), `uah-fixture-userdata-${process.pid}`);
+}
 if (process.env.UAH_TEST_USERDATA) {
   mkdirSync(process.env.UAH_TEST_USERDATA, { recursive: true });
   app.setPath('userData', process.env.UAH_TEST_USERDATA);
@@ -557,7 +562,7 @@ ipcMain.handle('manager:orchestration-start-live', async (_e, project: unknown, 
 ipcMain.handle('manager:orchestration-native-check', async () => orchestrationNativeCheck());
 ipcMain.handle('manager:orchestration-native-plan', async (_e, input: unknown) => {
   const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
-  return orchestrationNativePlan(typeof v.project === 'string' ? v.project.slice(0, 80) : '', typeof v.workspace === 'string' ? v.workspace.slice(0, 2048) : '', v.roles, v.allowUnattended === true, typeof v.timeoutMs === 'number' ? v.timeoutMs : 300_000);
+  return orchestrationNativePlan(typeof v.project === 'string' ? v.project.slice(0, 80) : '', typeof v.workspace === 'string' ? v.workspace.slice(0, 2048) : '', v.roles, v.allowUnattended === true, typeof v.timeoutMs === 'number' ? v.timeoutMs : 300_000, v.verifier);
 });
 ipcMain.handle('manager:orchestration-start-native', async (_e, input: unknown) => {
   const v = input && typeof input === 'object' ? input as Record<string, unknown> : {};
@@ -568,6 +573,7 @@ ipcMain.handle('manager:orchestration-start-native', async (_e, input: unknown) 
     roles: v.roles && typeof v.roles === 'object' ? v.roles as Record<string, { provider: string }> : undefined,
     allowUnattended: v.allowUnattended === true,
     timeoutMs: typeof v.timeoutMs === 'number' ? v.timeoutMs : undefined,
+    verifier: v.verifier && typeof v.verifier === 'object' ? v.verifier as { command: string; args?: string[] } : undefined,
   });
 });
 ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspaceJournalTail(typeof tail === 'number' ? tail : 30));
@@ -583,7 +589,7 @@ ipcMain.handle('manager:local-mt-install', async () => {
   return { settings: currentEngineSettings(), local: await installLocalModel() };
 });
 ipcMain.handle('manager:local-mt-remove', async () => {
-  return { settings: currentEngineSettings(), local: removeLocalModel() };
+  return { settings: currentEngineSettings(), local: await removeLocalModel() };
 });
 ipcMain.handle('manager:local-mt-test', async () => {
   return { local: localStatus(), test: await runLocalSelfTest() };
@@ -879,7 +885,7 @@ if (process.argv.includes('--scan-test')) {
   app.whenReady().then(async () => {
     try {
       const out = await translateDocumentLocal('Hello world.');
-      disposeLocalModel();
+      await disposeLocalModel();
       const enc = join(localStatus().dir, 'onnx', 'encoder_model_quantized.onnx');
       let released = false;
       for (let i = 0; i < 40; i++) {
@@ -921,3 +927,4 @@ if (process.argv.includes('--scan-test')) {
   app.whenReady().then(() => createWindow(false));
   app.on('window-all-closed', () => app.quit());
 }
+app.on('before-quit', () => { shutdownOrchestrationJobs(); });

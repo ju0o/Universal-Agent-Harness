@@ -9,7 +9,7 @@ import type {ManagedOptions,ManagedResult} from './managed-process.js';
 // The supervisor owns a newly created process group. It never restores a PID to kill.
 export async function runPosixManaged(command:string,args:string[],options:ManagedOptions):Promise<ManagedResult> {
   invariant(process.platform==='linux'||process.platform==='darwin','unsupported POSIX host');
-  invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=300_000,'invalid execution deadline');
+  invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=1_800_000,'invalid execution deadline');
   invariant(Number.isInteger(options.maxBytes??1048576)&&(options.maxBytes??1048576)>0&&(options.maxBytes??1048576)<=10485760,'invalid output limit');
   mkdirSync(options.controlRoot,{recursive:true,mode:0o700});
   const directory=mkdtempSync(join(realpathSync(options.controlRoot),'job-')),token=randomUUID();

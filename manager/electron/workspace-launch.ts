@@ -3,6 +3,7 @@
 // We do not build a terminal or an orchestration engine; we only start the
 // user's own shell/CLI when they explicitly click launch.
 import { spawn } from 'node:child_process';
+import { statSync } from 'node:fs';
 
 export type LaunchMode = 'terminal' | 'provider' | 'wsl-tmux';
 export type LaunchProvider = 'claude' | 'codex' | 'opencode';
@@ -77,20 +78,35 @@ export function buildLaunchPlan(input: { mode: string; provider?: string | null;
 
 export interface LaunchResult { ok: boolean; plan?: LaunchPlan; error?: string; pid?: number }
 
-/** Spawn the planned command detached. Caller must have validated the path and
- * that this is an explicit user action. Never used automatically. */
-export function runLaunchPlan(plan: LaunchPlan): LaunchResult {
-  try {
-    const child = spawn(plan.command, plan.args, {
-      cwd: plan.cwd,
-      env: { ...process.env, ...plan.env },
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: false,
+/** Spawn the planned command detached. Success means the OS actually spawned
+ * the process; asynchronous ENOENT/EACCES is reported as failure, never as a
+ * false "started" result. */
+export function runLaunchPlan(plan: LaunchPlan): Promise<LaunchResult> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (r: LaunchResult) => { if (!settled) { settled = true; resolve(r); } };
+    let child: ReturnType<typeof spawn>;
+    try {
+      const stat = statSync(plan.cwd);
+      if (!stat.isDirectory()) { done({ ok: false, plan, error: 'cwd-not-directory' }); return; }
+      child = spawn(plan.command, plan.args, {
+        cwd: plan.cwd,
+        env: { ...process.env, ...plan.env },
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      });
+    } catch (e) {
+      done({ ok: false, plan, error: String(e).slice(0, 200) });
+      return;
+    }
+    // A missing/unexecutable command emits 'error' instead of throwing.
+    child.once('error', (e) => done({ ok: false, plan, error: String(e).slice(0, 200) }));
+    child.once('spawn', () => {
+      child.unref();
+      done({ ok: true, plan, pid: child.pid ?? undefined });
     });
-    child.unref();
-    return { ok: true, plan, pid: child.pid ?? undefined };
-  } catch (e) {
-    return { ok: false, plan, error: String(e).slice(0, 200) };
-  }
+    // Guard against an environment where neither event fires promptly.
+    setTimeout(() => done({ ok: false, plan, error: 'spawn-timeout' }), 10_000).unref?.();
+  });
 }

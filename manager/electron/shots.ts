@@ -1697,6 +1697,7 @@ export async function maintenanceTest(outDir: string): Promise<UiTestReport> {
     const execRes = JSON.parse(execRaw) as { ok: boolean; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } };
     if (!execRes.ok) throw new Error('execute reported failure');
     if (!execRes.summary?.partial) throw new Error(`expected partial completion: ${JSON.stringify(execRes.summary)}`);
+    await win.webContents.executeJavaScript('window.confirm = () => true; true');
     await click(win, 'maintenance-execute');
     await new Promise((r) => setTimeout(r, 1500));
     await waitFor(win, 'maintenance-status-msg', 15000);

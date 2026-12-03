@@ -152,7 +152,7 @@ export function linkProcessToTask(id: string, pid: number): { ok: boolean; error
     const rawTask = (Array.isArray(read.raw.tasks) ? read.raw.tasks as unknown[] : []).find((t) => t && typeof t === 'object' && (t as Record<string, unknown>).id === id);
     const task = normalizeTask(rawTask);
     if (!task) return { ok: false, error: 'not-found' } as const;
-    const ownership = { ...task.ownership, processes: [...task.ownership.processes, { pid, startedAt: ev.startTime, command: ev.command, executable: ev.executable }] };
+    const ownership = { ...task.ownership, processes: [...task.ownership.processes.filter((p) => p.pid !== pid), { pid, startedAt: ev.startTime, command: ev.command, executable: ev.executable, verified: true }] };
     const applied = applyUpdate(read.raw, id, { ownership } as Partial<Task>);
     if (!applied.ok) return { ok: false, error: applied.error } as const;
     const done = commitTasksLocked(root, read.hash, applied.data, 'task-link-process', { task: id, pid });
@@ -201,7 +201,8 @@ export function verifyTaskOwnership(id: string): VerifyResult {
   const terminal = task.status === 'completed' || task.status === 'failed';
   const nextStatus: TaskStatus = terminal ? task.status : (alive ? 'running' : 'unknown');
   const ownership = { ...task.ownership, processes: procEvidence.map(({ alive: a, verify, reason, ...rest }) => ({ ...rest, verified: verify === 'verified' && a })) };
-  const patch: Partial<Task> = { status: nextStatus, lastCheckedAt: now, liveState: alive ? 'alive' : 'not-found', ownership };
+  const unknownEvidence = procEvidence.length === 0 || procEvidence.some((p) => p.verify === 'unavailable');
+  const patch: Partial<Task> = { status: nextStatus, lastCheckedAt: now, liveState: alive ? 'alive' : unknownEvidence ? 'unknown' : 'not-found', ownership };
   const appliedOut = withTasksLock(root, () => {
     let readNow: { raw: Record<string, unknown>; hash: string };
     try { readNow = readRaw(root); } catch (e) { return { ok: false, error: String(e).slice(0, 80) } as const; }

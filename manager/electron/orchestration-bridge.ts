@@ -5,7 +5,7 @@
 //   contract (POSIX-only by engine invariant); on Windows it is reported as
 //   unsupported, never faked as success.
 import { app } from 'electron';
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -96,26 +96,50 @@ function runCli(args: string[], project?: string, timeoutMs = TIMEOUT_MS): CliRe
 
 // ---- async jobs (long runs) ----
 export interface JobView { id: string; project: string; state: 'running' | 'exited'; code: number | null; startedAt: string; endedAt: string | null; stdoutTail: string; stderrTail: string }
-interface Job { id: string; project: string; child: ReturnType<typeof spawn>; startedAt: string; endedAt: string | null; code: number | null; out: string; err: string }
+interface Job { id: string; project: string; child: ReturnType<typeof spawn>; startedAt: string; endedAt: string | null; code: number | null; out: string; err: string; cleanup: string[] }
 const jobs = new Map<string, Job>();
 const MAX_TAIL = 40_000;
 
-function spawnJob(args: string[], project: string): { ok: true; jobId: string } | { ok: false; error: string } {
+function pruneNativeFiles(state: string): void {
+  try {
+    const entries = readdirSync(state).filter((n) => n.startsWith('native-run-') || n.startsWith('native-task-'));
+    const now = Date.now();
+    const withTime = entries.map((name) => ({ name, mtime: statSync(join(state, name)).mtimeMs })).sort((a, b) => b.mtime - a.mtime);
+    for (const [index, entry] of withTime.entries()) {
+      if (index >= 40 || now - entry.mtime > 7 * 24 * 3600_000) { try { unlinkSync(join(state, entry.name)); } catch { /* ignore */ } }
+    }
+  } catch { /* ignore */ }
+}
+
+function spawnJob(args: string[], project: string, cleanup: string[] = []): { ok: true; jobId: string } | { ok: false; error: string } {
   const ctx = cliContext();
   if (!ctx) return { ok: false, error: 'cli-not-found' };
   const state = stateRootFor(project);
   try { mkdirSync(state, { recursive: true }); } catch { /* ignore */ }
   const id = randomUUID();
   const child = spawn(ctx.exe, [ctx.cliPath, ...args], { env: { ...ctx.env, UAH_STATE: state }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const job: Job = { id, project, child, startedAt: new Date().toISOString(), endedAt: null, code: null, out: '', err: '' };
+  const job: Job = { id, project, child, startedAt: new Date().toISOString(), endedAt: null, code: null, out: '', err: '', cleanup };
   child.stdout?.on('data', (d: Buffer) => { job.out = (job.out + d.toString('utf8')).slice(-MAX_TAIL); });
   child.stderr?.on('data', (d: Buffer) => { job.err = (job.err + d.toString('utf8')).slice(-MAX_TAIL); });
-  child.on('exit', (code) => { job.code = code; job.endedAt = new Date().toISOString(); });
-  child.on('error', (e) => { job.err = (job.err + String(e)).slice(-MAX_TAIL); job.endedAt = new Date().toISOString(); job.code = -1; });
+  const finish = (code: number | null) => {
+    if (job.endedAt) return;
+    job.code = code; job.endedAt = new Date().toISOString();
+    for (const file of job.cleanup) { try { unlinkSync(file); } catch { /* keep for inspection */ } }
+  };
+  child.on('exit', (code) => finish(code));
+  child.on('error', (e) => { job.err = (job.err + String(e)).slice(-MAX_TAIL); finish(-1); });
   jobs.set(id, job);
-  // keep the registry bounded
-  if (jobs.size > 50) { const oldest = [...jobs.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0]; jobs.delete(oldest.id); }
+  // Bound the registry without dropping a still-running job's handle.
+  if (jobs.size > 50) {
+    const ended = [...jobs.values()].filter((j) => j.endedAt).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    for (const j of ended.slice(0, jobs.size - 50)) jobs.delete(j.id);
+  }
   return { ok: true, jobId: id };
+}
+export function shutdownOrchestrationJobs(): void {
+  for (const job of jobs.values()) {
+    if (!job.endedAt) { try { job.child.kill(); } catch { /* ignore */ } }
+  }
 }
 export function orchestrationJob(jobId: string): JobView | null {
   const j = jobs.get(jobId);
@@ -325,6 +349,17 @@ export interface NativeStartInput {
   roles?: Record<string, NativeRoleInput>;
   allowUnattended?: boolean;
   timeoutMs?: number;
+  verifier?: { command: string; args?: string[] };
+}
+function normalizeVerifier(input: unknown): { verifier?: { command: string; args: string[] } } | { error: string } {
+  if (input === undefined || input === null) return {};
+  if (typeof input !== 'object' || Array.isArray(input)) return { error: 'verifier-invalid' };
+  const o = input as Record<string, unknown>;
+  const command = typeof o.command === 'string' ? o.command.trim() : '';
+  if (!command || command.length > 1024 || /[\0\r\n]/.test(command)) return { error: 'verifier-command-invalid' };
+  const args = Array.isArray(o.args) ? o.args : [];
+  if (!args.every((a) => typeof a === 'string' && a.length <= 1024 && !/[\0\r\n]/.test(a))) return { error: 'verifier-args-invalid' };
+  return { verifier: { command, args: args as string[] } };
 }
 export function orchestrationStartNative(input: NativeStartInput): { ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string } {
   const project = input.project.trim(), workspace = input.workspace.trim(), goal = input.goal.trim();
@@ -334,9 +369,12 @@ export function orchestrationStartNative(input: NativeStartInput): { ok: boolean
   if (goal.length > 2000) return { ok: false, error: 'goal-too-long' };
   const normalized = normalizeRoles(input.roles);
   if ('error' in normalized) return { ok: false, error: normalized.error };
+  const verifier = normalizeVerifier(input.verifier);
+  if ('error' in verifier) return { ok: false, error: verifier.error };
   const roles = normalized.roles;
-  const timeoutMs = input.timeoutMs === undefined ? 300_000 : Math.max(30_000, Math.min(300_000, Math.round(input.timeoutMs)));
+  const timeoutMs = input.timeoutMs === undefined ? 300_000 : Math.max(30_000, Math.min(1_800_000, Math.round(input.timeoutMs)));
   const state = stateRootFor(project);
+  pruneNativeFiles(state);
 
   const linked = runCli(['project-add', project, workspace, '1', '0'], project);
   if (!linked.ok) {
@@ -370,17 +408,20 @@ export function orchestrationStartNative(input: NativeStartInput): { ok: boolean
     roles,
     allowUnattended: input.allowUnattended === true,
     timeoutMs,
+    ...(verifier.verifier ? { verifiers: { [project]: verifier.verifier } } : {}),
   }, null, 2), 'utf8');
-  const job = spawnJob(['run-native', configPath], project);
+  const job = spawnJob(['run-native', configPath], project, [taskPath, configPath]);
   if (!job.ok) return { ok: false, error: job.error, taskId, configPath };
   return { ok: true, taskId, jobId: job.jobId, configPath };
 }
 /** Write the exact engine config without starting anything (dry run). */
-export function orchestrationNativePlan(project: string, workspace: string, rolesInput: unknown, allowUnattended = false, timeoutMs = 300_000): { ok: boolean; error?: string; configPath?: string; config?: unknown } {
+export function orchestrationNativePlan(project: string, workspace: string, rolesInput: unknown, allowUnattended = false, timeoutMs = 300_000, verifierInput?: unknown): { ok: boolean; error?: string; configPath?: string; config?: unknown } {
   if (!project.trim() || !workspace.trim()) return { ok: false, error: 'project-and-workspace-required' };
   if (!existsSync(workspace)) return { ok: false, error: 'workspace-not-found' };
   const normalized = normalizeRoles(rolesInput);
   if ('error' in normalized) return { ok: false, error: normalized.error };
+  const verifier = normalizeVerifier(verifierInput);
+  if ('error' in verifier) return { ok: false, error: verifier.error };
   const config = {
     mode: 'native',
     workspaces: { [project]: workspace },
@@ -389,7 +430,8 @@ export function orchestrationNativePlan(project: string, workspace: string, role
     waitForDecisionsMs: 0,
     roles: normalized.roles,
     allowUnattended: allowUnattended === true,
-    timeoutMs: Math.max(30_000, Math.min(300_000, Math.round(timeoutMs))),
+    timeoutMs: Math.max(30_000, Math.min(1_800_000, Math.round(timeoutMs))),
+    ...(verifier.verifier ? { verifiers: { [project]: verifier.verifier } } : {}),
   };
   const configPath = join(stateRootFor(project), `native-run-${randomUUID()}.json`);
   writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');

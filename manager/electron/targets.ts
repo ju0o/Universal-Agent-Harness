@@ -70,12 +70,16 @@ function runReg(args: string[]): string {
   return result.status === 0 ? (result.stdout ?? '') : '';
 }
 
+let wslCache: { at: number; platform: NodeJS.Platform; value: WslDistribution[] } | null = null;
 export function discoverWslDistributions(platform: NodeJS.Platform = process.platform): WslDistribution[] {
   if (platform !== 'win32') return [];
-  return parseRegistryKeys(runReg(['query', LXSS_KEY])).flatMap((key) => {
+  if (wslCache && wslCache.platform === platform && Date.now() - wslCache.at < 30_000) return wslCache.value;
+  const value = parseRegistryKeys(runReg(['query', LXSS_KEY])).flatMap((key) => {
     const name = parseRegistryString(runReg(['query', key, '/v', 'DistributionName']), 'DistributionName');
     return name ? [{ id: name.toLocaleLowerCase('en-US'), name }] : [];
   }).sort((a, b) => a.name.localeCompare(b.name));
+  wslCache = { at: Date.now(), platform, value };
+  return value;
 }
 
 export function wslShareRoot(distribution: string): string {

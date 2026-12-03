@@ -59,7 +59,7 @@ export class Store {
         }
       }
       const timeout = (plan as {timeoutMs?: unknown}).timeoutMs;
-      invariant(timeout === undefined || (Number.isInteger(timeout) && (timeout as number) >= 30_000 && (timeout as number) <= 300_000), 'invalid plan timeout');
+      invariant(timeout === undefined || (Number.isInteger(timeout) && (timeout as number) >= 30_000 && (timeout as number) <= 1_800_000), 'invalid plan timeout');
       invariant((plan as {allowUnattended?: unknown}).allowUnattended === undefined || typeof (plan as {allowUnattended?: unknown}).allowUnattended === 'boolean', 'invalid unattended flag');
     }
     this.tx(() => {

@@ -19,15 +19,17 @@ const ACTIVE_STATUSES = new Set(['registered', 'started', 'running', 'unknown'])
 
 function dirSize(path: string): number {
   let total = 0, seen = 0;
-  const walk = (p: string) => {
-    if (seen > MAX_SCAN_ENTRIES) return;
+  const walk = (p: string, depth: number) => {
+    if (seen > MAX_SCAN_ENTRIES || depth > 32) return;
     try {
-      const st = statSync(p);
+      const st = statSync(p, { throwIfNoEntry: false });
+      if (!st) return;
+      if (st.isSymbolicLink()) return;
       if (st.isFile()) { total += st.size; seen++; return; }
-      if (st.isDirectory()) { seen++; for (const name of readdirSync(p)) walk(join(p, name)); }
+      if (st.isDirectory()) { seen++; for (const name of readdirSync(p)) walk(join(p, name), depth + 1); }
     } catch { /* skip unreadable */ }
   };
-  walk(path);
+  walk(path, 0);
   return total;
 }
 
@@ -52,9 +54,9 @@ function isBranchMerged(baseCwd: string | undefined, branch: string | null): boo
 function norm(p: string): string { return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase(); }
 
 interface ActiveRefs { pids: Set<number>; paths: Set<string> }
-function activeRefs(excludeTaskId: string): ActiveRefs {
+function activeRefs(tasks: Task[], excludeTaskId: string): ActiveRefs {
   const pids = new Set<number>(); const paths = new Set<string>();
-  for (const t of getTasksState().tasks) {
+  for (const t of tasks) {
     if (t.id === excludeTaskId || !ACTIVE_STATUSES.has(t.status)) continue;
     for (const p of t.ownership.processes) pids.add(p.pid);
     if (t.ownership.worktreePath) paths.add(norm(t.ownership.worktreePath));
@@ -71,15 +73,17 @@ export function previewMaintenance(taskId?: string): MaintenancePreviewResult {
   if (!root) return { ok: false, error: 'registry-not-configured' };
   const allTasks = getTasksState().tasks;
   const tasks = allTasks.filter((t) => t.status === 'completed' && (!taskId || t.id === taskId));
-  const roots = projectRoots();
+  const workspaceState = getState();
+  const roots = workspaceState.projects.flatMap((p) => [p.primaryPath, p.plannedPath].filter((x): x is string => !!x));
+  const projectById = new Map(workspaceState.projects.map((p) => [p.id, p]));
   const host = currentHostLabel();
   const out: MaintenanceCandidate[] = [];
   for (const task of tasks) {
-    const project = getState().projects.find((p) => p.id === task.projectId);
+    const project = projectById.get(task.projectId);
     const blocked = project?.protected === true || (project?.status ?? '').toUpperCase() === 'PROTECTED';
     const archived = project?.archived === true;
     const baseReason = blocked ? 'protected-project' : archived ? 'archived-project' : null;
-    const refs = activeRefs(task.id);
+    const refs = activeRefs(allTasks, task.id);
 
     // Worktree
     const wtPath = task.ownership.worktreePath ?? task.worktreePath;
@@ -122,9 +126,12 @@ export function previewMaintenance(taskId?: string): MaintenancePreviewResult {
 }
 
 export interface MaintenanceResult { id: string; kind: string; status: 'removed' | 'terminated' | 'preserved' | 'failed'; detail: string }
-export interface MaintenanceExecuteResult { ok: boolean; error?: string; results?: MaintenanceResult[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }
+export interface MaintenanceExecuteResult { ok: boolean; error?: string; warning?: string; results?: MaintenanceResult[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }
 
-function killOwned(pid: number): boolean {
+function killOwned(pid: number, record: { startedAt?: string; executable?: string; host?: string } | undefined, currentHost: string): boolean {
+  if (!record) return false;
+  const recheck = verifyCleanupOwnership({ pid, startedAt: record.startedAt, executable: record.executable, host: record.host }, { currentHost });
+  if (!recheck.owned || !recheck.evidence.alive) return false;
   try { process.kill(pid); } catch { return false; }
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
@@ -149,6 +156,7 @@ export function executeMaintenance(ids: string[], taskId?: string): MaintenanceE
   const host = currentHostLabel();
   try {
     for (const id of ids) {
+      lock.touch();
       const safe = byId.get(id);
       if (!safe) {
         const pres = preserveById.get(id);
@@ -171,7 +179,7 @@ export function executeMaintenance(ids: string[], taskId?: string): MaintenanceE
         const record = task?.ownership.processes.find((p) => p.pid === c.pid);
         const r = verifyCleanupOwnership({ pid: c.pid, startedAt: record?.startedAt, executable: record?.executable, host: task?.host }, { currentHost: host });
         if (!r.owned || !r.evidence.alive) { results.push({ id: c.id, kind: c.kind, status: 'preserved', detail: r.reason }); continue; }
-        if (killOwned(c.pid)) results.push({ id: c.id, kind: c.kind, status: 'terminated', detail: 'verified owned process ended' });
+        if (killOwned(c.pid, { ...record, host: task?.host }, host)) results.push({ id: c.id, kind: c.kind, status: 'terminated', detail: 'verified owned process ended' });
         else results.push({ id: c.id, kind: c.kind, status: 'failed', detail: 'process still alive' });
       } else if (c.kind === 'temp' && c.path) {
         const cls = task ? classifyTempAsset({ path: c.path, taskId: task.id, workspace: task.workspacePath, projectRoots: projectRoots(), tmpRoot: tmpdir() }) : { eligible: false, reason: 'no-task' };
@@ -189,7 +197,9 @@ export function executeMaintenance(ids: string[], taskId?: string): MaintenanceE
       mkdirSync(join(root, 'Registry'), { recursive: true });
       writeFileSync(join(root, 'Registry', 'journal.jsonl'), `${JSON.stringify({ ts: new Date().toISOString(), action: 'maintenance', taskId: taskId ?? null, selected: ids, results, removed, terminated, preserved, failed, partial })}\n`, { encoding: 'utf8', flag: 'a' });
     } catch {
-      return { ok: false, error: 'journal-failed', results, summary: { removed, terminated, preserved, failed, partial } };
+      // Destructive work already happened; report it with a warning instead of
+      // pretending the whole run failed and hiding partial results.
+      return { ok: true, warning: 'journal-failed', results, summary: { removed, terminated, preserved, failed, partial } };
     }
     return { ok: true, results, summary: { removed, terminated, preserved, failed, partial } };
   } finally { lock.release(); }

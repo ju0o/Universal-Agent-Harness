@@ -34,3 +34,18 @@ describe('native launch plan (explicit, no spawn)', () => {
     assert.equal(buildLaunchPlan({ mode: 'provider', provider: 'claude', codexHome: 'F:\\codex1', cwd: 'F:\\p', platform: 'win32' }).ok, false);
   });
 });
+
+describe('stabilization regressions', () => {
+  it('reports asynchronous spawn failure instead of success', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { runLaunchPlan } = await import('./workspace-launch.js');
+    const dir = mkdtempSync(join(tmpdir(), 'uah-launch-'));
+    try {
+      const r = await runLaunchPlan({ mode: 'terminal', provider: null, cwd: dir, shell: 'posix', command: join(dir, 'does-not-exist'), args: [], env: {}, note: '' });
+      assert.equal(r.ok, false);
+      assert.ok(r.error && r.error.length > 0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});

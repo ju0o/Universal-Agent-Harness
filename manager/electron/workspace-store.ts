@@ -4,7 +4,8 @@
 // Root resolution: userData setting > $WS_ROOT > none. Never hardcodes a
 // personal absolute path as a product default.
 import { app, shell } from 'electron';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, rmSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import {
@@ -71,8 +72,12 @@ export interface WorkspaceState {
 function toDto(p: WorkspaceProject): WorkspaceProjectDto {
   const { primary, planned_path, ...rest } = p;
   const primaryPath = primary ? toNativePath(primary.path, IS_WIN) : null;
+  const checkouts = (rest.checkouts ?? []).map((c) => ({ ...c, path: toNativePath(c.path, IS_WIN) }));
+  const worktrees = (rest.worktrees ?? []).map((w) => ({ ...w, path: toNativePath(w.path, IS_WIN) }));
   return {
     ...rest,
+    checkouts,
+    worktrees,
     primaryPath,
     plannedPath: planned_path ? toNativePath(planned_path, IS_WIN) : null,
     exists: primaryPath ? existsSync(primaryPath) : false,
@@ -146,7 +151,8 @@ function commit(root: string, expectedHash: string, data: Record<string, unknown
 
 function commitLocked(root: string, expectedHash: string, data: Record<string, unknown>, action: string, meta: Record<string, unknown>): { ok: true } | { ok: false; error: string } {
   const path = registryPath(root);
-  const currentHash = fileHash(readFileSync(path, 'utf8'));
+  const originalText = readFileSync(path, 'utf8');
+  const currentHash = fileHash(originalText);
   if (currentHash !== expectedHash) return { ok: false, error: 'registry-changed-externally' };
 
   const bdir = backupDir(root);
@@ -161,7 +167,13 @@ function commitLocked(root: string, expectedHash: string, data: Record<string, u
   const next = { ...data, summary: computeSummary(projects, data.summary) };
   const tmp = `${path}.tmp`;
   try {
-    writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8');
+    // Preserve the existing writer's newline style/trailing newline so GUI and
+    // ws.py do not produce spurious whole-file diffs on every write.
+    const eol = originalText.includes('\r\n') ? '\r\n' : '\n';
+    let text = JSON.stringify(next, null, 2);
+    if (eol === '\r\n') text = text.replace(/\n/g, '\r\n');
+    if (originalText.endsWith('\n')) text += eol;
+    writeFileSync(tmp, text, 'utf8');
     renameSync(tmp, path);
   } catch {
     try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
@@ -227,6 +239,8 @@ export async function openProject(id: string): Promise<OpenResult> {
   if (!raw) return { ok: false, error: 'no-primary-path' };
   if (IS_WIN && isPosixInternalPath(raw)) return { ok: false, error: 'posix-internal-path', path: raw };
   if (!existsSync(raw)) return { ok: false, error: 'path-missing', path: raw };
+  try { if (!statSync(raw).isDirectory()) return { ok: false, error: 'path-not-directory', path: raw }; }
+  catch { return { ok: false, error: 'path-missing', path: raw }; }
   const err = await shell.openPath(raw);
   // shell.openPath resolves to '' on success, a message on failure.
   if (err) return { ok: false, error: err, path: raw };
@@ -263,11 +277,27 @@ export function planProjectLaunch(id: string, req: LaunchRequest): { ok: true; p
   const p = state.projects.find((x) => x.id.toLowerCase() === id.toLowerCase());
   if (!p) return { ok: false, error: 'not-found' };
   if (!p.primaryPath) return { ok: false, error: 'no-primary-path' };
-  if (req.mode !== 'wsl-tmux' && IS_WIN && isPosixInternalPath(p.primaryPath)) return { ok: false, error: 'posix-internal-path' };
-  if (!existsSync(p.primaryPath)) return { ok: false, error: 'path-missing' };
+  let cwd = p.primaryPath;
+  if (req.mode === 'wsl-tmux') {
+    if (IS_WIN) {
+      // tmux runs inside WSL, so it needs the POSIX form (/home/... or /mnt/...).
+      cwd = toNativePath(p.primaryPath, false);
+      const escaped = cwd.replace(/'/g, "'\\''");
+      const probe = spawnSync('wsl.exe', ['-e', 'bash', '-lc', `test -d '${escaped}'`], { encoding: 'utf8', timeout: 15_000, windowsHide: true });
+      if (probe.error || probe.status !== 0) return { ok: false, error: 'path-missing' };
+    } else {
+      try { if (!statSync(cwd).isDirectory()) return { ok: false, error: 'path-not-directory' }; }
+      catch { return { ok: false, error: 'path-missing' }; }
+    }
+  } else {
+    if (IS_WIN && isPosixInternalPath(p.primaryPath)) return { ok: false, error: 'posix-internal-path' };
+    if (!existsSync(p.primaryPath)) return { ok: false, error: 'path-missing' };
+    try { if (!statSync(p.primaryPath).isDirectory()) return { ok: false, error: 'path-not-directory' }; }
+    catch { return { ok: false, error: 'path-missing' }; }
+  }
   if (req.codexHome && !existsSync(req.codexHome)) return { ok: false, error: 'codex-home-missing' };
   return buildLaunchPlan({
-    mode: req.mode, provider: req.provider ?? null, codexHome: req.codexHome ?? null, cwd: p.primaryPath,
+    mode: req.mode, provider: req.provider ?? null, codexHome: req.codexHome ?? null, cwd,
     session: req.session ?? null,
     platform: process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux',
   });
@@ -275,7 +305,7 @@ export function planProjectLaunch(id: string, req: LaunchRequest): { ok: true; p
 
 /** Launch only when explicitly requested by the user. Preflights the required
  * executable so a missing CLI/terminal is reported as failure, not success. */
-export function launchProject(id: string, req: LaunchRequest): LaunchResult {
+export async function launchProject(id: string, req: LaunchRequest): Promise<LaunchResult> {
   const planned = planProjectLaunch(id, req);
   if (!planned.ok) return { ok: false, error: planned.error };
   const need = planned.plan.requires;

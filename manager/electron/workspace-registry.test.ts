@@ -109,3 +109,16 @@ describe('register and metadata-only path change', () => {
     assert.equal(applyPlannedPath(raw, 'gamma', '').ok, false);
   });
 });
+
+describe('stabilization regressions', () => {
+  it('preserves UNC paths and does not treat them as WSL-internal', () => {
+    assert.equal(toNativePath('//wsl$/Ubuntu/home/uah', true), '\\\\wsl$\\Ubuntu\\home\\uah');
+    assert.equal(isPosixInternalPath('//wsl$/Ubuntu/home/uah'), false);
+  });
+  it('writes the CLI protected summary key too', async () => {
+    const { computeSummary } = await import('./workspace-registry.js');
+    const summary = computeSummary([{ status: 'ACTIVE', protected: true }, { status: 'ACTIVE', protected: false }], {});
+    assert.equal(summary.protected, 1);
+    assert.equal(summary.protected_projects, 1);
+  });
+});

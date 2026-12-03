@@ -37,4 +37,24 @@ describe('registry advisory lock', () => {
       assert.equal(existsSync(lock), false);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
+
+  it('does not delete a newer lock after losing its lease', () => {
+    const root = mkdtempSync(join(tmpdir(), 'uah-lock-'));
+    mkdirSync(join(root, 'Registry'));
+    const lockFile = join(root, 'Registry', '.lock');
+    try {
+      const a = acquireRegistryLock(root);
+      assert.ok(a.ok);
+      if (!a.ok) return;
+      const old = new Date(Date.now() - 2 * 60_000);
+      utimesSync(lockFile, old, old);
+      const b = acquireRegistryLock(root);
+      assert.ok(b.ok, 'stale lock should be reclaimed');
+      if (!b.ok) return;
+      a.release();
+      assert.equal(existsSync(lockFile), true, 'old holder must not delete the new lock');
+      b.release();
+      assert.equal(existsSync(lockFile), false);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
 });

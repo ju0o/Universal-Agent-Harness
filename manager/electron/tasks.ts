@@ -174,7 +174,7 @@ export function applyUpdate(raw: Record<string, unknown>, id: string, patch: Par
       if (!TASK_STATUSES.includes(patch.status as TaskStatus)) return { ok: false, error: 'status-invalid' };
       next.status = patch.status as TaskStatus;
       if (next.status === 'completed') next.endedAt = next.endedAt ?? now;
-      if (next.status === 'running') next.startedAt = next.startedAt ?? now;
+      if (next.status === 'running' || next.status === 'started') next.startedAt = next.startedAt ?? now;
     } else (next as unknown as Record<string, unknown>)[key] = patch[key];
   }
   const copy = list.slice(); copy[idx] = next;
@@ -208,7 +208,7 @@ export function summarizeTasks(tasks: Task[]): Record<string, number> {
 /** W4 data contract: the resources this task claims ownership of (no deletion). */
 export function ownedResources(task: Task): { processes: OwnedProcess[]; worktreePaths: string[]; tempAssets: string[]; tmux: { session: string | null; pane: string | null } } {
   return {
-    processes: task.ownership.processes.filter((p) => p.verified !== false),
+    processes: task.ownership.processes.filter((p) => p.verified === true),
     worktreePaths: [task.ownership.worktreePath ?? task.worktreePath].filter((p): p is string => !!p),
     tempAssets: task.ownership.tempAssets.slice(),
     tmux: { session: task.ownership.tmuxSession ?? task.tmuxSession, pane: task.ownership.tmuxPane ?? task.tmuxPane },

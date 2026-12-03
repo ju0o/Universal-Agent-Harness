@@ -3,6 +3,7 @@
 // protected, active, or unverified resources.
 import type { GitInfo } from './git-status.js';
 import { lstatSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -54,8 +55,9 @@ export function isWorktreeSafeForCleanup(g: GitInfo, opts: { merged: boolean | n
 
 /** A task's own temp directory. Only assets under this root can be task-owned. */
 export function taskTempRoot(taskId: string): string {
-  const safe = taskId.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80) || 'task';
-  return join(tmpdir(), 'harness-manager-tasks', safe);
+  const safe = taskId.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) || 'task';
+  const digest = createHash('sha256').update(taskId).digest('hex').slice(0, 12);
+  return join(tmpdir(), 'harness-manager-tasks', `${safe}-${digest}`);
 }
 
 /**

@@ -187,9 +187,19 @@ export function protectInline(text: string): { protected: string; values: string
   return { protected: protectedText, values };
 }
 
-/** Restore sentinels produced by protectInline. */
+/** Restore sentinels produced by protectInline. Fails loudly if the model
+ * dropped/altered one; silently losing code or URLs is worse than an error. */
 export function restoreInline(text: string, values: string[]): string {
-  return text.replace(/\u0000(\d+)\u0000/g, (_m, idx) => values[Number(idx)] ?? '');
+  const seen = new Set<number>();
+  let invalid = false;
+  const out = text.replace(/\u0000(\d+)\u0000/g, (_m, idx) => {
+    const i = Number(idx);
+    seen.add(i);
+    if (!Number.isInteger(i) || i < 0 || i >= values.length) { invalid = true; return ''; }
+    return values[i];
+  });
+  if (invalid || seen.size !== values.length) throw new Error('inline-protection-lost');
+  return out;
 }
 
 /** Reassemble content from segments after translating prose segments. */

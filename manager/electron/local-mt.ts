@@ -3,7 +3,7 @@
 // runtime is not installed. Never touches user harness files.
 import { app } from 'electron';
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, renameSync, writeFileSync, copyFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, renameSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   LOCAL_MODEL_MANIFEST, validateLocalSampleOutput, targetTokenizerFiles,
@@ -79,12 +79,14 @@ export function readLocalState(): InstalledState | null {
 
 export function localStatus(): LocalStatus {
   const state = readLocalState();
-  const installed = state !== null && existsSync(join(localModelRoot(), 'onnx', 'encoder_model_quantized.onnx'));
+  const encoder = join(localModelRoot(), 'onnx', 'encoder_model_quantized.onnx');
+  const installed = state !== null && existsSync(encoder);
+  const intact = installed && installedFilesIntact(state);
   return {
     runtimeAvailable: true,
     installed,
     version: state?.version ?? null,
-    versionMatches: installed && state?.version === MANIFEST.version,
+    versionMatches: intact && state?.version === MANIFEST.version,
     dir: localModelRoot(),
     approximateBytes: MANIFEST.approximateBytes,
     license: MANIFEST.license,
@@ -94,6 +96,19 @@ export function localStatus(): LocalStatus {
   };
 }
 
+/** Cheap installed-tree check: every recorded file must still exist with the
+ * recorded size. Full SHA-256 is verified during install; this detects deleted
+ * or truncated files without hashing hundreds of MB on every status call. */
+function installedFilesIntact(state: InstalledState | null): boolean {
+  if (!state) return false;
+  if (!state.files.length) return existsSync(join(localModelRoot(), 'onnx', 'encoder_model_quantized.onnx'));
+  for (const file of state.files) {
+    try { if (statSync(join(localModelRoot(), file.path)).size !== file.bytes) return false; }
+    catch { return false; }
+  }
+  return true;
+}
+
 function sha256File(path: string): { sha256: string; bytes: number } {
   const buf = readFileSync(path);
   return { sha256: createHash('sha256').update(buf).digest('hex'), bytes: buf.length };
@@ -101,7 +116,7 @@ function sha256File(path: string): { sha256: string; bytes: number } {
 
 async function downloadToFile(url: string, dest: string, expectedSha: string, expectedBytes: number): Promise<void> {
   mkdirSync(dirname(dest), { recursive: true });
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(600_000) });
   if (!res.ok || !res.body) throw new Error(`download-failed:${res.status}`);
   const hash = createHash('sha256');
   let bytes = 0;
@@ -165,7 +180,7 @@ export function installLocalModel(): Promise<LocalStatus> {
       await disposeRuntime(testRuntime);
       testRuntime = null;
       // Release any handles from the running install before swapping directories.
-      disposeLocalModel();
+      await disposeLocalModel();
       commitInstall(tmp, root);
       writeNotice(root);
       return localStatus();
@@ -178,8 +193,8 @@ export function installLocalModel(): Promise<LocalStatus> {
   return installing.finally(() => { installing = null; });
 }
 
-export function removeLocalModel(): LocalStatus {
-  disposeLocalModel();
+export async function removeLocalModel(): Promise<LocalStatus> {
+  await disposeLocalModel();
   rmSync(localModelRoot(), { recursive: true, force: true });
   return localStatus();
 }
@@ -192,16 +207,16 @@ async function transformersModule(): Promise<typeof import('@huggingface/transfo
 function armIdleDispose(): void {
   if (!runtime) return;
   if (runtime.disposeTimer) clearTimeout(runtime.disposeTimer);
-  runtime.disposeTimer = setTimeout(() => { disposeLocalModel(); }, IDLE_DISPOSE_MS);
+  runtime.disposeTimer = setTimeout(() => { void disposeLocalModel(); }, IDLE_DISPOSE_MS);
   runtime.disposeTimer.unref?.();
 }
 
-export function disposeLocalModel(): void {
+export async function disposeLocalModel(): Promise<void> {
   if (runtime?.disposeTimer) clearTimeout(runtime.disposeTimer);
   // Explicitly release ONNX sessions (native memory), not just the JS reference.
   const model = runtime?.model as { dispose?: () => Promise<unknown> | unknown } | undefined;
   if (model && typeof model.dispose === 'function') {
-    try { void Promise.resolve(model.dispose()).catch(() => { /* already gone */ }); } catch { /* ignore */ }
+    try { await Promise.resolve(model.dispose()); } catch { /* already gone */ }
   }
   runtime = null;
   loading = null;

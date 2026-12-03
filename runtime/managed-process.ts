@@ -17,7 +17,7 @@ export function executablePath(name:string) {
 }
 export async function runManaged(command:string,args:string[],options:ManagedOptions):Promise<ManagedResult> {
   if(process.platform!=='win32')return runPosixManaged(command,args,options);
-  invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=300_000,'invalid execution deadline');
+  invariant((options.timeoutMs??30_000)>0&&(options.timeoutMs??30_000)<=1_800_000,'invalid execution deadline');
   mkdirSync(options.controlRoot,{recursive:true});
   const directory=mkdtempSync(join(realpathSync(options.controlRoot),'job-')),token=randomUUID();
   writeFileSync(join(directory,'.uah-owner'),token,{flag:'wx'});

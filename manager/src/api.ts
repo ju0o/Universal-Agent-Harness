@@ -304,7 +304,7 @@ declare global {
     taskLinkProcess: (id: string, pid: number) => Promise<{ ok: boolean; error?: string; task?: TaskDto; state?: TasksStateDto }>;
     taskOwned: (id: string) => Promise<unknown>;
     maintenancePreview: (taskId?: string) => Promise<{ ok: boolean; error?: string; preview?: MaintenancePreviewDto; registeredTaskIds?: string[] }>;
-    maintenanceExecute: (input: { ids: string[]; taskId?: string }) => Promise<{ ok: boolean; error?: string; results?: MaintenanceResultDto[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }>;
+    maintenanceExecute: (input: { ids: string[]; taskId?: string }) => Promise<{ ok: boolean; error?: string; warning?: string; results?: MaintenanceResultDto[]; summary?: { removed: number; terminated: number; preserved: number; failed: number; partial: boolean } }>;
     orchestrationStatus: (force?: boolean) => Promise<OrchestrationStatusDto>;
     orchestrationSettingsGet: () => Promise<{ settings: { cliPath: string | null; source: string }; cliPath: string | null; status: OrchestrationStatusDto }>;
     orchestrationSettingsSet: (input: { cliPath?: string | null; stateRoot?: string | null }) => Promise<OrchestrationStatusDto>;
@@ -322,8 +322,8 @@ declare global {
     orchestrationLiveTemplate: (project: string, root: string) => Promise<{ ok: boolean; error?: string; config?: unknown }>;
     orchestrationStartLive: (project: string, configPath: string) => Promise<{ ok: boolean; error?: string; jobId?: string }>;
     orchestrationNativeCheck: () => Promise<{ supported: boolean; platform: string; providers: Array<{ provider: string; executable: string | null; available: boolean }>; accounts: Array<{ id: string; provider: string; model: string | null }>; reasons: string[] }>;
-    orchestrationNativePlan: (input: { project: string; workspace: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number }) => Promise<{ ok: boolean; error?: string; configPath?: string; config?: unknown }>;
-    orchestrationStartNative: (input: { project: string; workspace: string; goal: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number }) => Promise<{ ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string }>;
+    orchestrationNativePlan: (input: { project: string; workspace: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number; verifier?: { command: string; args?: string[] } }) => Promise<{ ok: boolean; error?: string; configPath?: string; config?: unknown }>;
+    orchestrationStartNative: (input: { project: string; workspace: string; goal: string; roles: Record<string, { provider: string; account?: string | null; model?: string | null }>; allowUnattended?: boolean; timeoutMs?: number; verifier?: { command: string; args?: string[] } }) => Promise<{ ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string }>;
     advisorDraft: (input: { runId: string; targetId: string; provider: import('../electron/advisor-shared.js').AdvisorProvider; check: import('../electron/advisor-shared.js').AdvisorCheck; path: string; kindLabel?: string; title?: string; problem?: string; recommendations?: string[] }) => Promise<{ text: string; hash: string; size: number; masked: boolean; sentContent: string; usage?: { inputTokens?: number; outputTokens?: number; actual: boolean } }>;
     improvementHistory: () => Promise<import('../electron/improvement.js').ImprovementProposal[]>;
     improvementSave: (input: unknown) => Promise<import('../electron/improvement.js').ImprovementProposal[]>;

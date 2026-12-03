@@ -23,6 +23,7 @@ export interface NativeRunConfig {
   allowUnattended?:boolean;
   timeoutMs?:number;
   resumeSessions?:Record<string,string>;
+  verifiers?:Record<string,{command:string;args?:string[]}>;
 }
 export interface ResolvedRole {
   provider:Exclude<Provider,'mock'>;
@@ -46,7 +47,7 @@ export function resolveRole(task:Task,config:Pick<NativeRunConfig,'roles'|'allow
   invariant(model===null||(typeof model==='string'&&model.length>0&&model.length<=200&&!/[\0\r\n]/.test(model)),'invalid model selection');
   const allowUnattended=config.allowUnattended===true||plan.allowUnattended===true;
   const timeoutMs=config.timeoutMs??plan.timeoutMs??300_000;
-  invariant(Number.isInteger(timeoutMs)&&timeoutMs>=30_000&&timeoutMs<=300_000,'native timeout must be 30s..300s');
+  invariant(Number.isInteger(timeoutMs)&&timeoutMs>=30_000&&timeoutMs<=1_800_000,'native timeout must be 30s..1800s');
   return {provider:provider as Exclude<Provider,'mock'>,account,model,allowUnattended,timeoutMs};
 }
 function inside(parent:string,child:string){const r=relative(parent,child);return r===''||(r!=='..'&&!r.startsWith('..'+sep)&&!isAbsolute(r));}
@@ -95,7 +96,21 @@ export async function executeNativeTask(task:Task,config:NativeRunConfig,signal:
     const schema=join(dir,'handoff.schema.json');writeFileSync(schema,JSON.stringify(handoffSchema(task)),{mode:0o600});
     store?.event(task.id,'native_bound',{executionId,provider:selection.provider,model:selection.model,account:binding?.profileId??null,accountMode:binding?'profile':'inherited',workspace,host:process.platform,allowUnattended:selection.allowUnattended});
     const credentialArgs=binding?providerAccountArguments(selection.provider):[];
-    const call=nativeCall(task.role,selection,nativePrompt(task),schema,workspace,binding?.resumeSessionId??config.resumeSessions?.[task.id]??null,credentialArgs);
+    // Independent verifier evidence is separate from the model's self-report.
+    const spec=config.verifiers?.[task.project];
+    let verification:{outcome:'pass'|'fail';checks:Handoff['checks']}|undefined;
+    let prompt=nativePrompt(task);
+    if(spec&&(task.role==='evaluator'||task.role==='finish')){
+      invariant(typeof spec.command==='string'&&spec.command.trim()&&Array.isArray(spec.args??[])&&(spec.args??[]).every(a=>typeof a==='string'&&!/[\0\r\n]/.test(a)),'invalid verifier command/args');
+      const verified=await runManaged(spec.command,spec.args??[],{cwd:workspace,controlRoot:join(config.controlRoot,'jobs'),env,timeoutMs:Math.min(selection.timeoutMs,1_800_000),maxBytes:1_048_576,signal,store,taskId:task.id});
+      const outcome=verified.reason==='exit'&&verified.exitCode===0?'pass':'fail';
+      verification={outcome,checks:[{command:[spec.command,...(spec.args??[])].join(' '),result:outcome==='pass'?'PASS':'FAIL',artifact:join(verified.directory,'stdout.txt')}]};
+      writeFileSync(join(dir,'verifier.json'),JSON.stringify({command:spec.command,args:spec.args??[],code:verified.exitCode,reason:verified.reason,allExited:verified.allExited,remaining:verified.remaining,outcome,process:verified.token},null,2),{mode:0o600});
+      store?.event(task.id,'native_verifier',{outcome,code:verified.exitCode,reason:verified.reason,command:spec.command,args:spec.args??[],allExited:verified.allExited,remaining:verified.remaining});
+      invariant(verified.allExited&&verified.remaining===0,'verifier cleanup not proven; resources preserved for reconciliation');
+      prompt+=`\n\nController ran the project verifier (independent evidence): exit=${String(verified.exitCode)}, outcome=${outcome}. Use outcome ${outcome}; if fail use failure {"code":"VERIFIER_FAILED","reason":"project verifier failed","route":"builder"}.`;
+    }
+    const call=nativeCall(task.role,selection,prompt,schema,workspace,binding?.resumeSessionId??config.resumeSessions?.[task.id]??null,credentialArgs);
     const result=await runManaged(call.command,call.args,{cwd:workspace,controlRoot:join(config.controlRoot,'jobs'),env,stdin:call.stdin,timeoutMs:selection.timeoutMs,maxBytes:2_097_152,signal,store,taskId:task.id});
     const receipt={executionId,task:task.id,provider:selection.provider,account:binding?.profileId??null,accountMode:binding?'profile':'inherited',model:binding?.model??selection.model,workspace,code:result.exitCode,reason:result.reason,allExited:result.allExited,remaining:result.remaining,wallMs:result.wallMs??null,process:result.token};
     writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2),{mode:0o600});
@@ -104,6 +119,11 @@ export async function executeNativeTask(task:Task,config:NativeRunConfig,signal:
     invariant(result.reason==='exit','native provider did not exit');
     invariant(result.exitCode===0,`native provider exit ${String(result.exitCode)}`);
     const handoff=collectHandoff(selection.provider,task,result.stdout);
+    if(verification){
+      handoff.outcome=verification.outcome;
+      handoff.checks=verification.checks;
+      handoff.failure=verification.outcome==='fail'?{code:'VERIFIER_FAILED',reason:'project verifier failed',route:'builder'}:null;
+    }
     if(handoff.session&&authManager)await authManager.bindSession(executionId,handoff.session);
     return handoff;
   };
@@ -115,6 +135,11 @@ export async function runNative(store:Store,config:NativeRunConfig,manager?:Acco
   invariant(Object.keys(config.workspaces).length>0,'at least one explicit project workspace required');
   for(const [id,root] of Object.entries(config.workspaces))invariant(store.projects().some(p=>p.id===id&&realpathSync(p.root)===realpathSync(root)),'project root mismatch');
   for(const project of Object.keys(config.workspaces))validateNativeWorkspace(config.workspaces[project],config.controlRoot);
+  for(const [project,spec] of Object.entries(config.verifiers??{})) {
+    invariant(project in config.workspaces,'verifier project must be explicit');
+    invariant(spec&&typeof spec.command==='string'&&spec.command.trim().length>0,'invalid verifier command');
+    invariant(spec.args===undefined||(Array.isArray(spec.args)&&spec.args.every(a=>typeof a==='string'&&!/[\0\r\n]/.test(a))),'invalid verifier args');
+  }
   const execute=markNativeExecutor(async(task:Task,signal:AbortSignal)=>executeNativeTask(task,config,signal,store,manager));
   const auth=await accounts();
   for(const entry of [...Object.values(config.roles??{}),...store.tasks().map(t=>readPlan(t).roles).flatMap(r=>Object.values(r??{}))] as RoleSelection[]) {

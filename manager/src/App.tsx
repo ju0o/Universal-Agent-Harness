@@ -1185,8 +1185,8 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
     setBusy(true); setStatus('최신 내용을 다시 읽어 승인 내용과 비교합니다.');
     try {
       const fresh = await window.manager.read(target);
-      const base = (proposal.beforeText ?? '').trimEnd() + '\n';
-      if (fresh.text.trimEnd() + '\n' !== base && fresh.hash !== proposal.loadedHash) {
+      const base = proposal.beforeText ?? '';
+      if (fresh.text !== base) {
         setProposals((prev) => prev.map((p) => p.id === proposal.id ? { ...p, beforeText: fresh.text, status: 'draft' as ImprovementStatus, approvedAfter: undefined } : p));
         setStatus('승인 이후 대상 파일이 바뀌었습니다. 최신 내용과 다시 비교한 뒤 다시 승인해 주세요. 덮어쓰지 않았습니다.');
         return;
@@ -1239,7 +1239,8 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
     try {
       const list = await window.manager.backups(proposal.targetPaths[0]);
       if (!list.includes(proposal.lastBackup)) { setStatus('해당 백업이 없습니다. 백업 목록을 확인하세요.'); return; }
-      await window.manager.restore(proposal.targetPaths[0], proposal.lastBackup);
+      const current = await window.manager.read(proposal.targetPaths[0]);
+      await window.manager.restore(proposal.targetPaths[0], proposal.lastBackup, current.hash);
       await save({ ...proposal, status: 'held' });
       setStatus('복구했습니다. 이 안은 보류로 기록했습니다.');
     } catch (e) { setStatus(`복구하지 않았습니다: ${friendlyError(e)}`); }
@@ -1353,7 +1354,7 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
   const runExperience = async () => {
     if (busy || expBusy) return;
     if (!window.manager) { setStatus('Manager 연결을 사용할 수 없습니다.'); return; }
-    setExpBusy(true); setStatus('선택한 Memory와 메모만 정적으로 분석합니다. 세션을 수집하지 않습니다.');
+    setExpBusy(true); setStatus('선택한 Memory, 메모, 완료 Task 결과/Handoff를 정적으로 분석합니다. 세션을 수집하지 않습니다.');
     try {
       const memFiles = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).filter((item) => item.kind === 'memory' && memChecked.includes(item.path));
       const memories: ExperienceMemory[] = [];
@@ -1364,7 +1365,15 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
         } catch { /* unreadable memory stays out of analysis */ }
       }
       const notes = memNotes.split(/\r?\n\s*\r?\n/).map((n) => n.trim()).filter((n) => n.length >= 12).slice(0, 10);
-      const found = analyzeExperience({ memories, notes });
+      let taskNotes: string[] = [];
+      try {
+        const taskState = await window.manager.tasksGet();
+        taskNotes = taskState.tasks
+          .filter((t) => t.status === 'completed' && ((t.result ?? '').trim() || (t.handoff ?? '').trim()))
+          .slice(0, 10)
+          .map((t) => `완료 작업 "${t.title}" (${t.projectId}/${t.provider}). 결과: ${(t.result ?? '').slice(0, 4000)} Handoff: ${(t.handoff ?? '').slice(0, 4000)}`);
+      } catch { /* task registry unavailable: analyze only selected memories/notes */ }
+      const found = analyzeExperience({ memories, notes: [...taskNotes, ...notes] });
       setAnalyzedMems(memories);
       setCandidates(found);
       setStatus(found.length ? `${found.length}개 경험 후보를 찾았습니다. 근거와 불확실성을 확인하세요.` : '선택 범위에서 경험 후보를 찾지 않았습니다. Memory 선택이나 메모를 확인하세요.');
@@ -1408,7 +1417,7 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
     {status && <div className="note" role="status" data-testid="improvement-status">{status}</div>}
     {skippedLocal > 0 && <div className="sub">크기 제한 또는 탐색 범위로 {skippedLocal}개 내용은 열지 않았습니다.</div>}
     <details className="improvement-experience" open>
-      <summary>경험 분석 · 선택한 Memory와 메모만 사용합니다</summary>
+      <summary>경험 분석 · 선택한 Memory·메모·완료 Task 결과 사용</summary>
       <div className="sub">Memory는 항상 사실이 아닙니다. 세션 기록을 수집하지 않으며 체크한 파일과 아래 메모만 분석합니다.</div>
       {flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).filter((item) => item.kind === 'memory').slice(0, 30).map((item) => <label className="advisor-memory-toggle" key={item.path}><input type="checkbox" data-testid={`experience-memory-${item.path}`} checked={memChecked.includes(item.path)} onChange={() => toggleMem(item.path)} /> {item.path} · {item.scope}</label>)}
       <label className="field-label" htmlFor="experience-notes">작업 경험 메모 (반복 작업·실패와 해결·피드백, 문단 구분)</label>
@@ -1939,9 +1948,18 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
       const req = { mode: 'provider' as const, provider: launchProvider as 'claude' | 'codex' | 'opencode', codexHome: launchProvider === 'codex' ? (launchCodexHome || null) : null };
       const r = await window.manager.workspaceLaunch(selected, req);
       if (r.ok) {
-        if (r.pid) await window.manager.taskLinkProcess(created.task.id, r.pid).catch(() => undefined);
-        await window.manager.taskUpdate(created.task.id, { status: 'started' } as never).catch(() => undefined);
-        setLaunchMsg(`Task ${created.task.id} 등록 + ${launchProvider} 실행을 요청했습니다(pid ${r.pid ?? '?'}). 소유권은 '소유권 검증'으로 확인하세요.`);
+        let linkError = '';
+        if (r.pid) {
+          const linked = await window.manager.taskLinkProcess(created.task.id, r.pid);
+          if (!linked.ok) linkError = linked.error ?? 'process-link-failed';
+        } else linkError = 'no-process-id';
+        if (linkError) {
+          await window.manager.taskUpdate(created.task.id, { status: 'unknown' } as never).catch(() => undefined);
+          setLaunchMsg(`Task ${created.task.id} 등록 + 실행은 시작됐지만 소유권 연결에 실패했습니다: ${linkError}. '소유권 검증'으로 확인하세요.`);
+        } else {
+          await window.manager.taskUpdate(created.task.id, { status: 'started' } as never).catch(() => undefined);
+          setLaunchMsg(`Task ${created.task.id} 등록 + ${launchProvider} 실행을 요청했습니다(pid ${r.pid ?? '?'}). 소유권은 '소유권 검증'으로 확인하세요.`);
+        }
       } else {
         await window.manager.taskUpdate(created.task.id, { status: 'failed' } as never).catch(() => undefined);
         setLaunchMsg(`Task ${created.task.id} 등록했지만 실행 실패: ${r.error ?? ''}`);
@@ -2111,6 +2129,9 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
   const [nativeCheck, setNativeCheck] = useState<{ supported: boolean; platform: string; providers: Array<{ provider: string; executable: string | null; available: boolean }>; accounts: Array<{ id: string; provider: string; model: string | null }>; reasons: string[] } | null>(null);
   const [nativePlanPath, setNativePlanPath] = useState('');
   const [allowUnattended, setAllowUnattended] = useState(false);
+  const [nativeTimeoutSec, setNativeTimeoutSec] = useState(300);
+  const [nativeVerifierCommand, setNativeVerifierCommand] = useState('');
+  const [nativeVerifierArgs, setNativeVerifierArgs] = useState('');
 
   const load = async () => { if (!window.manager) return; const [t, w] = await Promise.all([window.manager.tasksGet(), window.manager.workspaceGet()]); setTasksState(t); setWs(w); };
   useEffect(() => { void load(); }, []);
@@ -2244,13 +2265,19 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
   };
   const nativeWorkspace = () => ws?.projects.find((p) => p.id === sel?.projectId)?.primaryPath ?? '';
   const nativeRolePayload = () => Object.fromEntries(Object.entries(nativeRoles).map(([role, v]) => [role, { provider: v.provider, account: v.account || null, model: v.model || null }]));
+  const nativeVerifierPayload = () => {
+    const command = nativeVerifierCommand.trim();
+    if (!command) return undefined;
+    return { command, args: nativeVerifierArgs.trim() ? nativeVerifierArgs.trim().split(/\s+/) : [] };
+  };
+  const nativeTimeoutMs = () => Math.max(30_000, Math.min(1_800_000, Math.round(nativeTimeoutSec * 1000)));
   const planNative = async () => {
     if (!window.manager || !sel) return;
     const workspace = nativeWorkspace();
     if (!workspace) { setOrchMsg('Workspace 프로젝트의 실제 기준 경로가 필요합니다.'); return; }
     setBusy(true);
     try {
-      const r = await window.manager.orchestrationNativePlan({ project: sel.projectId, workspace, roles: nativeRolePayload(), allowUnattended, timeoutMs: 300000 });
+      const r = await window.manager.orchestrationNativePlan({ project: sel.projectId, workspace, roles: nativeRolePayload(), allowUnattended, timeoutMs: nativeTimeoutMs(), verifier: nativeVerifierPayload() });
       if (r.ok && r.configPath) { setNativePlanPath(r.configPath); setOrchMsg(`실행 계획 파일을 만들었습니다(아직 AI 실행 안 됨): ${r.configPath}`); }
       else setOrchMsg(`계획 생성 실패: ${r.error ?? ''}`);
     } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }
@@ -2263,7 +2290,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     if (!window.confirm(`선택한 프로젝트에서 실제 AI Worker를 시작합니다.\n\n경로: ${workspace}\nProvider: ${Object.entries(nativeRoles).map(([r, v]) => `${r}=${v.provider}`).join(', ')}\n\n실제 모델 사용량이 발생할 수 있습니다. 계속할까요?`)) return;
     setBusy(true);
     try {
-      const r = await window.manager.orchestrationStartNative({ project: sel.projectId, workspace, goal: orchGoal.trim(), roles: nativeRolePayload(), allowUnattended, timeoutMs: 300000 });
+      const r = await window.manager.orchestrationStartNative({ project: sel.projectId, workspace, goal: orchGoal.trim(), roles: nativeRolePayload(), allowUnattended, timeoutMs: nativeTimeoutMs(), verifier: nativeVerifierPayload() });
       if (r.ok) {
         if (r.taskId) await saveOrchLinkValue(sel.id, r.taskId);
         setOrchJobId(r.jobId ?? ''); setOrchJobView(null); setNativePlanPath(r.configPath ?? '');
@@ -2285,7 +2312,8 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     let iv: ReturnType<typeof setInterval> | null = null;
     const tick = async () => {
       const j = await window.manager!.orchestrationJob(orchJobId);
-      if (cancelled || !j) return;
+      if (cancelled) return;
+      if (!j) { if (iv) clearInterval(iv); setOrchJobView({ state: 'exited', code: null, stdoutTail: '', stderrTail: 'job 기록을 찾을 수 없습니다(정리됨).' }); return; }
       setOrchJobView({ state: j.state, code: j.code, stdoutTail: j.stdoutTail, stderrTail: j.stderrTail });
       if (j.state === 'exited') { if (iv) clearInterval(iv); await refreshOrch(); }
     };
@@ -2363,6 +2391,8 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
           <input className="input" data-testid={`native-role-${role}-model`} value={nativeRoles[role].model} onChange={(e) => updateNativeRole(role, { model: e.target.value })} placeholder="모델(기본값)" style={{ width: 150 }} />
         </div>)}
         <label className="note" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" data-testid="orch-native-unattended" checked={allowUnattended} onChange={(e) => setAllowUnattended(e.target.checked)} /> 무인 실행 허용(Claude 권한 프롬프트 생략, 위험)</label>
+        <div className="row" style={{ gap: 6 }}><span>실행 제한(초)</span><input className="input" type="number" min={30} max={1800} data-testid="orch-native-timeout" value={nativeTimeoutSec} onChange={(e) => setNativeTimeoutSec(Number(e.target.value) || 300)} style={{ width: 90 }} /><span>검증 명령(선택)</span><input className="input" data-testid="orch-native-verifier-command" value={nativeVerifierCommand} onChange={(e) => setNativeVerifierCommand(e.target.value)} placeholder="예: node" style={{ width: 120 }} /><input className="input" data-testid="orch-native-verifier-args" value={nativeVerifierArgs} onChange={(e) => setNativeVerifierArgs(e.target.value)} placeholder="--test" style={{ width: 160 }} /></div>
+        <div className="sub">검증 명령은 Evaluator/Finish 전에 Controller가 직접 실행하며, AI 자기 보고와 별도로 종료 코드·artifact를 기록합니다.</div>
         <div className="row"><button className="back" data-testid="orch-native-plan" disabled={busy || !nativeCheck?.supported} onClick={() => { void planNative(); }}>실행 계획 확인(실행 안 함)</button><button className="btn primary" data-testid="orch-native-start" disabled={busy || !nativeCheck?.supported || !orchGoal.trim()} onClick={() => { void startNative(); }} style={{ marginLeft: 6 }}>실제 Worker 실행</button></div>
         {nativePlanPath && <div className="path" data-testid="orch-native-config">{nativePlanPath}</div>}
         <details className="advanced"><summary>Mock / 기존 run (모델 호출 없음)</summary>
@@ -2371,7 +2401,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
         </details>
       </> : <div className="note">Task를 선택하면 해당 Workspace 프로젝트로 Orchestration을 연결·실행할 수 있습니다.</div>}
       {(orchJobId || orchJobView) && <div className="note" data-testid="orch-job">{orchJobView ? `job ${orchJobId} · ${orchJobView.state}${orchJobView.code === null ? '' : ` · exit ${orchJobView.code}`}` : `job ${orchJobId} · 시작 중`}<pre className="path" style={{ maxHeight: 140, overflow: 'auto', marginTop: 4 }}>{((orchJobView?.stderrTail ?? '') + (orchJobView?.stdoutTail ?? '')).slice(-1600) || '출력 없음'}</pre></div>}
-      {orchOverview && <><div className="section-label">엔진 상태</div><pre className="path" data-testid="orch-overview" style={{ maxHeight: 180, overflow: 'auto' }}>{JSON.stringify(orchOverview, null, 2)}</pre></>}
+      {orchOverview && <details className="advanced"><summary>엔진 상태(JSON)</summary><pre className="path" data-testid="orch-overview" style={{ maxHeight: 180, overflow: 'auto' }}>{JSON.stringify(orchOverview, null, 2)}</pre></details>}
       {!!orchDecisions.length && <div className="section-label">사용자 결정 · 확인 필요 ({orchDecisions.length})</div>}
       {orchDecisions.map((d, di) => { const o = d as Record<string, unknown>; let opts: string[] = []; try { const p = JSON.parse(String(o.payload ?? '{}')) as { options?: unknown }; if (Array.isArray(p.options)) opts = p.options.map(String); } catch { /* ignore */ } const text = String(o.payload ?? ''); const executorMissing = text.includes('isolated executor'); return <div className="card" key={String(o.id) + di} data-testid={`orch-decision-${di}`}><div className="sub"><span className="badge">{executorMissing ? '실행기 미연결 · AI 실행 안 됨' : '사용자 승인 대기'}</span> task {String(o.task)} · {text.slice(0, 160)}</div><div className="row">{opts.map((opt, oi) => <button key={oi} className="back" data-testid={`orch-decide-${di}-${oi}`} disabled={busy} onClick={() => { void decideOrch(String(o.id), opt); }} style={{ marginRight: 6 }}>{opt}</button>)}</div></div>; })}
       {!!orchWorkers.length && <div className="section-label">실행/Worker ({orchWorkers.length})</div>}
@@ -2462,11 +2492,14 @@ function MaintenancePanel({ taskId, onClear }: { taskId?: string; onClear: () =>
   const toggle = (id: string) => setChecked((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   const run = async () => {
     if (!window.manager || !checked.length) return;
+    if (!window.confirm(`선택한 ${checked.length}개 리소스를 실제로 정리합니다.\nWorktree 제거와 프로세스 종료는 되돌릴 수 없습니다. 계속할까요?`)) return;
     setBusy(true); setResults(null); setMsg('');
     try {
       const r = await window.manager.maintenanceExecute({ ids: checked, taskId });
-      if (r.ok) { const s = r.summary; await load(); setResults(r.results ?? []); setMsg(`정리: 제거 ${s?.removed ?? 0} · 종료 ${s?.terminated ?? 0} · 보존 ${s?.preserved ?? 0} · 실패 ${s?.failed ?? 0}${s?.partial ? ' · 부분 완료' : ''}`); }
-      else setMsg(`정리 실패: ${r.error ?? ''}`);
+      const s = r.summary;
+      setResults(r.results ?? []);
+      if (r.ok) { await load(); setMsg(`정리: 제거 ${s?.removed ?? 0} · 종료 ${s?.terminated ?? 0} · 보존 ${s?.preserved ?? 0} · 실패 ${s?.failed ?? 0}${s?.partial ? ' · 부분 완료' : ''}${r.warning ? ` · 경고: ${r.warning}` : ''}`); }
+      else setMsg(`정리 실패: ${r.error ?? ''}${r.results?.length ? ` · 부분 결과 ${r.results.length}건` : ''}`);
     } catch (e) { setMsg(`정리 실패: ${friendlyError(e)}`); } finally { setBusy(false); }
   };
 
