@@ -1086,6 +1086,8 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
   const [skippedLocal, setSkippedLocal] = useState(0);
   const [memChecked, setMemChecked] = useState<string[]>([]);
   const [memNotes, setMemNotes] = useState('');
+  const [expTasks, setExpTasks] = useState<TasksStateDto['tasks']>([]);
+  const [expTaskChecked, setExpTaskChecked] = useState<string[]>([]);
   const [candidates, setCandidates] = useState<ExperienceCandidate[]>([]);
   const [expBusy, setExpBusy] = useState(false);
   const [analyzedMems, setAnalyzedMems] = useState<ExperienceMemory[]>([]);
@@ -1365,14 +1367,10 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
         } catch { /* unreadable memory stays out of analysis */ }
       }
       const notes = memNotes.split(/\r?\n\s*\r?\n/).map((n) => n.trim()).filter((n) => n.length >= 12).slice(0, 10);
-      let taskNotes: string[] = [];
-      try {
-        const taskState = await window.manager.tasksGet();
-        taskNotes = taskState.tasks
-          .filter((t) => t.status === 'completed' && ((t.result ?? '').trim() || (t.handoff ?? '').trim()))
-          .slice(0, 10)
-          .map((t) => `완료 작업 "${t.title}" (${t.projectId}/${t.provider}). 결과: ${(t.result ?? '').slice(0, 4000)} Handoff: ${(t.handoff ?? '').slice(0, 4000)}`);
-      } catch { /* task registry unavailable: analyze only selected memories/notes */ }
+      const taskNotes = expTasks
+        .filter((t) => expTaskChecked.includes(t.id) && t.status === 'completed')
+        .slice(0, 10)
+        .map((t) => `완료 작업 "${t.title}" (${t.projectId}/${t.provider}). 결과: ${(t.result ?? '').slice(0, 4000)} Handoff: ${(t.handoff ?? '').slice(0, 4000)}`);
       const found = analyzeExperience({ memories, notes: [...taskNotes, ...notes] });
       setAnalyzedMems(memories);
       setCandidates(found);
@@ -1418,7 +1416,9 @@ function ImprovementPanel({ scan, provider, targetId, codexHome, remote, focus, 
     {skippedLocal > 0 && <div className="sub">크기 제한 또는 탐색 범위로 {skippedLocal}개 내용은 열지 않았습니다.</div>}
     <details className="improvement-experience" open>
       <summary>경험 분석 · 선택한 Memory·메모·완료 Task 결과 사용</summary>
-      <div className="sub">Memory는 항상 사실이 아닙니다. 세션 기록을 수집하지 않으며 체크한 파일과 아래 메모만 분석합니다.</div>
+      <div className="sub">Memory는 항상 사실이 아닙니다. 세션 기록을 수집하지 않으며 체크한 파일, 선택한 완료 Task, 아래 메모만 분석합니다.</div>
+      <div className="row"><button className="back" data-testid="experience-load-tasks" disabled={busy} onClick={() => { void window.manager!.tasksGet().then((s) => setExpTasks(s.tasks.filter((t) => t.status === 'completed' && (((t.result ?? '').trim()) || ((t.handoff ?? '').trim()))))).catch(() => setExpTasks([])); }}>완료 Task 불러오기</button></div>
+      {expTasks.map((t) => <label className="advisor-memory-toggle" key={t.id}><input type="checkbox" data-testid={`experience-task-${t.id}`} checked={expTaskChecked.includes(t.id)} onChange={() => setExpTaskChecked((prev) => prev.includes(t.id) ? prev.filter((x) => x !== t.id) : [...prev, t.id])} /> {t.title} · {t.projectId} · {t.provider}</label>)}
       {flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]).filter((item) => item.kind === 'memory').slice(0, 30).map((item) => <label className="advisor-memory-toggle" key={item.path}><input type="checkbox" data-testid={`experience-memory-${item.path}`} checked={memChecked.includes(item.path)} onChange={() => toggleMem(item.path)} /> {item.path} · {item.scope}</label>)}
       <label className="field-label" htmlFor="experience-notes">작업 경험 메모 (반복 작업·실패와 해결·피드백, 문단 구분)</label>
       <textarea id="experience-notes" className="input advisor-result-input" data-testid="experience-notes" value={memNotes} onChange={(event) => setMemNotes(event.target.value)} placeholder="예: 배포할 때마다 같은 테스트가 실패한다. 원인은…" />
@@ -2205,6 +2205,15 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
     setOrchStatus(st); setOrchCli(st.cliPath ?? ''); setOrchStateRoot(st.stateRoot);
     setOrchLive(await window.manager.orchestrationLiveCheck());
     setNativeCheck(await window.manager.orchestrationNativeCheck());
+    const project = sel?.projectId ?? '';
+    if (project) {
+      const history = await window.manager.orchestrationJobs(project);
+      const active = history.find((j) => j.state === 'running') ?? history[0];
+      if (active) {
+        setOrchJobId(active.id);
+        setOrchJobView({ state: active.state, code: active.code, stdoutTail: active.stdoutTail, stderrTail: active.stderrTail });
+      }
+    }
     if (st.available) await refreshOrch();
   };
   const saveOrchSettings = async () => {
@@ -2294,7 +2303,7 @@ function TasksPanel({ scan, codexProfiles, targetId, onOpenMaintenance }: { scan
       if (r.ok) {
         if (r.taskId) await saveOrchLinkValue(sel.id, r.taskId);
         setOrchJobId(r.jobId ?? ''); setOrchJobView(null); setNativePlanPath(r.configPath ?? '');
-        setOrchMsg(`실제 Worker 실행을 시작했습니다 · engine task ${r.taskId ?? '?'} · job ${r.jobId ?? '?'}. 결과는 엔진 기록과 Handoff로 확인하세요.`);
+        setOrchMsg(`실제 Worker 실행을 시작했습니다 · engine task ${r.taskId ?? '?'} · job ${r.jobId ?? '?'}${r.managerTaskId ? ` · Manager Task ${r.managerTaskId}` : ''}. Manager를 닫아도 엔진 작업은 계속되며, 다시 열면 실행 상태를 재연결합니다.`);
         await refreshOrch();
       } else setOrchMsg(`실행 실패: ${r.error ?? ''}`);
     } catch (e) { setOrchMsg(friendlyError(e)); } finally { setBusy(false); }

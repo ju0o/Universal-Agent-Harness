@@ -5,11 +5,12 @@
 //   contract (POSIX-only by engine invariant); on Windows it is reported as
 //   unsupported, never faked as success.
 import { app } from 'electron';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync, statSync, openSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { resolveExecutable } from './process-verify.js';
+import { resolveExecutable, currentHostLabel } from './process-verify.js';
+import { createTaskRecord, updateTaskRecord, completeTaskRecord, linkProcessToTask } from './tasks-store.js';
 
 const PROVIDERS = new Set(['mock', 'claude', 'codex', 'opencode']);
 const TIMEOUT_MS = 180_000;
@@ -95,8 +96,12 @@ function runCli(args: string[], project?: string, timeoutMs = TIMEOUT_MS): CliRe
 }
 
 // ---- async jobs (long runs) ----
-export interface JobView { id: string; project: string; state: 'running' | 'exited'; code: number | null; startedAt: string; endedAt: string | null; stdoutTail: string; stderrTail: string }
-interface Job { id: string; project: string; child: ReturnType<typeof spawn>; startedAt: string; endedAt: string | null; code: number | null; out: string; err: string; cleanup: string[] }
+export interface JobView { id: string; project: string; state: 'running' | 'exited'; code: number | null; startedAt: string; endedAt: string | null; stdoutTail: string; stderrTail: string; engineTaskId: string | null; managerTaskId: string | null }
+interface JobRecord {
+  id: string; project: string; pid: number | null; startedAt: string; endedAt: string | null; code: number | null;
+  outFile: string; errFile: string; cleanup: string[]; engineTaskId: string | null; managerTaskId: string | null;
+}
+interface Job extends JobRecord { child: ReturnType<typeof spawn> | null; lastSync: number }
 const jobs = new Map<string, Job>();
 const MAX_TAIL = 40_000;
 
@@ -111,40 +116,119 @@ function pruneNativeFiles(state: string): void {
   } catch { /* ignore */ }
 }
 
-function spawnJob(args: string[], project: string, cleanup: string[] = []): { ok: true; jobId: string } | { ok: false; error: string } {
+function jobsPath(project: string): string { return join(stateRootFor(project), 'jobs.json'); }
+function readJobRecords(project: string): JobRecord[] {
+  try {
+    const raw = JSON.parse(readFileSync(jobsPath(project), 'utf8')) as unknown;
+    return Array.isArray(raw) ? raw.filter((j): j is JobRecord => !!j && typeof j === 'object' && typeof (j as JobRecord).id === 'string') : [];
+  } catch { return []; }
+}
+function writeJobRecords(project: string, records: JobRecord[]): void {
+  const bounded = records.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).filter((j, i) => i < 50 || !j.endedAt);
+  writeFileSync(jobsPath(project), JSON.stringify(bounded, null, 2), 'utf8');
+}
+function persist(job: Job): void {
+  const records = readJobRecords(job.project).filter((j) => j.id !== job.id);
+  records.push({ id: job.id, project: job.project, pid: job.pid, startedAt: job.startedAt, endedAt: job.endedAt, code: job.code, outFile: job.outFile, errFile: job.errFile, cleanup: job.cleanup, engineTaskId: job.engineTaskId, managerTaskId: job.managerTaskId });
+  writeJobRecords(job.project, records);
+}
+function alive(pid: number | null): boolean {
+  if (!pid || !Number.isInteger(pid)) return false;
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+function tail(file: string): string {
+  try { const raw = readFileSync(file); return raw.subarray(Math.max(0, raw.length - MAX_TAIL)).toString('utf8'); } catch { return ''; }
+}
+function view(job: Job): JobView {
+  return { id: job.id, project: job.project, state: job.endedAt ? 'exited' : 'running', code: job.code, startedAt: job.startedAt, endedAt: job.endedAt, stdoutTail: tail(job.outFile), stderrTail: tail(job.errFile), engineTaskId: job.engineTaskId, managerTaskId: job.managerTaskId };
+}
+
+type TaskRecord = { task: { id: string; state: string }; results: Array<{ role: string; outcome: string; [k: string]: unknown }>; workers: Array<{ processes: Array<{ pid: number | null; command?: string }> }> };
+function readTaskRecord(project: string, taskId: string): TaskRecord | null {
+  const r = runCli(['task-record', taskId], project, 20_000);
+  if (!r.ok || !r.json || typeof r.json !== 'object') return null;
+  return r.json as TaskRecord;
+}
+function finalizeManagerTask(job: Job): void {
+  if (!job.managerTaskId || !job.engineTaskId) return;
+  const rec = readTaskRecord(job.project, job.engineTaskId);
+  if (!rec) return;
+  const state = rec.task.state;
+  const status = state === 'done' ? 'completed' : state === 'cancelled' ? 'failed' : state === 'waiting_human' ? 'unknown' : 'started';
+  const results = rec.results ?? [];
+  const result = results.length ? results.map((h) => `${h.role}:${h.outcome}`).join(' · ') : null;
+  const handoff = results.length ? JSON.stringify(results[results.length - 1]) : null;
+  const processes = (rec.workers ?? []).flatMap((w) => w.processes ?? []).filter((p) => p.pid).map((p) => ({ pid: p.pid as number, command: p.command, verified: false }));
+  const ownership = { processes, worktreePath: null, tempAssets: [], tmuxSession: null, tmuxPane: null };
+  if (status === 'completed') completeTaskRecord(job.managerTaskId, { result, handoff });
+  else updateTaskRecord(job.managerTaskId, { status: status as never, result, handoff, ownership, endedAt: job.endedAt ?? undefined } as never);
+}
+function syncLiveOwnership(job: Job): void {
+  if (!job.managerTaskId || !job.engineTaskId || job.endedAt || Date.now() - job.lastSync < 8000) return;
+  job.lastSync = Date.now();
+  const rec = readTaskRecord(job.project, job.engineTaskId);
+  if (!rec) return;
+  for (const p of (rec.workers ?? []).flatMap((w) => w.processes ?? [])) {
+    if (p.pid) linkOwnedProcess(job.managerTaskId, p.pid);
+  }
+}
+function linkOwnedProcess(managerTaskId: string, pid: number): void {
+  try { linkProcessToTask(managerTaskId, pid); }
+  catch { /* engine still owns it; never claim unverified ownership */ }
+}
+function finish(job: Job, code: number | null): void {
+  if (job.endedAt) return;
+  job.code = code; job.endedAt = new Date().toISOString();
+  persist(job);
+  for (const file of job.cleanup) { try { unlinkSync(file); } catch { /* keep for inspection */ } }
+  finalizeManagerTask(job);
+  job.lastSync = -1;
+}
+function loadJobs(project: string): Job[] {
+  for (const record of readJobRecords(project)) {
+    if (jobs.has(record.id)) continue;
+    const job: Job = { ...record, child: null, lastSync: 0 };
+    jobs.set(job.id, job);
+  }
+  const list = [...jobs.values()].filter((j) => j.project === project);
+  for (const job of list) {
+    if (!job.endedAt && job.child === null && !alive(job.pid)) finish(job, null);
+    else if (job.endedAt && job.managerTaskId && job.lastSync !== -1) { job.lastSync = -1; finalizeManagerTask(job); }
+  }
+  return list.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+function spawnJob(args: string[], project: string, cleanup: string[] = [], links: { engineTaskId: string; managerTaskId: string | null }): { ok: true; jobId: string } | { ok: false; error: string } {
   const ctx = cliContext();
   if (!ctx) return { ok: false, error: 'cli-not-found' };
   const state = stateRootFor(project);
   try { mkdirSync(state, { recursive: true }); } catch { /* ignore */ }
+  const logs = join(state, 'job-logs');
+  try { mkdirSync(logs, { recursive: true }); } catch { /* ignore */ }
   const id = randomUUID();
-  const child = spawn(ctx.exe, [ctx.cliPath, ...args], { env: { ...ctx.env, UAH_STATE: state }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const job: Job = { id, project, child, startedAt: new Date().toISOString(), endedAt: null, code: null, out: '', err: '', cleanup };
-  child.stdout?.on('data', (d: Buffer) => { job.out = (job.out + d.toString('utf8')).slice(-MAX_TAIL); });
-  child.stderr?.on('data', (d: Buffer) => { job.err = (job.err + d.toString('utf8')).slice(-MAX_TAIL); });
-  const finish = (code: number | null) => {
-    if (job.endedAt) return;
-    job.code = code; job.endedAt = new Date().toISOString();
-    for (const file of job.cleanup) { try { unlinkSync(file); } catch { /* keep for inspection */ } }
-  };
-  child.on('exit', (code) => finish(code));
-  child.on('error', (e) => { job.err = (job.err + String(e)).slice(-MAX_TAIL); finish(-1); });
+  const outFile = join(logs, `${id}.out.log`), errFile = join(logs, `${id}.err.log`);
+  const outFd = openSync(outFile, 'a'), errFd = openSync(errFile, 'a');
+  let child: ReturnType<typeof spawn>;
+  try {
+    child = spawn(ctx.exe, [ctx.cliPath, ...args], { env: { ...ctx.env, UAH_STATE: state }, windowsHide: true, stdio: ['ignore', outFd, errFd] });
+  } finally { closeSync(outFd); closeSync(errFd); }
+  const job: Job = { id, project, pid: child.pid ?? null, child, startedAt: new Date().toISOString(), endedAt: null, code: null, outFile, errFile, cleanup, engineTaskId: links.engineTaskId, managerTaskId: links.managerTaskId, lastSync: 0 };
+  child.once('exit', (code) => finish(job, code));
+  child.once('error', () => finish(job, -1));
   jobs.set(id, job);
-  // Bound the registry without dropping a still-running job's handle.
-  if (jobs.size > 50) {
-    const ended = [...jobs.values()].filter((j) => j.endedAt).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-    for (const j of ended.slice(0, jobs.size - 50)) jobs.delete(j.id);
-  }
+  persist(job);
   return { ok: true, jobId: id };
 }
-export function shutdownOrchestrationJobs(): void {
-  for (const job of jobs.values()) {
-    if (!job.endedAt) { try { job.child.kill(); } catch { /* ignore */ } }
-  }
+export function orchestrationJobs(project: string): JobView[] {
+  const list = loadJobs(project);
+  for (const job of list) syncLiveOwnership(job);
+  return list.map(view);
 }
 export function orchestrationJob(jobId: string): JobView | null {
   const j = jobs.get(jobId);
   if (!j) return null;
-  return { id: j.id, project: j.project, state: j.endedAt ? 'exited' : 'running', code: j.code, startedAt: j.startedAt, endedAt: j.endedAt, stdoutTail: j.out, stderrTail: j.err };
+  if (!j.endedAt && j.child === null && !alive(j.pid)) finish(j, null);
+  if (!j.endedAt) syncLiveOwnership(j);
+  return view(j);
 }
 
 // ---- availability ----
@@ -214,7 +298,7 @@ export function orchestrationStart(input: { project: string; provider: string; g
   const created = runCli(['task', project, input.provider, goal], project);
   if (!created.ok) return { ok: false, error: created.error ?? `cli-exit-${created.code ?? '?'}` };
   const taskId = created.json && typeof created.json === 'object' ? (created.json as Record<string, unknown>).id as string | undefined : undefined;
-  const job = spawnJob(['run'], project);
+  const job = spawnJob(['run'], project, [], { engineTaskId: taskId ?? '', managerTaskId: null });
   if (!job.ok) return { ok: false, error: job.error, taskId };
   return { ok: true, taskId, jobId: job.jobId };
 }
@@ -245,7 +329,7 @@ export function orchestrationStartLive(project: string, configPath: string): { o
   if (config.mode !== 'new-cli-test') return { ok: false, error: 'config-mode-must-be-new-cli-test' };
   if (!config.workspaces || typeof config.workspaces !== 'object') return { ok: false, error: 'config-workspaces-required' };
   if (!config.controlRoot || typeof config.controlRoot !== 'string') return { ok: false, error: 'config-controlRoot-required' };
-  const job = spawnJob(['start', path], project);
+  const job = spawnJob(['start', path], project, [], { engineTaskId: '', managerTaskId: null });
   return job.ok ? { ok: true, jobId: job.jobId } : { ok: false, error: job.error };
 }
 
@@ -361,7 +445,7 @@ function normalizeVerifier(input: unknown): { verifier?: { command: string; args
   if (!args.every((a) => typeof a === 'string' && a.length <= 1024 && !/[\0\r\n]/.test(a))) return { error: 'verifier-args-invalid' };
   return { verifier: { command, args: args as string[] } };
 }
-export function orchestrationStartNative(input: NativeStartInput): { ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string } {
+export function orchestrationStartNative(input: NativeStartInput): { ok: boolean; error?: string; taskId?: string; jobId?: string; configPath?: string; managerTaskId?: string | null } {
   const project = input.project.trim(), workspace = input.workspace.trim(), goal = input.goal.trim();
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(project)) return { ok: false, error: 'project-invalid' };
   if (!workspace || !existsSync(workspace)) return { ok: false, error: 'workspace-not-found' };
@@ -375,6 +459,7 @@ export function orchestrationStartNative(input: NativeStartInput): { ok: boolean
   const timeoutMs = input.timeoutMs === undefined ? 300_000 : Math.max(30_000, Math.min(1_800_000, Math.round(input.timeoutMs)));
   const state = stateRootFor(project);
   pruneNativeFiles(state);
+  if (loadJobs(project).some((j) => !j.endedAt)) return { ok: false, error: 'job-already-running' };
 
   const linked = runCli(['project-add', project, workspace, '1', '0'], project);
   if (!linked.ok) {
@@ -398,6 +483,21 @@ export function orchestrationStartNative(input: NativeStartInput): { ok: boolean
   }, null, 2), 'utf8');
   const added = runCli(['task-add', taskPath], project);
   if (!added.ok) return { ok: false, error: added.error ?? `task-add-failed-${added.code ?? '?'}` };
+  let managerTaskId: string | null = null;
+  try {
+    const created = createTaskRecord({
+      id: `orch-${randomUUID().slice(0, 12)}`,
+      title: `Orchestration · ${goal.slice(0, 90)}`,
+      role: 'orchestration',
+      projectId: project,
+      workspacePath: workspace,
+      host: currentHostLabel(),
+      provider: first,
+      status: 'started',
+      orchestrationTaskId: taskId,
+    });
+    managerTaskId = created.ok ? created.task?.id ?? null : null;
+  } catch { /* Manager Registry may not be configured; engine still runs */ }
   const configPath = join(state, `native-run-${randomUUID()}.json`);
   writeFileSync(configPath, JSON.stringify({
     mode: 'native',
@@ -406,13 +506,17 @@ export function orchestrationStartNative(input: NativeStartInput): { ok: boolean
     slots: 1,
     waitForDecisionsMs: 0,
     roles,
+    tasks: [taskId],
     allowUnattended: input.allowUnattended === true,
     timeoutMs,
     ...(verifier.verifier ? { verifiers: { [project]: verifier.verifier } } : {}),
   }, null, 2), 'utf8');
-  const job = spawnJob(['run-native', configPath], project, [taskPath, configPath]);
-  if (!job.ok) return { ok: false, error: job.error, taskId, configPath };
-  return { ok: true, taskId, jobId: job.jobId, configPath };
+  const job = spawnJob(['run-native', configPath], project, [taskPath, configPath], { engineTaskId: taskId, managerTaskId });
+  if (!job.ok) {
+    if (managerTaskId) { try { updateTaskRecord(managerTaskId, { status: 'failed' as never, endedAt: new Date().toISOString() } as never); } catch { /* ignore */ } }
+    return { ok: false, error: job.error, taskId, configPath, managerTaskId };
+  }
+  return { ok: true, taskId, jobId: job.jobId, configPath, managerTaskId };
 }
 /** Write the exact engine config without starting anything (dry run). */
 export function orchestrationNativePlan(project: string, workspace: string, rolesInput: unknown, allowUnattended = false, timeoutMs = 300_000, verifierInput?: unknown): { ok: boolean; error?: string; configPath?: string; config?: unknown } {

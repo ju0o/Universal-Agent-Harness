@@ -24,6 +24,7 @@ export interface NativeRunConfig {
   timeoutMs?:number;
   resumeSessions?:Record<string,string>;
   verifiers?:Record<string,{command:string;args?:string[]}>;
+  tasks?:string[];
 }
 export interface ResolvedRole {
   provider:Exclude<Provider,'mock'>;
@@ -132,6 +133,7 @@ export async function executeNativeTask(task:Task,config:NativeRunConfig,signal:
 export async function runNative(store:Store,config:NativeRunConfig,manager?:AccountManager):Promise<Task[]> {
   invariant(config.mode==='native','explicit native mode required');
   invariant(config.slots===undefined||(Number.isInteger(config.slots)&&config.slots>0&&config.slots<=4),'slots must be 1..4');
+  invariant(config.tasks===undefined||(Array.isArray(config.tasks)&&config.tasks.length>0&&config.tasks.every(t=>typeof t==='string'&&t.length>0)),'invalid task scope');
   invariant(Object.keys(config.workspaces).length>0,'at least one explicit project workspace required');
   for(const [id,root] of Object.entries(config.workspaces))invariant(store.projects().some(p=>p.id===id&&realpathSync(p.root)===realpathSync(root)),'project root mismatch');
   for(const project of Object.keys(config.workspaces))validateNativeWorkspace(config.workspaces[project],config.controlRoot);
@@ -147,7 +149,7 @@ export async function runNative(store:Store,config:NativeRunConfig,manager?:Acco
     const profiles=await auth.list();
     invariant(profiles.some(p=>p.id===entry.account&&p.provider===entry.provider),`account ${entry.account} is not registered for ${entry.provider}`);
   }
-  const controller=new Controller(store,execute,config.slots??1,{waitForDecisionsMs:config.waitForDecisionsMs,isolatedProviders:['codex','claude','opencode'],contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))]});
+  const controller=new Controller(store,execute,config.slots??1,{waitForDecisionsMs:config.waitForDecisionsMs,onlyTaskIds:config.tasks,isolatedProviders:['codex','claude','opencode'],contextRoot:fileURLToPath(new URL('../../',import.meta.url)),contextItems:[{scope:'global',path:'rules/common.md'},...(['planner','builder','evaluator','finish','pm'] as const).map(role=>({scope:'role' as const,role,path:`agents/${role}.md`}))]});
   const stop=()=>controller.stop(true);process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try{return await controller.run();}finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }

@@ -27,7 +27,7 @@ export class Controller {
   private stopping=false;
   private running=new Map<string,{lease:string;abort:AbortController;promise:Promise<void>}>();
   constructor(readonly store:Store,readonly execute:Executor=mockExecutor(),readonly slots=4,
-    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void;isolatedProviders?:Task['provider'][];waitForDecisionsMs?:number;pollDecisions?:()=>Promise<unknown>}={}) {}
+    readonly options:{contextRoot?:string;contextItems?:ContextItem[];onState?:(task:Task)=>void;isolatedProviders?:Task['provider'][];waitForDecisionsMs?:number;pollDecisions?:()=>Promise<unknown>;onlyTaskIds?:string[]}={}) {}
   private notify(id:string) {try{this.options.onState?.(this.store.task(id));}catch(e){this.store.event(id,'sync_error',{message:String(e)});}}
   stop(cancel=false) {this.stopping=true;if(cancel)for(const r of this.running.values())r.abort.abort();}
   async run(maxTicks=1000) {
@@ -51,7 +51,7 @@ export class Controller {
         }
         if(!this.stopping) {
           let task:Task|null;
-          while((task=this.store.claim(this.owner,this.slots))) {
+          while((task=this.store.claim(this.owner,this.slots,Date.now(),30_000,.05,this.options.onlyTaskIds))) {
             const t=task,abort=new AbortController();
             this.notify(t.id);
             const promise=this.work(t,abort.signal).finally(()=>this.running.delete(t.id));

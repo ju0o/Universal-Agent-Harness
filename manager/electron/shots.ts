@@ -1477,17 +1477,25 @@ export async function tasksTest(outDir: string): Promise<UiTestReport> {
     for (let i = 0; i < 25; i++) {
       await new Promise((r) => setTimeout(r, 800));
       jobText = await text(win, 'orch-job').catch(() => '');
-      ovText = await text(win, 'orch-overview').catch(() => '');
+      ovText = await win.webContents.executeJavaScript(`document.querySelector('[data-testid="orch-overview"]')?.textContent ?? ''`) as string;
       if (ovText.includes('"state": "done"') || ovText.includes('"state":"done"')) break;
     }
     if (!jobText.includes('exited')) throw new Error(`async orchestration job did not exit: ${jobText.slice(0, 120)}`);
-    if (!ovText.includes('"state": "done"') && !ovText.includes('"state":"done"')) throw new Error(`mock orchestration did not complete: ${ovText.slice(0, 160)}`);
+    if (!ovText.includes('"state": "done"') && !ovText.includes('"state":"done"')) {
+      const dbg = await win.webContents.executeJavaScript(`window.manager.orchestrationJobs('alpha').then((r) => JSON.stringify(r))`).catch(() => '[]') as string;
+      throw new Error(`mock orchestration did not complete: ${ovText.slice(0, 160)} jobs=${String(dbg).slice(0, 400)}`);
+    }
     await waitFor(win, 'orch-link-task-0', 12000);
     await click(win, 'orch-link-task-0');
     await new Promise((r) => setTimeout(r, 900));
     data = readTasks();
     if (!data.tasks.some((t) => typeof t.orchestrationTaskId === 'string' && (t.orchestrationTaskId as string).startsWith('task-'))) throw new Error('engine task not linked to Task');
     step('orchestration-start-link', true, 'runtime available; Workspace project linked; async mock job exited with done; engine task linked to Task');
+    const jobsRaw = await win.webContents.executeJavaScript(`window.manager.orchestrationJobs('alpha').then((r) => JSON.stringify(r), (e) => 'ERR:' + String(e))`) as string;
+    if (jobsRaw.startsWith('ERR:')) throw new Error(`job history failed: ${jobsRaw.slice(0, 120)}`);
+    const jobHistory = JSON.parse(jobsRaw) as Array<{ state: string; endedAt: string | null }>;
+    if (!jobHistory.length || !jobHistory.some((j) => j.state === 'exited' && j.endedAt)) throw new Error('persisted job history missing');
+    step('orchestration-job-history', true, 'job history is persisted and reattachable after exit');
 
     // Native user-project path: plan is written for the real workspace without
     // starting a provider (no AI usage). The actual start is user-initiated.

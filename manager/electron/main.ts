@@ -28,7 +28,7 @@ import { disposeLocalModel, installLocalModel, localStatus, readLocalState, remo
 import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitStatusForProject, journalTail as workspaceJournalTail, launchProject as launchWorkspaceProject, openProject as openWorkspaceProject, planProjectLaunch, registerProject as registerWorkspaceProject, search as searchWorkspace, updatePlannedPath as updateWorkspacePlannedPath } from './workspace-store.js';
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
-import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, shutdownOrchestrationJobs, writeOrchestrationSettings } from './orchestration-bridge.js';
+import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationJobs, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -556,6 +556,7 @@ ipcMain.handle('manager:orchestration-start', async (_e, input: unknown) => {
   return orchestrationStart({ project: typeof v.project === 'string' ? v.project : '', provider: typeof v.provider === 'string' ? v.provider : '', goal: typeof v.goal === 'string' ? v.goal : '' });
 });
 ipcMain.handle('manager:orchestration-job', async (_e, jobId: unknown) => orchestrationJob(typeof jobId === 'string' ? jobId.slice(0, 80) : ''));
+ipcMain.handle('manager:orchestration-jobs', async (_e, project: unknown) => orchestrationJobs(typeof project === 'string' && project ? project.slice(0, 120) : ''));
 ipcMain.handle('manager:orchestration-live-check', async () => orchestrationLiveCheck());
 ipcMain.handle('manager:orchestration-live-template', async (_e, project: unknown, root: unknown) => orchestrationLiveConfigTemplate(typeof project === 'string' ? project.slice(0, 120) : '', typeof root === 'string' ? root.slice(0, 2048) : ''));
 ipcMain.handle('manager:orchestration-start-live', async (_e, project: unknown, configPath: unknown) => orchestrationStartLive(typeof project === 'string' ? project.slice(0, 120) : '', typeof configPath === 'string' ? configPath.slice(0, 2048) : ''));
@@ -927,4 +928,4 @@ if (process.argv.includes('--scan-test')) {
   app.whenReady().then(() => createWindow(false));
   app.on('window-all-closed', () => app.quit());
 }
-app.on('before-quit', () => { shutdownOrchestrationJobs(); });
+app.on('before-quit', () => { /* external Agent jobs intentionally survive Manager exit; reattach on next start */ });

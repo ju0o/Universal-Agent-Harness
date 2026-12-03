@@ -80,8 +80,9 @@ export class Store {
     });
   }
   releaseController(owner: string) { this.db.prepare('DELETE FROM controller WHERE owner=?').run(owner); }
-  claim(owner: string, globalSlots = 4, now = Date.now(), ttl = 30_000, reserve = .05): Task | null {
+  claim(owner: string, globalSlots = 4, now = Date.now(), ttl = 30_000, reserve = .05, onlyTaskIds?: string[]): Task | null {
     invariant(Number.isFinite(reserve) && reserve > 0 && Number.isInteger(globalSlots) && globalSlots > 0, 'invalid admission limits');
+    invariant(onlyTaskIds === undefined || (Array.isArray(onlyTaskIds) && onlyTaskIds.every((id) => typeof id === 'string' && id.length > 0)), 'invalid task scope');
     return this.tx(() => {
       const lock = this.db.prepare('SELECT * FROM controller WHERE id=1').get() as {owner: string; expires: number} | undefined;
       invariant(lock?.owner === owner && lock.expires > now, 'controller fenced');
@@ -91,12 +92,13 @@ export class Store {
       }
       const active = Number((this.db.prepare("SELECT count(*) n FROM tasks WHERE state IN ('running','recovering','cleanup')").get()!).n);
       if (active >= globalSlots) return null;
-      const task = this.db.prepare(`SELECT t.* FROM tasks t JOIN projects p ON t.project=p.id
+      const scope = onlyTaskIds && onlyTaskIds.length ? ` AND t.id IN (${onlyTaskIds.map(() => '?').join(',')})` : '';
+      const task = this.db.prepare(`SELECT t.* FROM projects p JOIN tasks t ON t.project=p.id
         WHERE t.state='ready' AND t.control='run' AND p.paused=0
-        AND t.attempt<t.max_attempts AND t.spent+?<=t.budget
+        AND t.attempt<t.max_attempts AND t.spent+?<=t.budget${scope}
         AND (SELECT count(*) FROM tasks a WHERE a.project=p.id AND a.state IN ('running','recovering','cleanup'))<p.slots
         AND NOT EXISTS(SELECT 1 FROM dependencies d JOIN tasks dt ON d.dependency=dt.id WHERE d.task=t.id AND dt.state!='done')
-        ORDER BY p.priority DESC,t.rowid LIMIT 1`).get(reserve) as unknown as Task | undefined;
+        ORDER BY p.priority DESC,t.rowid LIMIT 1`).get(reserve, ...(onlyTaskIds ?? [])) as unknown as Task | undefined;
       if (!task) return null;
       const lease = randomUUID();
       this.db.prepare("UPDATE tasks SET state='running',owner=?,lease=?,expires=?,reserve=?,attempt=attempt+1 WHERE id=?").run(owner,lease,now+ttl,reserve,task.id);

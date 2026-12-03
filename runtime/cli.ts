@@ -100,6 +100,7 @@ Set UAH_STATE to a dedicated LOCAL directory; default .harness. Never share SQLi
   worker-logs <execution> [lines]  latest scoped provider output (1..200 lines)
   sessions [project]              task/provider/session/role
   logs [task]                     durable event log
+  task-record <task>              task + handoffs + owned resources + workers (read-only)
   board <project>                 print configured GitHub Projects URL
   pause|resume|cancel <task>       user control separate from verification
   project-pause|project-resume <project>
@@ -141,6 +142,7 @@ Native session resume uses explicit resumeSessions and the original account; tas
     else if(command==='remote-logs'){need(2);print(await remoteLogs(JSON.parse(readFileSync(args[0],'utf8')),args[1]));}
     else if(command==='sessions') print(store.tasks(args[0]).map(({id,provider,session,role,state})=>({id,provider,session,role,state})));
     else if(command==='logs')print(store.logs(args[0]));
+    else if(command==='task-record'){need(1);const t=store.task(args[0]);print({task:t,results:store.db.prepare('SELECT payload FROM results WHERE task=? ORDER BY rowid').all(t.id).map(r=>JSON.parse(String(r.payload))),resources:store.resources(t.id),workers:workers(store,t.project).filter(w=>w.task===t.id)});}
     else if(command==='board'||command==='open') {need(1);const p=store.projects().find(p=>p.id===args[0]);invariant(p?.board,'no board configured');print({url:p.board});}
     else if(['pause','resume','cancel'].includes(command)) {need(1);store.control(args[0],command as 'pause'|'resume'|'cancel');print(store.task(args[0]));}
     else if(command==='stop'){need(1);store.control(args[0],'cancel');print(store.task(args[0]));}

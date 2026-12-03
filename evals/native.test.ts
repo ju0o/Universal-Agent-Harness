@@ -71,3 +71,23 @@ test('plan digest is deterministic',()=>{
   assert.equal(planDigest({roles:{builder:{provider:'codex'}}}),planDigest({roles:{builder:{provider:'codex'}}}));
   assert.notEqual(planDigest({roles:{builder:{provider:'codex'}}}),planDigest({roles:{builder:{provider:'claude'}}}));
 });
+
+test('only the selected task is drained from a shared project queue', async () => {
+  const root=temp();
+  const {Store}=await import('../runtime/store.js');
+  const {Controller,mockExecutor}=await import('../runtime/controller.js');
+  try {
+    const project=join(root,'project');mkdirSync(project);
+    const store=new Store(join(root,'state.db'));
+    try {
+      store.project('p',project);
+      store.add({id:'task-a',project:'p',issue:'mock:a',prompt:'a',provider:'mock'});
+      store.add({id:'task-b',project:'p',issue:'mock:b',prompt:'b',provider:'mock'});
+      const controller=new Controller(store,mockExecutor(),1,{onlyTaskIds:['task-a']});
+      const done=await controller.run(20);
+      const byId=new Map(done.map((t)=>[t.id,t.state]));
+      assert.equal(byId.get('task-a'),'done');
+      assert.equal(byId.get('task-b'),'ready');
+    } finally { store.close(); }
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

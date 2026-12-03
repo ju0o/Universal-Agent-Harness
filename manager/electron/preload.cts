@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('manager', {
   orchestrationDecide: (project: string, id: string, choice: string, actor?: string) => ipcRenderer.invoke('manager:orchestration-decide', project, id, choice, actor ?? 'manager-gui'),
   orchestrationStart: (input: unknown) => ipcRenderer.invoke('manager:orchestration-start', input),
   orchestrationJob: (jobId: string) => ipcRenderer.invoke('manager:orchestration-job', jobId),
+  orchestrationJobs: (project: string) => ipcRenderer.invoke('manager:orchestration-jobs', project),
   orchestrationLiveCheck: () => ipcRenderer.invoke('manager:orchestration-live-check'),
   orchestrationLiveTemplate: (project: string, root: string) => ipcRenderer.invoke('manager:orchestration-live-template', project, root),
   orchestrationStartLive: (project: string, configPath: string) => ipcRenderer.invoke('manager:orchestration-start-live', project, configPath),
