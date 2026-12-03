@@ -89,4 +89,4 @@
 
 ## Portable
 
-`manager/release/Harness-Manager-0.13.0-portable.exe` (215,906,483 bytes, SHA-256 `7EA26976340B2947E00455CC47900C3A61BFA350C40C787CD55E979ECEC80966`), `--smoke-gui` 종료 코드 0. 코드 커밋 SHA는 provenance 커밋에서 기록한다. 이전 Portable은 보존한다.
+`manager/release/Harness-Manager-0.13.0-portable.exe` (215,906,483 bytes, SHA-256 `7EA26976340B2947E00455CC47900C3A61BFA350C40C787CD55E979ECEC80966`), `--smoke-gui` 종료 코드 0. 코드 커밋 `4b0a503a91b0094f8bad739a72584206a53b8d03`. 이전 Portable은 보존한다.
