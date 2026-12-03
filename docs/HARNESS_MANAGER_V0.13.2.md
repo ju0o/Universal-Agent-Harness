@@ -71,7 +71,7 @@
 - 추가 모델 호출 없이 lifecycle/improvement/UI 회귀.
 ## 7. Portable
 
-manager/release/Harness-Manager-0.13.2-portable.exe (215,915,287 bytes, SHA-256 6100369F1C0FA0FC2DB295A9B8581EB98E9919D85019390B590AE02F94F3E9F4), --smoke-gui exit 0. 코드 커밋 c290c0d56883e17c747b347d256ce2d31e6833eb. 이전 Portable은 보존한다.
+manager/release/Harness-Manager-0.13.2-portable.exe (215,915,287 bytes, SHA-256 6100369F1C0FA0FC2DB295A9B8581EB98E9919D85019390B590AE02F94F3E9F4), --smoke-gui exit 0. 코드 커밋 2653ae2c9bccc1393edbd9554e3ccbda022e9733. 이전 Portable은 보존한다.
 
 일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,131,662 bytes, SHA-256 BE53B20EAE692F2D8E012864D0569B3537686E7773F117BBC5BA7F67991E3EA5). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
 
