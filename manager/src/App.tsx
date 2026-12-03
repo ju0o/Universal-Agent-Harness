@@ -1986,8 +1986,8 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
   const sel = state?.projects.find((p) => p.id === selected) ?? null;
 
   return <section className="advisor-pane" data-testid="workspace-panel">
-    <div className="row"><strong>Workspace</strong><span>{state?.root ? `${state.root} · ${state.source === 'env' ? 'WS_ROOT' : state.source === 'setting' ? '직접 선택' : ''}` : 'Registry 미연결'}</span></div>
-    <div className="sub">기존 ws CLI Registry(projects.json)를 그대로 읽고 씁니다. 별도 GUI 전용 DB를 만들지 않으며, 하네스 기능·인증·세션은 그대로 둡니다.</div>
+    <div className="row"><strong>Workspace</strong><span>{state?.root ? `${state.root} · ${state.source === 'env' ? 'WS_ROOT' : state.source === 'setting' ? '직접 선택' : state.source === 'auto' ? '자동 감지' : ''}` : 'Registry 미연결'}</span></div>
+    <details className="advanced"><summary>연결 방식</summary><div className="sub">기존 ws CLI의 Registry/projects.json을 그대로 사용합니다. ws 설치 위치에서 자동 감지하며, 별도 GUI DB를 만들지 않습니다.</div></details>
     <div className="row" style={{ marginTop: 6 }}>
       <button className="btn" data-testid="workspace-choose-root" disabled={busy} onClick={() => { void chooseRoot(); }}>Registry 루트 선택</button>
       {state?.root && <button className="back" data-testid="workspace-clear-root" disabled={busy} onClick={() => { void clearRoot(); }} style={{ marginLeft: 6 }}>연결 해제</button>}
@@ -2032,17 +2032,19 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
         </div>
         {sel && <div className="detail" data-testid="workspace-detail">
           <div className="row"><strong>{sel.name}</strong><span>{sel.id} · {WS_STATUS_LABEL[sel.status] ?? sel.status}</span></div>
-          <div className="row"><span>origin</span><span className="path">{sel.origin ?? '없음'}</span></div>
-          <div className="row"><span>실제 기준 경로 (primary.path)</span><span className="path">{sel.primaryPath ?? '없음'}</span></div>
-          <div className="row"><span>계획 경로 (planned_path · 실제 이동 아님)</span><span className="path">{sel.plannedPath ?? '없음'}</span></div>
-          {sel.plannedPath && sel.primaryPath && sel.plannedPath !== sel.primaryPath && <div className="note">계획 경로는 아직 실제 위치가 아닙니다. 폴더 열기·Git 검사·실행은 실제 기준 경로를 사용합니다.</div>}
-          <div className="row"><span>counts</span><span>checkout {sel.counts.checkouts} · worktree {sel.counts.worktrees} · dirty {sel.counts.dirty_paths} · unpushed {sel.counts.unpushed_paths}</span></div>
-          <div className="row"><span>사유</span><span>{sel.reason || '없음'}</span></div>
-          <div className="row"><span>Registry 기록 확인</span><span>{sel.last_verified_at ? new Date(sel.last_verified_at).toLocaleString() : '기록 없음'}{sel.live_session ? ` · 활성 ${sel.live_session}` : ''}</span></div>
+          <div className="row"><span>경로</span><span className="path">{sel.primaryPath ?? '없음'}</span></div>
+          <details className="advanced"><summary>상세 정보</summary>
+            <div className="row"><span>origin</span><span className="path">{sel.origin ?? '없음'}</span></div>
+            <div className="row"><span>계획 경로</span><span className="path">{sel.plannedPath ?? '없음'}</span></div>
+            {sel.plannedPath && sel.primaryPath && sel.plannedPath !== sel.primaryPath && <div className="note">계획 경로는 실제 위치가 아닙니다. 실행·Git은 기준 경로를 사용합니다.</div>}
+            <div className="row"><span>counts</span><span>checkout {sel.counts.checkouts} · worktree {sel.counts.worktrees} · dirty {sel.counts.dirty_paths} · unpushed {sel.counts.unpushed_paths}</span></div>
+            <div className="row"><span>사유</span><span>{sel.reason || '없음'}</span></div>
+            <div className="row"><span>Registry 확인</span><span>{sel.last_verified_at ? new Date(sel.last_verified_at).toLocaleString() : '기록 없음'}{sel.live_session ? ` · 활성 ${sel.live_session}` : ''}</span></div>
+          </details>
           <div className="row" style={{ marginTop: 6 }}><button className="btn" data-testid="workspace-open" disabled={busy} onClick={() => { void openProject(sel.id); }}>폴더 열기</button></div>
-          <div className="section-label">Native 실행 (명시적으로 누를 때만 시작)</div>
+          <div className="section-label">실행</div>
           <div className="row">
-            <button className="back" data-testid="workspace-launch-terminal" disabled={busy} onClick={() => { void launch('terminal'); }}>터미널에서 열기</button>
+            <button className="back" data-testid="workspace-launch-terminal" disabled={busy} onClick={() => { void launch('terminal'); }}>터미널 열기</button>
             <select className="input" data-testid="workspace-launch-provider" value={launchProvider} onChange={(e) => { setLaunchProvider(e.target.value as 'claude' | 'codex' | 'opencode'); }} style={{ marginLeft: 6, width: 130 }}>
               <option value="claude">Claude Code</option>
               <option value="codex">Codex</option>
@@ -2054,12 +2056,14 @@ function WorkspacePanel({ codexProfiles, targetId }: { codexProfiles: { id: stri
             </select>}
             <button className="btn" data-testid="workspace-launch-provider-run" disabled={busy} onClick={() => { void launch('provider'); }} style={{ marginLeft: 6 }}>{launchProvider === 'claude' ? 'Claude 실행' : launchProvider === 'codex' ? 'Codex 실행' : 'OpenCode 실행'}</button>
           </div>
-          <div className="row" style={{ marginTop: 6 }}>
-            <input className="input" data-testid="workspace-wsl-session" placeholder={`WSL tmux 세션 (선택, 기본 hm-${sel.id})`} value={wslSession} onChange={(e) => setWslSession(e.target.value)} />
-            <button className="back" data-testid="workspace-launch-wsl" disabled={busy} onClick={() => { void launchWsl(); }} style={{ marginLeft: 6 }}>WSL/tmux에서 열기</button>
-            <button className="btn" data-testid="workspace-register-task-run" disabled={busy} onClick={() => { void registerAndLaunchTask(); }} style={{ marginLeft: 6 }}>Task 등록 + 실행</button>
-          </div>
-          <div className="sub">기존 CLI/터미널을 이 프로젝트 폴더에서 시작합니다. 자체 터미널·오케스트레이션 엔진을 만들지 않으며, 선택한 Codex 계정은 그 프로필의 CODEX_HOME만 사용합니다. 실행 환경: {targetId}.</div>
+          <details className="advanced"><summary>WSL/tmux · Task 연결</summary>
+            <div className="row" style={{ marginTop: 6 }}>
+              <input className="input" data-testid="workspace-wsl-session" placeholder={`WSL tmux 세션 (기본 hm-${sel.id})`} value={wslSession} onChange={(e) => setWslSession(e.target.value)} />
+              <button className="back" data-testid="workspace-launch-wsl" disabled={busy} onClick={() => { void launchWsl(); }} style={{ marginLeft: 6 }}>WSL/tmux 열기</button>
+              <button className="btn" data-testid="workspace-register-task-run" disabled={busy} onClick={() => { void registerAndLaunchTask(); }} style={{ marginLeft: 6 }}>Task 등록 + 실행</button>
+            </div>
+            <div className="sub">선택한 Codex 계정은 해당 CODEX_HOME만 사용합니다. 실행 환경: {targetId}.</div>
+          </details>
           <div className="section-label">실시간 Git 검사</div>
           <div className="row">
             <button className="back" data-testid="workspace-git-refresh" disabled={gitBusy} onClick={() => { refreshGit(); }}>{gitBusy ? '검사 중…' : '다시 검사'}</button>

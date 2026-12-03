@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFil
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
+import { homedir } from 'node:os';
 import {
   parseRegistry, buildRegisterEntry, applyRegister, applyPlannedPath, filterProjects, toNativePath,
   isPosixInternalPath, computeSummary, type WorkspaceProject, type RegisterInput,
@@ -37,13 +38,49 @@ function writeSettings(next: WorkspaceSettings): void {
   writeFileSync(settingsPath(), JSON.stringify(next, null, 2), 'utf8');
 }
 
-export type RootSource = 'setting' | 'env' | 'none';
+export type RootSource = 'setting' | 'env' | 'auto' | 'none';
+
+let autoRootCache: { at: number; root: string | null } | null = null;
+function validRegistryRoot(root: string): boolean { return existsSync(join(root, 'Registry', 'projects.json')); }
+function walkForRegistry(start: string): string[] {
+  const out: string[] = [];
+  let dir = start;
+  for (let i = 0; i < 8; i++) { out.push(dir); const parent = dirname(dir); if (parent === dir) break; dir = parent; }
+  return out;
+}
+/** Detect the existing ws CLI root without asking. Prefers the installed ws
+ * script location (Tools/ws/ws.py -> project root) and only returns a directory
+ * that actually contains Registry/projects.json. */
+export function detectRegistryRoot(): string | null {
+  if (autoRootCache && Date.now() - autoRootCache.at < 30_000) return autoRootCache.root;
+  const candidates: string[] = [];
+  try {
+    const tool = process.platform === 'win32' ? 'where.exe' : 'which';
+    const found = spawnSync(tool, ['ws'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    for (const line of (found.stdout ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
+      const dir = dirname(line);
+      candidates.push(dirname(dirname(dir)));
+      candidates.push(dirname(dirname(dirname(dir))));
+    }
+  } catch { /* ws not installed */ }
+  const explicit = process.env.UAH_REGISTRY_ROOT;
+  if (explicit?.trim()) candidates.push(explicit.trim());
+  candidates.push(...walkForRegistry(process.cwd()));
+  candidates.push(...walkForRegistry(app.getAppPath()));
+  candidates.push(join(homedir(), 'Development'));
+  const unique = [...new Set(candidates.map((x) => x.replace(/[\\/]+$/, '')))];
+  const root = unique.find((x) => validRegistryRoot(x)) ?? null;
+  autoRootCache = { at: Date.now(), root };
+  return root;
+}
 
 export function resolveRoot(): { root: string | null; source: RootSource } {
   const setting = readSettings().root;
   if (setting) return { root: setting, source: 'setting' };
   const env = process.env.WS_ROOT;
   if (env && env.trim()) return { root: env.trim(), source: 'env' };
+  const auto = detectRegistryRoot();
+  if (auto) return { root: auto, source: 'auto' };
   return { root: null, source: 'none' };
 }
 

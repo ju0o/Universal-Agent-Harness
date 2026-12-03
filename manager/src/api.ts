@@ -43,7 +43,7 @@ export interface WorkspaceProjectDto {
 
 export interface WorkspaceStateDto {
   root: string | null;
-  source: 'setting' | 'env' | 'none';
+  source: 'setting' | 'env' | 'auto' | 'none';
   exists: boolean;
   error?: string;
   registryHash?: string;

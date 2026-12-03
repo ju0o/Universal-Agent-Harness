@@ -69,9 +69,15 @@
 - Advisor Claude 1회, Codex 1회(사용 가능한 `CODEX_HOME`), OpenCode 1회.
 - Manager-연결 Claude Native 1 task(4역할) + Manager 종료/재실행 재연결 + Handoff 동기화.
 - 추가 모델 호출 없이 lifecycle/improvement/UI 회귀.
-## 7. Portable
+## 7. Dogfooding UX update (V0.13.2)
 
-manager/release/Harness-Manager-0.13.2-portable.exe (215,915,287 bytes, SHA-256 6100369F1C0FA0FC2DB295A9B8581EB98E9919D85019390B590AE02F94F3E9F4), --smoke-gui exit 0. 코드 커밋 2653ae2c9bccc1393edbd9554e3ccbda022e9733. 이전 Portable은 보존한다.
+- Registry 루트를 설정/WS_ROOT가 없을 때 ws CLI 설치 위치와 상위 폴더에서 자동 감지한다(예: F:\\Development\\Tools\\ws\\ws.py → F:\\Development). 실제 Registry/projects.json이 있는 경로만 채택하며 UI에 자동 감지로 표시한다.
+- Workspace의 긴 설명문을 접힘 영역으로 이동하고, 상세 메타데이터(counts/origin/계획 경로/Registry 기록)와 WSL/Task 실행을 고급 영역으로 정리했다. 기본 화면은 경로·상태·실행 버튼·Git 결과 중심이다.
+- 컨텍스트 파일 안내: Claude Code는 CLAUDE.md, Codex/OpenCode는 AGENTS.md 규칙을 주로 사용한다. 이 저장소 루트와 사용자 홈의 파일은 Harness Inspector/스캔에서 확인한다.
 
-일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,131,662 bytes, SHA-256 BE53B20EAE692F2D8E012864D0569B3537686E7773F117BBC5BA7F67991E3EA5). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
+## 8. Portable
+
+manager/release/Harness-Manager-0.13.2-portable.exe (215,915,037 bytes, SHA-256 307290CEF21270260A5E06ABE862246A9693F4A91943BC14931A3BB3202ED541), --smoke-gui exit 0. 코드 커밋 2653ae2c9bccc1393edbd9554e3ccbda022e9733. 이전 Portable은 보존한다.
+
+일상 사용용 unpacked: manager/release/Harness-Manager-0.13.2-unpacked-win-x64.zip (381,132,207 bytes, SHA-256 DD266395215C620FD7660B01C7383B89285743CD91438A46CDC5BFEE8680F738). 압축 해제 후 Harness Manager.exe를 직접 실행한다. Portable과 달리 매 실행 압축 해제가 없어 첫 화면이 빠르다.
 
