@@ -34,13 +34,14 @@ function checkJunction(id:string,p:string,expectedTarget:string):HarnessAssetRow
   } catch { return row(id,'skill-link',p,'UNKNOWN','unable to stat'); }
 }
 
-export function inspectHarnessAssets(home=process.env.USERPROFILE||process.env.HOME||'C:/Users/user'):HarnessAssetsReport{
+export function inspectHarnessAssets(home=process.env.USERPROFILE||process.env.HOME||''):HarnessAssetsReport{
   const rows:HarnessAssetRow[]=[];
   const canonical = join(home,'AGENTS.md');
+  const expectedCanonical = canonical;
   rows.push(exists(canonical)?row('agents.canonical','instruction',canonical,'OK','canonical user instructions',{hash:sha256(canonical)}):row('agents.canonical','instruction',canonical,'MISSING','missing'));
-  rows.push(checkPointer('agents.codex', join(home,'.codex','AGENTS.md'), 'C:\\Users\\user\\AGENTS.md'));
-  rows.push(checkPointer('agents.claude', join(home,'.claude','CLAUDE.md'), 'C:\\Users\\user\\AGENTS.md'));
-  rows.push(checkPointer('agents.opencode', join(home,'.config','opencode','AGENTS.md'), 'C:\\Users\\user\\AGENTS.md'));
+  rows.push(checkPointer('agents.codex', join(home,'.codex','AGENTS.md'), expectedCanonical));
+  rows.push(checkPointer('agents.claude', join(home,'.claude','CLAUDE.md'), expectedCanonical));
+  rows.push(checkPointer('agents.opencode', join(home,'.config','opencode','AGENTS.md'), expectedCanonical));
   rows.push(exists(join(home,'.codex','config.toml'))?row('codex.config','config',join(home,'.codex','config.toml'),'OK','present (secrets not read)'):row('codex.config','config',join(home,'.codex','config.toml'),'MISSING','missing'));
   rows.push(exists(join(home,'.claude','settings.json'))?row('claude.settings','config',join(home,'.claude','settings.json'),'OK','present'):row('claude.settings','config',join(home,'.claude','settings.json'),'MISSING','missing'));
   const pd = join(home,'.agents','standards','project-delivery','PROJECT-DELIVERY.md');
@@ -65,9 +66,12 @@ export function inspectHarnessAssets(home=process.env.USERPROFILE||process.env.H
   }
   const hclh = join(home,'.agents','skills','code-literacy','tools','hclh-tools.mjs');
   rows.push(exists(hclh)?row('code-literacy.hclh','tool',hclh,'OK','present',{hash:sha256(hclh)}):row('code-literacy.hclh','tool',hclh,'MISSING','missing'));
-  for (const p of [{id:'ws',path:'F:/Development/Tools/ws/ws.cmd'},{id:'registry',path:'F:/Development/Registry/projects.json'}]){
-    rows.push(exists(p.path)?row(p.id,'workspace',p.path,'OK','present'):row(p.id,'workspace',p.path,'MISSING','missing'));
-  }
+  const wsCandidates = [join(home,'Development','Tools','ws','ws.cmd'), 'F:/Development/Tools/ws/ws.cmd', '/mnt/f/Development/Tools/ws/ws.cmd'];
+  const regCandidates = [join(home,'Development','Registry','projects.json'), 'F:/Development/Registry/projects.json', '/mnt/f/Development/Registry/projects.json'];
+  const wsPath = wsCandidates.find(exists);
+  const regPath = regCandidates.find(exists);
+  rows.push(wsPath ? row('ws','workspace',wsPath,'OK','present') : row('ws','workspace',wsCandidates[0],'WARN','optional tool not found (normal if not using ws)'));
+  rows.push(regPath ? row('registry','workspace',regPath,'OK','present') : row('registry','workspace',regCandidates[0],'WARN','optional registry not found (normal if not using this layout)'));
   return {root:home, generatedAt:new Date().toISOString(), rows, summary:{
     ok:rows.filter(r=>r.status==='OK').length,
     missing:rows.filter(r=>r.status==='MISSING').length,
