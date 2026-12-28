@@ -1,4 +1,5 @@
 import { createElement, Fragment, useEffect, useState, type ReactNode } from 'react';
+import { getLang, setLang as saveLang, t as tr, type Lang } from './i18n.js';
 import {
   loadScan, statusText, friendlyError, lineDiff, redactSecrets, maskSecretsInText,
   settingHelp, parseSkillMd, parseAgentFrontmatter, slugifyProjectDir, matchMemoryStore, analyzeSettings, stripJsonComments,
@@ -405,6 +406,8 @@ function emptyNote(func: FuncId, provider: string = 'claude'): string {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'claude', tab: 'home' });
+  const [lang, setLang] = useState<Lang>(getLang());
+  const setLanguage = (l:Lang)=>{ setLang(l); saveLang(l); };
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [targets, setTargets] = useState<ExecutionTarget[]>([]);
@@ -632,21 +635,24 @@ export default function App() {
       </div>
       <div className="app-shell">
         <aside className={`side-nav${sidebarOpen ? '' : ' collapsed'}`}>
-          <button className="side-toggle" data-testid="btn-sidebar-toggle" onClick={() => setSidebarOpen(v=>!v)}>{sidebarOpen ? '메뉴 접기' : '메뉴'}</button>
+          <div className="row" style={{gap:6}}>
+            <button className="side-toggle" data-testid="btn-sidebar-toggle" onClick={() => setSidebarOpen(v=>!v)}>{sidebarOpen ? (lang==='ko'?'메뉴 접기':'Collapse') : (lang==='ko'?'메뉴':'Menu')}</button>
+            <button className="side-toggle" data-testid="btn-lang-toggle" onClick={()=>setLanguage(lang==='ko'?'en':'ko')}>{lang==='ko'?'EN':'KO'}</button>
+          </div>
           <div className="side-group">
-            <div className="side-group-title">하네스 관리</div>
+            <div className="side-group-title">{lang==='ko'?'하네스 관리':'Harness'}</div>
             {([['home','내 하네스'],['projects','프로젝트'],['diag','점검·개선']] as const).map(([k,label]) => {
               const active = (k==='home' && (tab==='home'||tab==='roles')) || (k==='projects' && tab==='projects') || (k==='diag' && (tab==='diag'||tab==='advisor'||tab==='improve'));
               return <button key={k} className={`side-item${active?' active':''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</button>;
             })}
           </div>
           <div className="side-group">
-            <div className="side-group-title">개발 환경</div>
+            <div className="side-group-title">{lang==='ko'?'개발 환경':'Workspace'}</div>
             {([['workspace','작업 공간'],['tasks','작업 기록'],['maintenance','정리']] as const).map(([k,label]) => (
               <button key={k} className={`side-item${tab===k?' active':''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</button>
             ))}
           </div>
-          <UpdatePanel />
+          <UpdatePanel lang={lang} />
         </aside>
         <div className="main-pane">
       {(tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
@@ -701,7 +707,7 @@ export default function App() {
           <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
-         <HarnessAssetsPanel />
+         <HarnessAssetsPanel lang={lang} />
         <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
           const all = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
           const file = all.find((item) => item.path === path && !item.section);
@@ -812,7 +818,7 @@ async function collectInspectorFiles(scan: ClaudeScan, codexHome: string, read: 
 
 
 
-function UpdatePanel() {
+function UpdatePanel({lang}:{lang:Lang}) {
   const [state, setState] = useState<any>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -821,20 +827,20 @@ function UpdatePanel() {
   const openRelease = async () => { if(state?.releaseUrl) await (window as any).manager.updateOpenRelease(state.releaseUrl); };
   const hasUpdate = !!(state?.latestVersion && state.latestVersion !== state.currentVersion);
   return <div className="side-update" data-testid="update-panel">
-    <div className="side-group-title">업데이트</div>
-    <div className="sub">현재 버전: {state?.currentVersion || '확인 전'}</div>
-    {state?.latestVersion && <div className="sub">최신 버전: {state.latestVersion}{hasUpdate ? ' (업데이트 있음)' : ' (최신)'}</div>}
-    {state?.error && <div className="sub">확인 실패: {state.error}</div>}
+    <div className="side-group-title">{tr('update',lang)}</div>
+    <div className="sub">{tr('currentVersion',lang)}: {state?.currentVersion || tr('beforeCheck',lang)}</div>
+    {state?.latestVersion && <div className="sub">{tr('latestVersion',lang)}: {state.latestVersion}{hasUpdate ? ` (${tr('updateAvailable',lang)})` : ` (${tr('upToDate',lang)})`}</div>}
+    {state?.error && <div className="sub">{lang==='ko'?'확인 실패':'Check failed'}: {state.error}</div>}
     {msg && <div className="sub">{msg}</div>}
     <div className="row" style={{gap:6,flexWrap:'wrap'}}>
-      <button className="btn" onClick={()=>void check()} disabled={!!busy}>{busy==='check'?'확인 중...':'업데이트 확인'}</button>
-      {hasUpdate && state?.assetUrl && <button className="btn" onClick={()=>void download()} disabled={!!busy}>{busy==='download'?'다운로드 중...':'다운로드'}</button>}
-      {state?.releaseUrl && <button className="back" onClick={()=>void openRelease()}>변경 내용</button>}
+      <button className="btn" onClick={()=>void check()} disabled={!!busy}>{busy==='check'?(lang==='ko'?'확인 중...':'Checking...'):tr('checkUpdate',lang)}</button>
+      {hasUpdate && state?.assetUrl && <button className="btn" onClick={()=>void download()} disabled={!!busy}>{busy==='download'?(lang==='ko'?'다운로드 중...':'Downloading...'):tr('download',lang)}</button>}
+      {state?.releaseUrl && <button className="back" onClick={()=>void openRelease()}>{tr('releaseNotes',lang)}</button>}
     </div>
-    <div className="sub">다운로드 후 SHA256 확인. portable은 기존 파일을 유지한 채 새 파일로 저장됩니다.</div>
+    <div className="sub">{tr('updateNote',lang)}</div>
   </div>;
 }
-function HarnessAssetsPanel() {
+function HarnessAssetsPanel({lang}:{lang:Lang}) {
   const [report, setReport] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -854,12 +860,12 @@ function HarnessAssetsPanel() {
     return r.detail || '';
   };
   return <section className="inspector-pane" data-testid="harness-assets">
-    <div className="row"><strong>공통 하네스 상태</strong><span>지침·연결·Task Space·코드 독해 (읽기 전용 확인)</span></div>
-    <button className="btn" data-testid="btn-harness-assets" disabled={busy} onClick={() => void load()}>{busy ? '확인 중...' : '상태 확인'}</button>
+    <div className="row"><strong>{tr('harnessStatus',lang)}</strong><span>{tr('readOnlyCheck',lang)}</span></div>
+    <button className="btn" data-testid="btn-harness-assets" disabled={busy} onClick={() => void load()}>{busy ? tr('checking',lang) : tr('checkStatus',lang)}</button>
     {err && <div className="error">{err}</div>}
     {report && <>
       <div className="row" data-testid="harness-assets-summary"><span>확인됨 {report.summary.ok} / 없음 {report.summary.missing} / 내용 다름 {report.summary.differs} / 확인 필요 {report.summary.warn}</span><span>{new Date(report.generatedAt).toLocaleString()}</span></div>
-      <div className="sub">파일/연결 기준 확인입니다. 실제 모델 호출이나 자동 전달은 별도 확인이 필요합니다.</div>
+      <div className="sub">{tr('fileConnectionCheck',lang)}</div>
       {report.rows.map((r: any) => <article className="card inspector-finding" key={r.id} data-testid="harness-asset-row">
         <div className="row"><strong>{r.id}</strong><span>{label(r)} · {r.kind}</span></div>
         <div className="sub">{note(r)}</div>
