@@ -405,6 +405,7 @@ function emptyNote(func: FuncId, provider: string = 'claude'): string {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'claude', tab: 'home' });
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [provider, setProvider] = useState<'claude' | 'codex' | 'opencode'>('claude');
   const [targets, setTargets] = useState<ExecutionTarget[]>([]);
   // SSH/remote host management is out of product scope. Keep local runtimes only
@@ -629,45 +630,31 @@ export default function App() {
         <div><div className="workspace-title" data-testid="provider-title">{providerTitle}</div><div className="workspace-subtitle">{currentTarget?.label ?? 'Windows Native'} · {codexHome ? '계정별 설정' : '사용자 전역'}{currentTarget?.kind === 'ssh-native' ? ` · ${currentTarget.connectionState ?? '연결 상태 미확인'}` : ''}</div></div>
         <button className="icon-button" data-testid="btn-back-ai" aria-label="로컬 환경 관리" title="로컬 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
-      <div className="tabs" data-testid="primary-nav">
-        {([['home', '내 하네스'], ['workspace', '작업 공간'], ['tasks', '작업 기록'], ['maintenance', '정리']] as const).map(([k, label]) => {
-          const harnessTab = tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve';
-          const active = k === 'home' ? harnessTab : tab === k;
-          return <div key={k} className={`tab${active ? ' active' : ''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>;
-        })}
-      </div>
-      {(tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
+      <div className="app-shell">
+        <aside className={`side-nav${sidebarOpen ? '' : ' collapsed'}`}>
+          <button className="side-toggle" data-testid="btn-sidebar-toggle" onClick={() => setSidebarOpen(v=>!v)}>{sidebarOpen ? '메뉴 접기' : '메뉴'}</button>
+          <div className="side-group">
+            <div className="side-group-title">하네스 관리</div>
+            {([['home','내 하네스'],['projects','프로젝트'],['diag','점검·개선']] as const).map(([k,label]) => {
+              const active = (k==='home' && (tab==='home'||tab==='roles')) || (k==='projects' && tab==='projects') || (k==='diag' && (tab==='diag'||tab==='advisor'||tab==='improve'));
+              return <button key={k} className={`side-item${active?' active':''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</button>;
+            })}
+          </div>
+          <div className="side-group">
+            <div className="side-group-title">개발 환경</div>
+            {([['workspace','작업 공간'],['tasks','작업 기록'],['maintenance','정리']] as const).map(([k,label]) => (
+              <button key={k} className={`side-item${tab===k?' active':''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</button>
+            ))}
+          </div>
+        </aside>
+        <div className="main-pane">
+      {(tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
         <div className="tabs" data-testid="harness-nav">
-          {([['home', '홈'], ['projects', '프로젝트'], ['diag', '적용 상태'], ['advisor', 'AI 점검'], ['improve', '개선 제안']] as const).map(([k, label]) => (
-            <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
+          {([['diag', '적용 상태'], ['advisor', 'AI 점검'], ['improve', '개선 제안']] as const).map(([k, label]) => (
+            <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</div>
           ))}
         </div>
       )}
-      {scan?.provider === 'codex' && (
-        <div className="card" data-testid="codex-profile-picker">
-          <div className="title">Codex 설정 환경 선택</div>
-          <div className="sub">계정 내용은 읽지 않습니다. 선택한 CODEX_HOME의 공식 설정 경로만 탐색합니다.</div>
-          <select className="input" data-testid="codex-profile-select" value={codexHome || scan.configHome} onChange={(e) => setCodexHome(e.target.value)} style={{ marginTop: 8 }}>
-            {!codexProfiles.some((profile) => profile.path === (codexHome || scan.configHome)) && <option value={codexHome || scan.configHome}>{scan.configHome} · 현재 실행 환경</option>}
-            {codexProfiles.map((profile) => <option key={profile.id} value={profile.path}>
-              {targets.find((target) => target.id === targetId)?.wrappers?.codex?.profiles.find((entry) => entry.home.toLowerCase() === profile.path.toLowerCase())?.alias ?? profile.name} · {profile.source === 'environment' ? '환경 변수' : profile.source === 'default' ? '기본 경로' : profile.source === 'registered' ? '등록됨' : '발견됨'} · {profile.exists ? '폴더 있음' : '폴더 없음'}
-            </option>)}
-          </select>
-          <div className="path" data-testid="codex-profile-path" style={{ marginTop: 6 }}>{scan.configHome}</div>
-          <div className="sub" style={{ marginTop: 4 }}>
-            {codexProfiles.find((profile) => profile.path === (codexHome || scan.configHome))?.authFilePresent ? 'auth.json 파일 존재만 확인 · 인증 내용 미확인' : '인증 상태 미확인'}
-            {' · '}등록 내용은 Manager 사용자 데이터에만 저장합니다.
-          </div>
-          {targets.find((target) => target.id === targetId)?.kind !== 'ssh-native' && <><input className="input" data-testid="codex-profile-name" value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="이 계정 경로를 구분할 이름 (선택)" style={{ marginTop: 8 }} />
-          <button className="btn" data-testid="btn-codex-profile-add" disabled={profileBusy} onClick={registerCodexProfile}>Codex 홈 등록</button>
-          {codexProfiles.find((profile) => profile.path === codexHome)?.registered && <button className="back" data-testid="btn-codex-profile-remove" disabled={profileBusy} onClick={unregisterSelectedCodexProfile} style={{ marginLeft: 6 }}>등록 해제</button>}</>}
-          {profileError && <div className="error" data-testid="codex-profile-error">등록 경로를 처리하지 못했습니다: {profileError}</div>}
-          <div className="note">Windows, WSL, macOS, Linux는 각각 앱이 실행된 환경을 기준으로 탐색합니다. Windows에서 WSL Native 경로를 같은 계정으로 합치지 않습니다.</div>
-          {targets.find((target) => target.id === targetId)?.kind === 'wsl-windows-wrapper' && <div className="note" data-testid="wsl-wrapper-codex-note">WSL 래퍼 계정을 선택했습니다. 각 codex 별칭은 Windows CLI를 실행하며 선택한 Windows CODEX_HOME의 실제 설정 파일을 탐색합니다. 인증 내용은 읽지 않습니다.</div>}
-        </div>
-      )}
-      {error && <div className="error">{error}</div>}
-      {!scan && !error && <div className="note">읽는 중…</div>}
       {scan && tab === 'home' && (
         <>
           <div className="status-strip" data-testid="cli-status" title={`${scan.cli.path ?? 'CLI 경로 미발견'}${scan.cli.error ? ` · ${scan.cli.error}` : ''}`}>
@@ -724,6 +711,8 @@ export default function App() {
       )}
       {scan && tab === 'advisor' && <AdvisorPanel scan={scan} provider={provider} targetId={targetId} codexHome={codexHome} targetKind={currentTarget?.kind ?? 'windows'} extraSources={advisorExtras} onConsumeExtras={() => setAdvisorExtras([])} onImprove={(report, sources, meta) => { setAdvisorHandoff({ report, sources, meta }); setImproveFocus({ advisorReportId: report.id }); setScreen({ name: 'claude', tab: 'improve' }); }} />}
       {scan && tab === 'improve' && <ImprovementPanel scan={scan} provider={provider} targetId={targetId} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} focus={improveFocus} onClearFocus={() => setImproveFocus(null)} advisorHandoff={advisorHandoff} onSendToAdvisor={(sources) => { setAdvisorExtras((prev) => [...prev, ...sources].slice(-120)); setScreen({ name: 'claude', tab: 'advisor' }); }} />}
+        </div>
+      </div>
     </div>
   );
 }
