@@ -20,10 +20,10 @@ type Screen =
   | { name: 'itemdetail'; item: FuncItem; back: Screen };
 
 const KIND_LABEL: Record<string, string> = {
-  cli: '실행 파일', settings: '설정', memory: '기억', agents: '에이전트',
-  skills: '스킬', context: '지침', rules: '규칙', tools: '도구',
-  'hooks-config': '훅 설정', 'mcp-config': 'MCP 설정',
-  auth: '인증', 'config-sensitive': '민감 설정', dir: '폴더', other: '기타',
+  cli: '실행 파일', settings: '환경 설정', memory: '기억·작업 지식', agents: '에이전트 역할',
+  skills: '스킬', context: '지침·맥락', rules: '작업 규칙', tools: '연결된 도구',
+  'hooks-config': '자동 실행 규칙 설정', 'mcp-config': '도구 연결 설정(MCP)',
+  auth: '인증(민감)', 'config-sensitive': '민감 설정', dir: '폴더', other: '기타',
 };
 
 const MCP_STATUS_KO: Record<string, string> = {

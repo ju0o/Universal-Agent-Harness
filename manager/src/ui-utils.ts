@@ -330,14 +330,14 @@ export interface FuncCard {
 }
 
 export const FUNC_CARDS: { id: FuncId; title: string; desc: string }[] = [
-  { id: 'context', title: 'Context', desc: '지침 및 맥락' },
-  { id: 'memory', title: 'Memory', desc: '기억과 경험' },
-  { id: 'skills', title: 'Skills', desc: '전문 업무 능력' },
-  { id: 'hooks', title: 'Hooks', desc: '이벤트에 따른 자동 실행' },
-  { id: 'roles', title: 'Roles', desc: '역할별 업무 방식' },
-  { id: 'rules', title: 'Rules', desc: '업무 원칙' },
-  { id: 'tools', title: 'Tools', desc: '외부 도구 연결' },
-  { id: 'settings', title: 'Settings', desc: '환경 설정' },
+  { id: 'context', title: '지침·맥락', desc: '에이전트가 따르는 지침과 배경 정보' },
+  { id: 'memory', title: '기억·작업 지식', desc: '대화와 작업에서 남는 기억' },
+  { id: 'skills', title: '스킬', desc: '반복 작업을 위한 전문 기능' },
+  { id: 'hooks', title: '자동 실행 규칙', desc: '특정 상황에 자동으로 실행되는 규칙' },
+  { id: 'roles', title: '에이전트 역할', desc: '역할별 동작 방식과 담당 범위' },
+  { id: 'rules', title: '작업 규칙', desc: '허용/제한 등 지켜야 할 규칙' },
+  { id: 'tools', title: '연결된 도구', desc: 'MCP 같은 외부 도구 연결' },
+  { id: 'settings', title: '환경 설정', desc: '모델·권한·기본 동작 설정' },
 ];
 
 export const SETTING_HELP: Record<string, string> = {
