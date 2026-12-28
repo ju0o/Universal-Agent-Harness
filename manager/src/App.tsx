@@ -826,16 +826,30 @@ function HarnessAssetsPanel() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const load = async () => { setBusy(true); setErr(''); try { setReport(await (window as any).manager.harnessAssets()); } catch (e) { setErr(String(e)); } finally { setBusy(false); } };
+  const label = (r: any) => {
+    if (r.kind === 'context-store' && r.status === 'WARN') return '아직 사용 전';
+    if (r.status === 'OK') return r.kind === 'skill-link' ? '연결됨' : (r.kind === 'instruction' || r.kind === 'standard' || r.kind === 'skill' || r.kind === 'tool') ? '확인됨' : '보유 중';
+    if (r.status === 'MISSING') return '없음';
+    if (r.status === 'DIFFERS') return '내용 다름';
+    if (r.status === 'WARN') return '확인 필요';
+    return '미확인';
+  };
+  const note = (r: any) => {
+    if (r.kind === 'context-store' && r.status === 'WARN') return '아직 사용 전인 정상 상태입니다. Task Space를 한 번 사용하면 만들어집니다.';
+    if (r.status === 'DIFFERS') return '원본과 복사본 내용이 다릅니다. 어느 쪽이 맞는지 확인해 주세요.';
+    if (r.status === 'MISSING') return '파일/연결이 없습니다. 필요한 항목이면 다시 연결해 주세요.';
+    return r.detail || '';
+  };
   return <section className="inspector-pane" data-testid="harness-assets">
-    <div className="row"><strong>하네스 자산 / Phase 03-06</strong><span>정본·연결·Task Space·Code Literacy (읽기 전용)</span></div>
-    <button className="btn" data-testid="btn-harness-assets" disabled={busy} onClick={() => void load()}>{busy ? '확인 중...' : '자산 상태 확인'}</button>
+    <div className="row"><strong>공통 하네스 상태</strong><span>지침·연결·Task Space·코드 독해 (읽기 전용 확인)</span></div>
+    <button className="btn" data-testid="btn-harness-assets" disabled={busy} onClick={() => void load()}>{busy ? '확인 중...' : '상태 확인'}</button>
     {err && <div className="error">{err}</div>}
     {report && <>
-      <div className="row" data-testid="harness-assets-summary"><span>OK {report.summary.ok} / MISSING {report.summary.missing} / DIFFERS {report.summary.differs} / WARN {report.summary.warn}</span><span>{new Date(report.generatedAt).toLocaleString()}</span></div>
-      <div className="sub">WARN은 오류가 아닐 수 있음(예: context-store 미초기화). 실제 로딩/런타임 검증은 별도.</div>
+      <div className="row" data-testid="harness-assets-summary"><span>확인됨 {report.summary.ok} / 없음 {report.summary.missing} / 내용 다름 {report.summary.differs} / 확인 필요 {report.summary.warn}</span><span>{new Date(report.generatedAt).toLocaleString()}</span></div>
+      <div className="sub">파일/연결 기준 확인입니다. 실제 모델 호출이나 자동 전달은 별도 확인이 필요합니다.</div>
       {report.rows.map((r: any) => <article className="card inspector-finding" key={r.id} data-testid="harness-asset-row">
-        <div className="row"><strong>{r.id}</strong><span>{r.status} · {r.kind}</span></div>
-        <div className="sub">{r.detail}</div>
+        <div className="row"><strong>{r.id}</strong><span>{label(r)} · {r.kind}</span></div>
+        <div className="sub">{note(r)}</div>
         <div className="sub mono">{r.path}{r.target ? ` -> ${r.target}` : ''}</div>
       </article>)}
     </>}
