@@ -30,6 +30,7 @@ import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, 
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
 import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationJobs, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
 import { inspectHarnessAssets } from './harness-assets.js';
+import { checkForUpdates, downloadUpdate, openReleasePage } from './update.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const APP_START = Date.now();
@@ -594,6 +595,9 @@ ipcMain.handle('manager:workspace-journal', async (_e, tail: unknown) => workspa
 ipcMain.handle('manager:translation-engine-get', async () => {
   return { settings: currentEngineSettings(), local: localStatus() };
 });
+ipcMain.handle('manager:update-check', async (_e, cfg?: any) => await checkForUpdates(cfg || {}));
+ipcMain.handle('manager:update-download', async (_e, state: any) => await downloadUpdate(state));
+ipcMain.handle('manager:update-open-release', async (_e, url: string | null) => { await openReleasePage(url); return {ok:true}; });
 ipcMain.handle('manager:translation-engine-set', async (_e, engine: unknown) => {
   const next = coerceEngine(engine) as TranslationEngine;
   const settings = writeEngineSettings({ engine: next, localModelVersion: readLocalState()?.version ?? null });

@@ -646,6 +646,7 @@ export default function App() {
               <button key={k} className={`side-item${tab===k?' active':''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k as any })}>{label}</button>
             ))}
           </div>
+          <UpdatePanel />
         </aside>
         <div className="main-pane">
       {(tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
@@ -810,6 +811,29 @@ async function collectInspectorFiles(scan: ClaudeScan, codexHome: string, read: 
 }
 
 
+
+function UpdatePanel() {
+  const [state, setState] = useState<any>(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const check = async () => { setBusy('check'); setMsg(''); try { setState(await (window as any).manager.updateCheck({})); } catch(e:any){ setMsg(String(e?.message||e)); } finally { setBusy(''); } };
+  const download = async () => { if(!state) return; setBusy('download'); setMsg(''); try { const r = await (window as any).manager.updateDownload(state); setMsg(r.verified ? `다운로드 완료(검증됨): ${r.filePath}` : `다운로드 완료(검증 정보 없음): ${r.filePath}`); } catch(e:any){ setMsg(String(e?.message||e)); } finally { setBusy(''); } };
+  const openRelease = async () => { if(state?.releaseUrl) await (window as any).manager.updateOpenRelease(state.releaseUrl); };
+  const hasUpdate = !!(state?.latestVersion && state.latestVersion !== state.currentVersion);
+  return <div className="side-update" data-testid="update-panel">
+    <div className="side-group-title">업데이트</div>
+    <div className="sub">현재 버전: {state?.currentVersion || '확인 전'}</div>
+    {state?.latestVersion && <div className="sub">최신 버전: {state.latestVersion}{hasUpdate ? ' (업데이트 있음)' : ' (최신)'}</div>}
+    {state?.error && <div className="sub">확인 실패: {state.error}</div>}
+    {msg && <div className="sub">{msg}</div>}
+    <div className="row" style={{gap:6,flexWrap:'wrap'}}>
+      <button className="btn" onClick={()=>void check()} disabled={!!busy}>{busy==='check'?'확인 중...':'업데이트 확인'}</button>
+      {hasUpdate && state?.assetUrl && <button className="btn" onClick={()=>void download()} disabled={!!busy}>{busy==='download'?'다운로드 중...':'다운로드'}</button>}
+      {state?.releaseUrl && <button className="back" onClick={()=>void openRelease()}>변경 내용</button>}
+    </div>
+    <div className="sub">다운로드 후 SHA256 확인. portable은 기존 파일을 유지한 채 새 파일로 저장됩니다.</div>
+  </div>;
+}
 function HarnessAssetsPanel() {
   const [report, setReport] = useState<any>(null);
   const [busy, setBusy] = useState(false);

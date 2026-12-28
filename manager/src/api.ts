@@ -253,6 +253,9 @@ declare global {
   interface Window {
   manager?: {
     harnessAssets: () => Promise<{root:string;generatedAt:string;rows:Array<{id:string;kind:string;path:string;status:'OK'|'MISSING'|'DIFFERS'|'WARN'|'UNKNOWN';detail:string;source?:string;hash?:string;target?:string}>;summary:{ok:number;missing:number;differs:number;warn:number;unknown:number}}>;
+    updateCheck: (cfg?: {repo?:string;allowPrerelease?:boolean}) => Promise<{currentVersion:string;repo:string;latestVersion:string|null;releaseUrl:string|null;notes:string|null;assetName:string|null;assetUrl:string|null;sha256:string|null;checkedAt:string|null;supported:boolean;error:string|null}>;
+    updateDownload: (state:any) => Promise<{filePath:string;sha256:string;verified:boolean;expectedSha256:string|null}>;
+    updateOpenRelease: (url:string|null) => Promise<{ok:boolean}>;
     scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => Promise<ClaudeScan>;
     targets: () => Promise<ExecutionTarget[]>;
     addSshHost: (alias: string, label?: string) => Promise<ExecutionTarget[]>;
@@ -342,6 +345,9 @@ export async function loadHarnessAssets() {
   if (!window.manager) throw new Error('manager-bridge-missing');
   return window.manager.harnessAssets();
 }
+export async function checkUpdate(cfg?: {repo?:string;allowPrerelease?:boolean}) { if(!window.manager) throw new Error('manager-bridge-missing'); return window.manager.updateCheck(cfg); }
+export async function downloadUpdate(state:any) { if(!window.manager) throw new Error('manager-bridge-missing'); return window.manager.updateDownload(state); }
+export async function openReleasePage(url:string|null) { if(!window.manager) throw new Error('manager-bridge-missing'); return window.manager.updateOpenRelease(url); }
 
 export function friendlyError(e: unknown): string {
   const m = String(e);

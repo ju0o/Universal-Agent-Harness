@@ -4,6 +4,9 @@ const { contextBridge, ipcRenderer, clipboard } = require('electron');
 
 contextBridge.exposeInMainWorld('manager', {
   harnessAssets: () => ipcRenderer.invoke('manager:harness-assets'),
+  updateCheck: (cfg?: unknown) => ipcRenderer.invoke('manager:update-check', cfg ?? {}),
+  updateDownload: (state: unknown) => ipcRenderer.invoke('manager:update-download', state),
+  updateOpenRelease: (url: string | null) => ipcRenderer.invoke('manager:update-open-release', url),
   scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null, targetId ?? null),
   targets: () => ipcRenderer.invoke('manager:targets'),
   addSshHost: (alias: string, label?: string) => ipcRenderer.invoke('manager:add-ssh-host', alias, label ?? ''),
