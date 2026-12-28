@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer, clipboard } = require('electron');
 
 contextBridge.exposeInMainWorld('manager', {
+  harnessAssets: () => ipcRenderer.invoke('manager:harness-assets'),
   scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => ipcRenderer.invoke('manager:scan', home ?? null, projects ?? [], provider ?? null, codexHome ?? null, targetId ?? null),
   targets: () => ipcRenderer.invoke('manager:targets'),
   addSshHost: (alias: string, label?: string) => ipcRenderer.invoke('manager:add-ssh-host', alias, label ?? ''),

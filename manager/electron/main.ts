@@ -29,6 +29,7 @@ import { chooseRoot as chooseWorkspaceRoot, getState as getWorkspaceState, gitSt
 import { getTasksState, createTaskRecord, updateTaskRecord, completeTaskRecord, verifyTaskOwnership, linkProcessToTask, filterTasks as filterTaskList, ownedResources as taskOwnedResources } from './tasks-store.js';
 import { executeMaintenance, previewMaintenance } from './maintenance-store.js';
 import { orchestrationControl, orchestrationDecide, orchestrationDelivery, orchestrationDecisions, orchestrationJob, orchestrationJobs, orchestrationLinkProject, orchestrationLiveCheck, orchestrationLiveConfigTemplate, orchestrationNativeCheck, orchestrationNativePlan, orchestrationOverview, orchestrationStart, orchestrationStartLive, orchestrationStartNative, orchestrationStatus, orchestrationTree, orchestrationWorkers, resolveCli, writeOrchestrationSettings } from './orchestration-bridge.js';
+import { inspectHarnessAssets } from './harness-assets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const APP_START = Date.now();
@@ -232,6 +233,7 @@ function scanWslWindowsWrapper(provider: 'claude' | 'codex' | 'opencode', target
   return scanClaude(target.homePath, projects, configHome, options);
 }
 
+ipcMain.handle('manager:harness-assets', async () => inspectHarnessAssets());
 ipcMain.handle('manager:scan', async (_e, home: string | null, projects: string[], provider?: string, codexHome?: string | null, targetId?: string | null) => {
   const requestVersion = ++scanVersion;
   const target = executionTarget(targetId);

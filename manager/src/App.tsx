@@ -713,7 +713,8 @@ export default function App() {
           <div className="row"><span>CLI</span><span>{scan.cli.found === null ? '확인 안 됨' : scan.cli.found ? '감지됨' : '없음'}</span></div>
           <div className="note">{scan.appliedNote}</div>
         <div className="note">읽기 실패·형식 오류·권한 오류는 항목 상태에서 구분합니다. 스캔과 탐색은 모델을 호출하지 않습니다.</div>
-         <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
+         <HarnessAssetsPanel />
+        <StaticInspector scan={scan} codexHome={codexHome} remote={currentTarget?.kind === 'ssh-native'} onOpen={(path) => {
           const all = flattenDiscovered([...scan.files, ...scan.projects.flatMap((project) => project.files)]);
           const file = all.find((item) => item.path === path && !item.section);
           if (file) setScreen({ name: 'detail', file, back: { name: 'claude', tab } });
@@ -819,6 +820,27 @@ async function collectInspectorFiles(scan: ClaudeScan, codexHome: string, read: 
   return { files, skipped, readableText };
 }
 
+
+function HarnessAssetsPanel() {
+  const [report, setReport] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const load = async () => { setBusy(true); setErr(''); try { setReport(await (window as any).manager.harnessAssets()); } catch (e) { setErr(String(e)); } finally { setBusy(false); } };
+  return <section className="inspector-pane" data-testid="harness-assets">
+    <div className="row"><strong>하네스 자산 / Phase 03-06</strong><span>정본·연결·Task Space·Code Literacy (읽기 전용)</span></div>
+    <button className="btn" data-testid="btn-harness-assets" disabled={busy} onClick={() => void load()}>{busy ? '확인 중...' : '자산 상태 확인'}</button>
+    {err && <div className="error">{err}</div>}
+    {report && <>
+      <div className="row" data-testid="harness-assets-summary"><span>OK {report.summary.ok} / MISSING {report.summary.missing} / DIFFERS {report.summary.differs} / WARN {report.summary.warn}</span><span>{new Date(report.generatedAt).toLocaleString()}</span></div>
+      <div className="sub">WARN은 오류가 아닐 수 있음(예: context-store 미초기화). 실제 로딩/런타임 검증은 별도.</div>
+      {report.rows.map((r: any) => <article className="card inspector-finding" key={r.id} data-testid="harness-asset-row">
+        <div className="row"><strong>{r.id}</strong><span>{r.status} · {r.kind}</span></div>
+        <div className="sub">{r.detail}</div>
+        <div className="sub mono">{r.path}{r.target ? ` -> ${r.target}` : ''}</div>
+      </article>)}
+    </>}
+  </section>;
+}
 function StaticInspector({ scan, codexHome, remote, onOpen, onImprove }: { scan: ClaudeScan; codexHome: string; remote: boolean; onOpen: (path: string) => void; onImprove?: (findingId: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<InspectorReport | null>(null);

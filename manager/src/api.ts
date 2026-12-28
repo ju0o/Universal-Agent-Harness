@@ -252,6 +252,7 @@ export interface WslDistribution { id: string; name: string }
 declare global {
   interface Window {
   manager?: {
+    harnessAssets: () => Promise<{root:string;generatedAt:string;rows:Array<{id:string;kind:string;path:string;status:'OK'|'MISSING'|'DIFFERS'|'WARN'|'UNKNOWN';detail:string;source?:string;hash?:string;target?:string}>;summary:{ok:number;missing:number;differs:number;warn:number;unknown:number}}>;
     scan: (home?: string, projects?: string[], provider?: string, codexHome?: string, targetId?: string) => Promise<ClaudeScan>;
     targets: () => Promise<ExecutionTarget[]>;
     addSshHost: (alias: string, label?: string) => Promise<ExecutionTarget[]>;
@@ -335,6 +336,11 @@ declare global {
 export async function loadScan(provider: string, projectPaths: string[], codexHome?: string, targetId?: string): Promise<ClaudeScan> {
   if (!window.manager) throw new Error('manager-bridge-missing');
   return window.manager.scan(undefined, projectPaths, provider, codexHome, targetId);
+}
+
+export async function loadHarnessAssets() {
+  if (!window.manager) throw new Error('manager-bridge-missing');
+  return window.manager.harnessAssets();
 }
 
 export function friendlyError(e: unknown): string {
