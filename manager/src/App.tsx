@@ -614,7 +614,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="topbar">
-        <div className="brand"><span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" /></svg></span><span>Harness</span></div>
+        <div className="brand"><span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" /></svg></span><span>내 하네스</span></div>
         <div className="provider-switch" role="tablist" aria-label="AI provider">
           {([['claude', 'Claude Code', 'ai-claude'], ['codex', 'Codex', 'ai-codex'], ['opencode', 'OpenCode', 'ai-opencode']] as const).map(([id, label, testid]) =>
             <button key={id} role="tab" aria-selected={provider === id} className={`provider-tab${provider === id ? ' active' : ''}`} data-testid={testid} onClick={() => pick(id)}>{label}</button>)}
@@ -630,7 +630,7 @@ export default function App() {
         <button className="icon-button" data-testid="btn-back-ai" aria-label="로컬 환경 관리" title="로컬 환경 관리" onClick={() => setScreen({ name: 'select' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_PATHS.settings} /></svg></button>
       </div>
       <div className="tabs" data-testid="primary-nav">
-        {([['home', 'Harness'], ['workspace', 'Workspace'], ['tasks', 'Tasks'], ['maintenance', 'Maintenance']] as const).map(([k, label]) => {
+        {([['home', '내 하네스'], ['workspace', '작업 공간'], ['tasks', '작업 기록'], ['maintenance', '정리']] as const).map(([k, label]) => {
           const harnessTab = tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve';
           const active = k === 'home' ? harnessTab : tab === k;
           return <div key={k} className={`tab${active ? ' active' : ''}`} data-testid={`nav-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>;
@@ -638,7 +638,7 @@ export default function App() {
       </div>
       {(tab === 'home' || tab === 'projects' || tab === 'diag' || tab === 'advisor' || tab === 'improve') && (
         <div className="tabs" data-testid="harness-nav">
-          {([['home', '기능'], ['projects', '탐색 범위'], ['diag', '상태'], ['advisor', 'Advisor'], ['improve', '개선']] as const).map(([k, label]) => (
+          {([['home', '홈'], ['projects', '프로젝트'], ['diag', '적용 상태'], ['advisor', 'AI 점검'], ['improve', '개선 제안']] as const).map(([k, label]) => (
             <div key={k} className={`tab${tab === k ? ' active' : ''}`} data-testid={`tab-${k}`} onClick={() => setScreen({ name: 'claude', tab: k })}>{label}</div>
           ))}
         </div>
